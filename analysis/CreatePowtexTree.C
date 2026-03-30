@@ -18,7 +18,8 @@
 
 using namespace std;
 
-//Usage: .L CreatePowtexTree.C /CreatePowtexRootFile() 
+//Usage: .L analysis/CreatePowtexTree.C / CreatePowtexRootFile()
+// Run this from the project root directory 
 
 void CreatePowtexRootFile()
 {

@@ -6,13 +6,14 @@
 #include "TRandom.h"
 #include "stdio.h"
 #include "stdlib.h"
-#include "include/S_for_Mantel.h"
-#include "include/W_for_Mantel.h"
-#include "include/const_for_POWTEX.h"
-#include </Library/Developer/CommandLineTools/usr/include/c++/v1/iostream>
+#include "../include/S_for_Mantel.h"
+#include "../include/W_for_Mantel.h"
+#include "../include/const_for_POWTEX.h"
+#include <iostream>
 
-//Usage: .L analysis_powtex.C / analysis() 
+//Usage: .L analysis/analysis_powtex.C / analysis()
 // to be used with the powtex.root file created by using CreatePowtexTree.C
+// Run this from the project root directory
 
 
 void analysis()

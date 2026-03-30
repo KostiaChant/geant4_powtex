@@ -8,7 +8,8 @@
 #include "stdlib.h"
 #include "iostream"
 
-//Usage: .L ReadLookupTable.C / ReadLookupTable() 
+//Usage: .L analysis/ReadLookupTable.C / ReadLookupTable()
+// Run this from the project root directory 
 
 void ReadLookupTable()
 {
