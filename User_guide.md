@@ -66,7 +66,7 @@ Available sample files in `data/input/VitessDataPOWTEX/`:
 - `isotrop_reduced.dat` - same as `isotrop.dat` but with smaller number of trajectories.
 
 ### Method 3: Interactive Mode (UI) and Visualization
-For visualization and step-by-step debugging:
+For visualization and step-by-step debugging in interactive mode with command line input:
 
 ```bash
 ./Powtex
@@ -79,6 +79,15 @@ Idle> /control/execute macros/vis.mac
 ```
 
 The `vis.mac` file is pre-configured to use `noutascii_reduced.dat` (100 events), which is ideal for interactive visualization.
+
+If you want to force a specific interactive mode, use one of the following:
+
+```bash
+./Powtex --gui # for Qt interface
+./Powtex --cli
+```
+
+When no macro file is supplied, the executable will try `macros/vis_qt_single.mac` first for a GUI session and fall back to `macros/vis.mac` if needed.
 
 **Alternative:** For custom input files or different running conditions, you can still set the input file interactively:
 
