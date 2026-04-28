@@ -8,6 +8,7 @@ This folder contains architecture diagrams for the POWTEX Geant4 simulation code
 - Purpose: User-friendly overview of simulation control flow and data flow.
 - Focus: How main setup, detector construction, primary generation, messenger command routing, and analysis outputs connect.
 - Primary-generation note: Includes both command-line input-file setup and macro command routing via messenger.
+- UI note: Shows interactive session selection flags (--gui/--cli/-i) feeding into the Geant4 UI session.
 
 2. class_uml.md
 - Purpose: UML-style class relationship diagram.
@@ -19,6 +20,7 @@ This folder contains architecture diagrams for the POWTEX Geant4 simulation code
 - Focus: Generated simulation text files, ROOT macros, intermediate ROOT files, optional CSV export, and interactive visualization.
 - Primary-generation note: Shows runtime configuration path from command-line and macro command into the primary generator.
 - Visualization note: Includes optional plot_detections.ipynb notebook for 3D event visualization.
+- UI note: Shows interactive session selection flags (--gui/--cli/-i) as part of runtime configuration.
 
 ## Visual conventions
 
