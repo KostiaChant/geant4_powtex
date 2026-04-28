@@ -124,7 +124,7 @@ debugging purposes, see point 6 below. The large sample file contains ~1.1*10^7 
 
 **Configuration of the input file:**
 
-The input file path is now configurable at runtime via three methods (in order of priority):
+The input file path is configurable at runtime via three methods (in order of priority):
 
 1. **Command-line argument (highest priority):** Pass the input file path directly to the executable. This will override any macro file configuration.
 
@@ -138,7 +138,7 @@ The input file path is now configurable at runtime via three methods (in order o
 	/powtex/source/inputFile data/input/VitessDataPOWTEX/isotrop_reduced.dat
    ```
 
-   To use a different file, edit this line in your macro file before running the simulation.
+	To use a different file, edit this line in your macro file before running the simulation.
 
 3. **Interactive UI command:** When running in interactive mode, you can set the input file before executing the macro:
 
@@ -150,9 +150,10 @@ The input file path is now configurable at runtime via three methods (in order o
 
 The input file configuration is handled by the `PrimaryGeneratorMessenger` class, which provides the UI command infrastructure. No code recompilation is needed to change the input file path.
 
-Both `macros/run.mac` and `macros/vis.mac` include default input file definitions:
-- **run.mac**: Uses `isotrop_reduced.dat` for batch mode simulation
-- **vis.mac**: Uses `noutascii_reduced.dat` for visualization (smaller dataset for faster rendering)
+Both `macros/run.mac` and the visualization macros include default input file definitions:
+- `run.mac`: Uses `isotrop_reduced.dat` for batch mode simulation
+- `vis.mac`: Uses `noutascii_reduced.dat` for visualization with the default viewer setup
+- `vis_qt_single.mac`: Uses `noutascii_reduced.dat` and is the preferred visualization macro when launching GUI
 
 **Input File Format Specification:**
 
@@ -265,11 +266,20 @@ Method 3: interactive mode and visualization
 ./Powtex
 ```
 
-Then in the Geant4 UI:
+will run the simulation in interactive mode with command line input. Then in the Geant4 UI:
 
 ```
 Idle> /control/execute macros/vis.mac
 ```
+
+If you want to force a specific interactive mode, use:
+
+```bash
+./Powtex --gui # for Qt interface
+./Powtex --cli
+```
+
+When interactive mode with GUI starts without a macro file, the executable will try to load `macros/vis_qt_single.mac` for a GUI session and fall back to `macros/vis.mac` if needed.
 
 For custom input in interactive mode:
 
