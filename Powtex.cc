@@ -33,8 +33,9 @@ void PrintUsage(const char* executableName) {
          << "  " << executableName << " [macroFile] [inputDataFile] [-i] [--gui|--cli]\n"
          << "  " << executableName << " [macroFile] [--input-file inputDataFile] [-i] [--gui|--cli]\n"
          << "Options:\n"
-         << "  --gui, --qt  Force GUI interactive session (Qt).\n"
+         << "  --gui         Force GUI interactive session (Qt).\n"
          << "  --cli        Force terminal interactive session.\n"
+         << "  --input-file, -f  Set the VITESS input file explicitly.\n"
          << G4endl;
 }
 
@@ -135,9 +136,9 @@ int main(int argc,char** argv) {
         continue;
       }
 
-      if (arg == "--qt" || arg == "--gui") {
+      if (arg == "--gui") {
         if (forceCliSession) {
-          G4cerr << "ERROR: --gui/--qt and --cli cannot be used together."
+          G4cerr << "ERROR: --gui and --cli cannot be used together."
                  << G4endl;
           PrintUsage(argv[0]);
           return EXIT_FAILURE;
@@ -150,7 +151,7 @@ int main(int argc,char** argv) {
 
       if (arg == "--cli") {
         if (forceQtSession) {
-          G4cerr << "ERROR: --cli and --gui/--qt cannot be used together."
+          G4cerr << "ERROR: --cli and --gui cannot be used together."
                  << G4endl;
           PrintUsage(argv[0]);
           return EXIT_FAILURE;
@@ -196,6 +197,13 @@ int main(int argc,char** argv) {
 
   if (macroFile.empty()) {
     interactive = true;
+  }
+
+  if (!inputFileFromCommandLine.empty() && !FileExists(inputFileFromCommandLine)) {
+    G4cerr << "ERROR: Input file not found or unreadable: "
+           << inputFileFromCommandLine << G4endl;
+    PrintUsage(argv[0]);
+    return EXIT_FAILURE;
   }
 
 //  remove("myfile_info.txt");  
@@ -264,7 +272,7 @@ int main(int argc,char** argv) {
     } else if (forceCliSession) {
       session = new G4UIExecutive(argc, argv, "tcsh");
     } else {
-      session = new G4UIExecutive(argc, argv);
+      session = new G4UIExecutive(argc, argv, "tcsh");
     }
 
     if (forceQtSession && !session->IsGUI()) {
