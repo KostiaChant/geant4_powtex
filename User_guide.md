@@ -80,11 +80,14 @@ Idle> /control/execute macros/vis.mac
 
 The `vis.mac` file is pre-configured to use `noutascii_reduced.dat` (100 events), which is ideal for interactive visualization.
 
-If you want to force a specific interactive mode, use one of the following:
+To select a specific interactive mode, use one of the following:
 
 ```bash
 ./Powtex --gui # for Qt interface
-./Powtex --cli
+```
+or
+```bash
+./Powtex --cli # for terminal (command-line input)
 ```
 
 When no macro file is supplied, the executable will try `macros/vis_qt_single.mac` first for a GUI session and fall back to `macros/vis.mac` if needed.
