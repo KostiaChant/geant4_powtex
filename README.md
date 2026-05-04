@@ -276,7 +276,10 @@ If you want to force a specific interactive mode, use:
 
 ```bash
 ./Powtex --gui # for Qt interface
-./Powtex --cli
+```
+or
+```bash
+./Powtex --cli # for terminal (command line input)
 ```
 
 When interactive mode with GUI starts without a macro file, the executable will try to load `macros/vis_qt_single.mac` for a GUI session and fall back to `macros/vis.mac` if needed.
