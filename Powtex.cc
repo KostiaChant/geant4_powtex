@@ -33,8 +33,8 @@ void PrintUsage(const char* executableName) {
          << "  " << executableName << " [macroFile] [inputDataFile] [-i] [--gui|--cli]\n"
          << "  " << executableName << " [macroFile] [--input-file inputDataFile] [-i] [--gui|--cli]\n"
          << "Options:\n"
-         << "  --gui         Force GUI interactive session (Qt).\n"
-         << "  --cli        Force terminal interactive session.\n"
+         << "  --gui         Select GUI interactive session (Qt).\n"
+         << "  --cli         Select terminal interactive session.\n"
          << "  --input-file, -f  Set the VITESS input file explicitly.\n"
          << G4endl;
 }
@@ -206,11 +206,9 @@ int main(int argc,char** argv) {
     return EXIT_FAILURE;
   }
 
-//  remove("myfile_info.txt");  
   RemoveOutputFileIfPresent("myfile_info.txt");
 
 
-//  remove("LookupTablePowtex.txt");
   RemoveOutputFileIfPresent("LookupTablePowtex.txt");
 
   // Run manager
