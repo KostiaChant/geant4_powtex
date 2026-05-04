@@ -47,7 +47,7 @@ Run with the corresponding macro file:
 ```bash
 ./Powtex macros/run.mac
 ```
-You can specify an input file in the `run.mac` as
+The simulation file that the macro file `run.mac` will use as an input is directly specified inside the macro as:
 ```mac
 /powtex/source/inputFile path/to/the/input_file
 ```
@@ -59,7 +59,7 @@ Override the input file at runtime, e.g.:
 ./Powtex --input-file data/input/VitessDataPOWTEX/noutascii_reduced.dat macros/run.mac
 ```
 
-Available sample files in `data/input/VitessDataPOWTEX/`:
+Available vitess simulation output files in `data/input/VitessDataPOWTEX/` are:
 - `noutascii_reduced.dat` - 100 events (quick test, visualization-friendly)
 - `noutascii_biosample_r.dat` - 1.1M events (full dataset, ~8 hours on high-end CPU)
 - `isotrop.dat` - trajectories of neutron isotropically scattered off a sphere with a diameter of 1 cm
