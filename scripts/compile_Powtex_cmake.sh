@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # script to compile the Powtex application with cmake
-
+mkdir -p build
 cd build
 
 rm -r * 
