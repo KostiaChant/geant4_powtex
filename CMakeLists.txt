@@ -1,7 +1,7 @@
 
 #----------------------------------------------------------------------------
 # Setup the project
-cmake_minimum_required(VERSION 2.6 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.5 FATAL_ERROR)
 project(POWTEX)
 
 #----------------------------------------------------------------------------
@@ -10,8 +10,13 @@ project(POWTEX)
 # to build a batch mode only executable
 #
 option(WITH_GEANT4_UIVIS "Build example with Geant4 UI and Vis drivers" ON)
+option(WITH_GEANT4_QT "Require Geant4 Qt UI support" ON)
 if(WITH_GEANT4_UIVIS)
-  find_package(Geant4 REQUIRED ui_all vis_all)
+  if(WITH_GEANT4_QT)
+    find_package(Geant4 REQUIRED qt ui_all vis_all)
+  else()
+    find_package(Geant4 REQUIRED ui_all vis_all)
+  endif()
 else()
   find_package(Geant4 REQUIRED)
 endif()

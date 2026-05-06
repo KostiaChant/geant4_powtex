@@ -1,10 +1,10 @@
 #!/bin/bash
 #
 # script to compile the Powtex application with cmake
-
+mkdir -p build
 cd build
 
-# rm -r * 
+rm -r * 
 
 cmake -DGeant4_DIR=~/g4new/geant4-11.0.2-install/lib/Geant4-11.0.2 ../
 echo "   "
