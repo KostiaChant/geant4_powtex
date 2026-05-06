@@ -47,7 +47,7 @@ Run with the corresponding macro file:
 ```bash
 ./Powtex macros/run.mac
 ```
-You can specify an input file in the `run.mac` as
+The simulation file that the macro file `run.mac` will use as an input is directly specified inside the macro as:
 ```mac
 /powtex/source/inputFile path/to/the/input_file
 ```
@@ -59,14 +59,14 @@ Override the input file at runtime, e.g.:
 ./Powtex --input-file data/input/VitessDataPOWTEX/noutascii_reduced.dat macros/run.mac
 ```
 
-Available sample files in `data/input/VitessDataPOWTEX/`:
+Available vitess simulation output files in `data/input/VitessDataPOWTEX/` are:
 - `noutascii_reduced.dat` - 100 events (quick test, visualization-friendly)
 - `noutascii_biosample_r.dat` - 1.1M events (full dataset, ~8 hours on high-end CPU)
 - `isotrop.dat` - trajectories of neutron isotropically scattered off a sphere with a diameter of 1 cm
 - `isotrop_reduced.dat` - same as `isotrop.dat` but with smaller number of trajectories.
 
 ### Method 3: Interactive Mode (UI) and Visualization
-For visualization and step-by-step debugging:
+For visualization and step-by-step debugging in interactive mode with command line input:
 
 ```bash
 ./Powtex
@@ -79,6 +79,18 @@ Idle> /control/execute macros/vis.mac
 ```
 
 The `vis.mac` file is pre-configured to use `noutascii_reduced.dat` (100 events), which is ideal for interactive visualization.
+
+To select a specific interactive mode, use one of the following:
+
+```bash
+./Powtex --gui # for Qt interface
+```
+or
+```bash
+./Powtex --cli # for terminal (command-line input)
+```
+
+When no macro file is supplied, the executable will try `macros/vis_qt_single.mac` first for a GUI session and fall back to `macros/vis.mac` if needed.
 
 **Alternative:** For custom input files or different running conditions, you can still set the input file interactively:
 

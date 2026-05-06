@@ -4,6 +4,7 @@
 flowchart TB
   subgraph CFG["Primary input configuration paths"]
     CLI["Command line\n--input-file/-f <path>"]
+    MODE["Session mode\n--gui | --cli | -i"]
     MAC["Macro command\n/powtex/source/inputFile <path>"]
   end
 
@@ -53,6 +54,7 @@ flowchart TB
   BATCH["scripts/run_full_analysis.sh"]
 
   CLI --> MAIN
+  MODE --> MAIN
   MAIN --> RM
   MAIN --> PGA
   MAIN -.executes macro file.-> MAC
@@ -123,7 +125,7 @@ flowchart TB
   class MAIN,DET,STEP,PGA,PG,PGM,SRC,S1,S2,S3,S4,BATCH,MOVE14,MOVE5 user;
   class RM,PHYS,KERNEL g4;
   class HITTXT,LOOKUPTXT,ROOT1_TMP,ROOT2_TMP,ROOT3_TMP,CSV_TMP,HITTXT_OUT,LOOKUPTXT_OUT,ROOT1_OUT,ROOT2_OUT,ROOT3_OUT,CSV_OUT data;
-  class CLI,MAC cfg;
+  class CLI,MODE,MAC cfg;
   class S5 jupyter;
 ```
 
@@ -132,6 +134,7 @@ Legend:
 - Blue nodes: Geant4 components provided by default.
 - Yellow nodes: generated data artifacts (both temporary and final stored outputs).
 - Gray nodes: runtime input-configuration commands for primary source selection.
+- Interactive session selection: --gui forces Qt UI, --cli forces terminal UI, -i enables interactive mode.
 - Purple nodes: optional Jupyter notebook tools for data visualization and analysis.
 - Precedence rule: command-line --input-file/-f value is locked and cannot be overridden later by macro commands.
 - Step ordering in scripts/run_full_analysis.sh: steps 1-4 create/update ROOT files, then files are moved to data/output/, then Extract_branches.C reads from data/output and exports detections.csv.

@@ -9,7 +9,7 @@ flowchart LR
     PGA["PrimaryGeneratorAction\\nctor + GeneratePrimaries()"]
     PG["PrimaryGenerator\\nGeneratePrimaryVertex()"]
     PGM["PrimaryGeneratorMessenger\\nSetNewValue()"]
-    CLI["Command line args\\n--input-file/-f PATH"]
+    CLI["Command line args\\n--input-file/-f PATH\\n--gui | --cli | -i"]
     MAC["Macro command\\n/powtex/source/inputFile PATH"]
     SA["SteppingAction\\nUserSteppingAction()"]
     IN["Input neutron tracks\\ndata/input/VitessDataPOWTEX/*.dat"]
@@ -27,11 +27,13 @@ flowchart LR
     EVT["Event and tracking kernel\\n(G4Event/G4Track/G4Step)"]
     MAT["G4NistManager and G4Material"]
     UI["G4UImanager and G4VisExecutive"]
+    UIEXEC["G4UIExecutive\\n(Qt/tcsh interactive session)"]
   end
 
   CLI --> MAIN
   MAIN --> RM
   MAIN --> UI
+  MAIN --> UIEXEC
   MAIN -->|ctor arg inputFileFromCommandLine| PGA
 
   RM --> PHYS
@@ -47,6 +49,7 @@ flowchart LR
   DUG --> MAT
 
   PGA -->|GeneratePrimaries| PG
+  UIEXEC --> UI
   UI --> MAC
   MAC -->|inputFile command| PGM
   PGM -->|SetInputFilePath| PG
@@ -69,6 +72,7 @@ flowchart LR
 
   class MAIN,PC,DUG,PGA,PG,PGM,SA,IN,OUT1,OUT2,ANA user;
   class RM,PHYS,API_DET,API_GEN,API_STEP,EVT,MAT,UI g4;
+  class UIEXEC g4;
   class CLI,MAC cfg;
 ```
 
@@ -77,3 +81,4 @@ Legend:
 - Blue nodes: components provided by Geant4 by default.
 - Gray nodes: runtime configuration inputs for the primary source file.
 - Primary source precedence: command-line --input-file/-f sets and locks the path; later macro updates are ignored.
+- Interactive session selection: --gui forces Qt UI, --cli forces terminal UI, -i enables interactive mode.
