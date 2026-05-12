@@ -99,25 +99,8 @@
 
   T14h = G4ThreeVector(Bthick/cos(theta_x + tilt_theta*deg)/2,0.,0.);
 
-	// Cutter solid used to split top/bottom gas trapezoids around the cathode.
-	G4Box* Box =new G4Box("Cut", Gz+1*cm,Gx1,10*cm);
-
-	// Per-strip/per-wire temporary solids and logical volumes.
-	// Arrays are intentionally oversized to support parameter sweeps safely.
-	G4Trap* TrdGLleft[195][20];
-  G4Trap* TrdGLright[195][20];
-  G4VSolid* LayerTopLeft_cut[195][20];
-  G4VSolid* LayerTopRight_cut[195][20];
-  G4VSolid* LayerBottomLeft_cut[195][20];
-  G4VSolid* LayerBottomRight_cut[195][20];
-
-  G4LogicalVolume*  logicTrdGLtopleft[100][20];
-  G4LogicalVolume*  logicTrdGLbottomleft[100][20];
-  G4LogicalVolume*  logicTrdGLbottomright[100][20];
-  G4LogicalVolume*  logicTrdGLtopright[100][20];
-
-  G4double GLx1[100][20],GLx2[100][20],GLy1[100][20];
-  G4double GLy2[100][20],GLz[100][20];
+	// Gas voxel templates for the Jalousie detector geometry.
+	JalousieVoxelGrid mantelVoxels;
 
 
 	// Available gas width after removing cathode substrate and converter layers.
@@ -134,45 +117,25 @@
   G4cout<<"   "<<G4endl;
 
 	// Build gas voxels for all strip/wire indices in one segment.
-
-
-  for (G4int i=1; i<=n_stripsM/2; i++){  // loop over half the strips (symmetry)
-
-	for (G4int j=1; j<=n_wiresM; j++){  // loop over all wires
-
-	     GLz[i][j] = izz/2;
-  	   GLy1[i][j] = xx1 + (j-1)*ixx;  //will become voxel front width after rotation
-  	   GLy2[i][j] = xx1 + j*ixx;     //will become voxel front width after rotation
-  	   GLx1[i][j] = (dist_det + (j-1)*izz)*(tan(i*dthetaM) - tan((i-1)*dthetaM));  // will become voxel front height after rotation
-  	   GLx2[i][j] = (dist_det + j*izz)*(tan(i*dthetaM) - tan((i-1)*dthetaM));  // will become voxel back height after rotation
-
-//	   G4cout<<"GLx1["<<i<<","<<j<<"]="<<GLx1[i][j]*mm<<"   GLx2["<<i<<","<<j<<"]="<<GLx2[i][j]*mm<<"  GLy1["<<i<<","<<j<<"]="<<GLy1[i][j]*mm<<"   GLy2["<<i<<","<<j<<"]="<<GLy2[i][j]*mm<<G4endl;
-//	   G4cout<<"         "<<G4endl;
-
-
-	 TrdGLleft[i][j] = new G4Trap("Gas Layers", GLz[i][j],-i*dthetaM,0.,GLy1[i][j],GLx1[i][j]/2,GLx1[i][j]/2,0.,GLy2[i][j],GLx2[i][j]/2,GLx2[i][j]/2,0.);
-	 TrdGLright[i][j] = new G4Trap("Gas Layers", GLz[i][j],i*dthetaM,0.,GLy1[i][j],GLx1[i][j]/2,GLx1[i][j]/2,0.,GLy2[i][j],GLx2[i][j]/2,GLx2[i][j]/2,0.);
-
-  	 LayerTopLeft_cut[i][j] = new G4SubtractionSolid("L-B", TrdGLleft[i][j], Box, rotTa, T14t);
-  	 LayerTopRight_cut[i][j] = new G4SubtractionSolid("L-B", TrdGLright[i][j], Box, rotTa, T14t);
-  	 LayerBottomLeft_cut[i][j] = new G4SubtractionSolid("L-B", TrdGLleft[i][j], Box, rotTa, T14b);
-  	 LayerBottomRight_cut[i][j] = new G4SubtractionSolid("L-B", TrdGLright[i][j], Box, rotTa, T14b);
-
-	 logicTrdGLtopleft[i][j] = new G4LogicalVolume(LayerTopLeft_cut[i][j], gas_mat, "GasLayer_TL_M");
-	 logicTrdGLbottomleft[i][j] = new G4LogicalVolume(LayerBottomLeft_cut[i][j], gas_mat, "GasLayer_BL_M");
-	 logicTrdGLtopright[i][j] = new G4LogicalVolume(LayerTopRight_cut[i][j], gas_mat, "GasLayer_TR_M");
-	 logicTrdGLbottomright[i][j] = new G4LogicalVolume(LayerBottomRight_cut[i][j], gas_mat, "GasLayer_BR_M");
-
-// After the 90-deg segment rotation, top maps to "left" and bottom to "right".
-     logicTrdGLtopleft[i][j]->SetVisAttributes(green);
-     logicTrdGLbottomleft[i][j]->SetVisAttributes(brown);
-     logicTrdGLtopright[i][j]->SetVisAttributes(cyan); //green
-     logicTrdGLbottomright[i][j]->SetVisAttributes(black);  //brown
-
-
-   }
-
-  }
+	BuildJalousieGasVoxels(
+	    mantelVoxels,
+	    n_stripsM / 2,
+	    n_wiresM,
+	    dist_det,
+	    dthetaM,
+	    xx1,
+	    ixx,
+	    izz,
+	    rotTa,
+	    T14t,
+	    T14b,
+	    Gz,
+	    Gx1,
+	    gas_mat,
+	    green,
+	    brown,
+	    cyan,
+	    black);
 
 	// Trapezoid shells from outside to inside.
 	G4VSolid* Trd1 = new G4Trd("Al Box", Alx1,Alx2,Aly1,Aly2,Alz);
@@ -232,8 +195,8 @@
 
  for (G4int j=1; j<=n_wiresM; j++){
 
-        voxelZZM[1][j] = 0.5*GLx2[1][j];   // in theta
-        voxelYYM[j] = (GLy1[1][j] + GLy2[1][j]);     // not used!, used Yd and Yu instead see definitions above
+		voxelZZM[1][j] = 0.5*mantelVoxels.GLx2[1][j];   // in theta
+		voxelYYM[j] = (mantelVoxels.GLy1[1][j] + mantelVoxels.GLy2[1][j]);     // not used!, used Yd and Yu instead see definitions above
 		voxelXXM[j] = Althick + Bthick + (j-1)*izz + izz/2; // segment depth
 
 //	G4cout<<"voxelYY["<<j<<"]="<<voxelYY[j]<<",  voxelXX["<<j<<"]="<<voxelXX[j]<<G4endl;
@@ -246,7 +209,7 @@
 
 	  for (G4int voxel=1; voxel<n_stripsM/2; voxel++){
 
-       voxelZZM[voxel+1][j] = voxelZZM[voxel][j] + GLx2[voxel+1][j];
+	voxelZZM[voxel+1][j] = voxelZZM[voxel][j] + mantelVoxels.GLx2[voxel+1][j];
 
 //	     G4cout<<"voxelZZ["<<voxel<<"]["<<j<<"]="<<voxelZZ[voxel][j]<<G4endl;
 
@@ -265,22 +228,22 @@
 	         TGL.setX(voxelXXM[j]);  //depth
 	         TGL.setY(voxelYu);TGL.setZ(voxelZZM[voxel][j]);
 
-		 assemblySegment->AddPlacedVolume(logicTrdGLtopleft[voxel][j],TGL,rotGL); // top left
+		 assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLtopleft[voxel][j],TGL,rotGL); // top left
 
 
 	         TGL.setY(-voxelYd);TGL.setZ(voxelZZM[voxel][j]);
 
-		 assemblySegment->AddPlacedVolume(logicTrdGLbottomleft[voxel][j],TGL,rotGL);	// bottom left
+		 assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLbottomleft[voxel][j],TGL,rotGL);	// bottom left
 
 
 	         TGL.setY(voxelYu);TGL.setZ(-voxelZZM[voxel][j]);
 
-		 assemblySegment->AddPlacedVolume(logicTrdGLtopright[voxel][j],TGL,rotGL);	//top right
+		 assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLtopright[voxel][j],TGL,rotGL);	//top right
 
 
 	         TGL.setY(-voxelYd);TGL.setZ(-voxelZZM[voxel][j]);
 
-		 assemblySegment->AddPlacedVolume(logicTrdGLbottomright[voxel][j],TGL,rotGL);	//bottom right
+		 assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLbottomright[voxel][j],TGL,rotGL);	//bottom right
 
 	  	}
 
@@ -288,7 +251,7 @@
   
 // Compute angular width covered by one segment (including clearance). 
 
- G4double distY_seg = 2*GLy1[1][n_wiresM]+ 4*(Althick + Bthick) + voxelYd;
+ G4double distY_seg = 2*mantelVoxels.GLy1[1][n_wiresM]+ 4*(Althick + Bthick) + voxelYd;
 
  G4cout<<"distY_seg (mm) = "<<distY_seg*mm<<G4endl;
 
@@ -343,227 +306,24 @@
 
 
 // Generate lookup-table voxel centers used for TOF path-length corrections.
-
- oFile = fopen("LookupTablePowtex.txt","a");
-
-
-// Quadrant 1: top-left voxels.
-
- for (G4int md=1; md<=no_modulesM; md++){
-
-    G4double angM = -(md-1)*(nM*st_angle) + init_angleM;
-
-	G4double mZ_s = sin(angM*M_PI/180);
-	G4double mZ_c = cos(angM*M_PI/180);
-
-/*	G4cout<<"  "<<G4endl;
-	G4cout<<"angM for mod "<<md<<" = "<<angM<<G4endl;
-	G4cout<<"mZ_s ="<<mZ_s<<G4endl;
-	G4cout<<"mZ_c ="<<mZ_c<<G4endl;
-	G4cout<<"  "<<G4endl;*/
-
-	 for (G4int i=1; i<=nM; i++){
-
-		    G4double ang = (i-1)*st_angle - tilt_theta;
-
-			G4double segZ_s = sin(ang*M_PI/180);
-		    G4double segZ_c = cos(ang*M_PI/180);
-
-/*		    G4cout<<"ang for seg "<<i<<" = "<<ang<<G4endl;
-	        G4cout<<"segZ_s ="<<segZ_s<<G4endl;
-	        G4cout<<"segZ_c ="<<segZ_c<<G4endl;
-	        G4cout<<" "<<G4endl;*/
-
-		 for (G4int j=1; j<=n_wiresM; j++){
-
-			 for (G4int k=1; k<=n_stripsM/2; k++){
-
-			 // rotation individual segments around Z with ang
-
-				 sxM[100*md+i][j][k] = segX[i] + voxelXXM[j]*segZ_c - (-voxelYYM[j]*0.25-0*voxelYu)*segZ_s;
-				 syM[100*md+i][j][k] = segY[i] + voxelXXM[j]*segZ_s + (-voxelYYM[j]*0.25-0*voxelYu)*segZ_c;
-				 szM[100*md+i][j][k] =  voxelZZM[k][j];
-				 
-			 // rotation modules around Z with angM
-			 
-				 VXM[100*md+i][j][k] = sxM[100*md+i][j][k]*mZ_c - syM[100*md+i][j][k]*mZ_s;
-				 VYM[100*md+i][j][k] = sxM[100*md+i][j][k]*mZ_s + syM[100*md+i][j][k]*mZ_c;
-				 VZM[100*md+i][j][k] = szM[100*md+i][j][k];
-	     			 
-
-				if (oFile!=NULL){
-	    		     		 fprintf(oFile,outform2,7,1,100*md+i,j,k,1,VXM[100*md+i][j][k],VYM[100*md+i][j][k],VZM[100*md+i][j][k]);
-	    		     		 
-//	    		     		 fprintf(oFile,outform3,7,1,100*md+i,j,k,1,VXM[100*md+i][j][k],VYM[100*md+i][j][k],VZM[100*md+i][j][k],
-//	    		     		 -k*dthetaM,GLx1[k][j]*mm,GLx2[k][j]*mm,2*GLy1[k][j]*mm,2*GLy2[k][j]*mm,2*GLz[k][j]*mm);
-			 	}
-			 	
-			}
-
-
-	         }
-	}
-}
-
-G4cout<<"....writing out the top left voxel info done!"<<G4endl;
-
-// Quadrant 2: top-right voxels.
-
-
- for (G4int md=1; md<=no_modulesM; md++){
-
-    G4double angM = -(md-1)*(nM*st_angle) + init_angleM;
-
-	G4double mZ_s = sin(angM*M_PI/180);
-	G4double mZ_c = cos(angM*M_PI/180);
-
-	 for (G4int i=1; i<=nM; i++){
-
-		    G4double ang = (i-1)*st_angle - tilt_theta;
-
-			G4double segZ_s = sin(ang*M_PI/180);
-		    G4double segZ_c = cos(ang*M_PI/180);
-
-
-		 for (G4int j=1; j<=n_wiresM; j++){
-
-			 for (G4int k=1; k<=n_stripsM/2; k++){
-
-			 // rotation individual segments around Z with ang
-
-				 sxM[100*md+i][j][k] = segX[i] + voxelXXM[j]*segZ_c - (-voxelYYM[j]*0.25-0*voxelYu)*segZ_s;
-				 syM[100*md+i][j][k] = segY[i] + voxelXXM[j]*segZ_s + (-voxelYYM[j]*0.25-0*voxelYu)*segZ_c;
-				 szM[100*md+i][j][k] =  - voxelZZM[k][j];
-
-			 // rotation module around Z with angM
-			 
-				 VXM[100*md+i][j][k] = sxM[100*md+i][j][k]*mZ_c - syM[100*md+i][j][k]*mZ_s;
-				 VYM[100*md+i][j][k] = sxM[100*md+i][j][k]*mZ_s + syM[100*md+i][j][k]*mZ_c;
-				 VZM[100*md+i][j][k] = szM[100*md+i][j][k];
-
-				if (oFile!=NULL){
-	    		     		 fprintf(oFile,outform2,7,1,100*md+i,j,k,2,VXM[100*md+i][j][k],VYM[100*md+i][j][k],VZM[100*md+i][j][k]);
-
-//	    		     		 fprintf(oFile,outform3,7,1,100*md+i,j,k,2,VXM[100*md+i][j][k],VYM[100*md+i][j][k],VZM[100*md+i][j][k],
-//	    		     		 k*dthetaM,GLx1[k][j]*mm,GLx2[k][j]*mm,2*GLy1[k][j]*mm,2*GLy2[k][j]*mm,2*GLz[k][j]*mm);
-			 	}
-			 	
-			}
-
-
-	         }
-	}
-}
-
-G4cout<<"....writing out the top right voxel info done!"<<G4endl;
-
-// Quadrant 3: bottom-left voxels.
-
- for (G4int md=1; md<=no_modulesM; md++){
-
-    G4double angM = -(md-1)*(nM*st_angle) + init_angleM;
-
-	G4double mZ_s = sin(angM*M_PI/180);
-	G4double mZ_c = cos(angM*M_PI/180);
-
-	 for (G4int i=1; i<=nM; i++){
-
-		    G4double ang = (i-1)*st_angle - tilt_theta;
-
-			G4double segZ_s = sin(ang*M_PI/180);
-		    G4double segZ_c = cos(ang*M_PI/180);
-
-		 for (G4int j=1; j<=n_wiresM; j++){
-
-			 for (G4int k=1; k<=n_stripsM/2; k++){
-
-			 // rotation individual segments around Z with ang
-
-				 sxM[100*md+i][j][k] = segX[i] + voxelXXM[j]*segZ_c - (voxelYYM[j]*0.25 - 0*voxelYd)*segZ_s;
-				 syM[100*md+i][j][k] = segY[i] + voxelXXM[j]*segZ_s + (voxelYYM[j]*0.25 - 0*voxelYd)*segZ_c;
-				 szM[100*md+i][j][k] =  voxelZZM[k][j];
-
-			 // rotation individual segments around Z with angM
-			 
-				 VXM[100*md+i][j][k] = sxM[100*md+i][j][k]*mZ_c - syM[100*md+i][j][k]*mZ_s;
-				 VYM[100*md+i][j][k] = sxM[100*md+i][j][k]*mZ_s + syM[100*md+i][j][k]*mZ_c;
-				 VZM[100*md+i][j][k] = szM[100*md+i][j][k];
-
-				if (oFile!=NULL){
-	    		     		 fprintf(oFile,outform2,7,1,100*md+i,j,k,3,VXM[100*md+i][j][k],VYM[100*md+i][j][k],VZM[100*md+i][j][k]);
-	    		     		 
-//	    		     		 fprintf(oFile,outform3,7,1,100*md+i,j,k,3,VXM[100*md+i][j][k],VYM[100*md+i][j][k],VZM[100*md+i][j][k],
-//	    		     		 -k*dthetaM,GLx1[k][j]*mm,GLx2[k][j]*mm,2*GLy1[k][j]*mm,2*GLy2[k][j]*mm,2*GLz[k][j]*mm);
-	    		     		 
-			 	}
-			 	
-
-			}
-
-
-	         }
-	}
-}
-
-
-G4cout<<"....writing out the bottom left voxel info done!"<<G4endl;
-
-
-// Quadrant 4: bottom-right voxels.
-
-
- for (G4int md=1; md<=no_modulesM; md++){
-
-    G4double angM = -(md-1)*(nM*st_angle) + init_angleM;
-
-	G4double mZ_s = sin(angM*M_PI/180);
-	G4double mZ_c = cos(angM*M_PI/180);
-
-	 for (G4int i=1; i<=nM; i++){
-
-		    G4double ang = (i-1)*st_angle - tilt_theta;
-
-			G4double segZ_s = sin(ang*M_PI/180);
-		    G4double segZ_c = cos(ang*M_PI/180);
-
-		 for (G4int j=1; j<=n_wiresM; j++){
-
-			 for (G4int k=1; k<=n_stripsM/2; k++){
-
-			 // rotation individual segments around Z with ang
-
-
-				 sxM[100*md+i][j][k] = segX[i] + voxelXXM[j]*segZ_c - (voxelYYM[j]*0.25 - 0*voxelYd)*segZ_s;
-				 syM[100*md+i][j][k] = segY[i] + voxelXXM[j]*segZ_s + (voxelYYM[j]*0.25 - 0*voxelYd)*segZ_c;
-				 szM[100*md+i][j][k] =  - voxelZZM[k][j];
-
-			 // rotation individual segments around Z with angM
-			 
-				 VXM[100*md+i][j][k] = sxM[100*md+i][j][k]*mZ_c - syM[100*md+i][j][k]*mZ_s;
-				 VYM[100*md+i][j][k] = sxM[100*md+i][j][k]*mZ_s + syM[100*md+i][j][k]*mZ_c;
-				 VZM[100*md+i][j][k] = szM[100*md+i][j][k];
-
-
-				if (oFile!=NULL){
-				
- 	   		     		 fprintf(oFile,outform2,7,1,100*md+i,j,k,4,VXM[100*md+i][j][k],VYM[100*md+i][j][k],VZM[100*md+i][j][k]);
- 	   		     		 
-//	    		     	 fprintf(oFile,outform3,7,1,100*md+i,j,k,4,VXM[100*md+i][j][k],VYM[100*md+i][j][k],VZM[100*md+i][j][k],
-//	    		     		 k*dthetaM,GLx1[k][j]*mm,GLx2[k][j]*mm,2*GLy1[k][j]*mm,2*GLy2[k][j]*mm,2*GLz[k][j]*mm);
-	    		     		 
-			 	}
-			 	
-
-			}
-
-
-	         }
-	}
-}
-
-G4cout<<"....writing out the bottom right voxel info done!"<<G4endl;
-
-  fclose (oFile); 
+ const char* mantel_lookup_path = "LookupTablePowtex.txt";
+ WriteMantelLookupTable(
+     mantel_lookup_path,
+     outform2,
+     no_modulesM,
+     nM,
+     n_wiresM,
+     n_stripsM,
+     st_angle,
+     tilt_theta,
+     init_angleM,
+     segX,
+     segY,
+     voxelXXM,
+     voxelYYM,
+     voxelZZM,
+     voxelYu,
+     voxelYd);
 
 	// Visualization attributes for quick geometry debugging.
 	TrAlu_vat = new G4VisAttributes(brown);
