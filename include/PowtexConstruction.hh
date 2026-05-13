@@ -18,6 +18,7 @@
 class G4VPhysicalVolume;
 class G4Material;
 
+#include "DetectorConfig.hh"
 #include "G4VUserDetectorConstruction.hh"
 
 /// Main detector construction class for Powtex
@@ -29,6 +30,8 @@ class PowtexConstruction : public G4VUserDetectorConstruction
   
     /// Constructor
     PowtexConstruction();
+    /// Construct with explicit configuration
+    explicit PowtexConstruction(const PowtexDetectorConfig& config);
     /// Destructor
     ~PowtexConstruction();
     
@@ -37,21 +40,12 @@ class PowtexConstruction : public G4VUserDetectorConstruction
     G4VPhysicalVolume* Construct();
 
   private:
-     
-    /// Define all detector materials (gas mixture, aluminum, boron layers, world).
-    /// Material instances are assigned to members declared in PowtexMaterials.ihh.
-    void DefineMaterials();
-     
-    /// Persistent logical-volume members used by the Mantel construction code.
-    #include "PowtexMantelConstruct.ihh"
 
-    /// Material pointers shared between DefineMaterials() and Construct().
-    #include "PowtexMaterials.ihh"
-     
+    /// Detector configuration used to build all components.
+    PowtexDetectorConfig config_;
+
     /// Reserved hook for optional world material override.
     /// Kept for backward compatibility with earlier geometry variants.
-    G4Material*  fMaterial;   
-  
-
+    G4Material* fMaterial;
 };
 
