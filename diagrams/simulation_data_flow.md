@@ -4,7 +4,11 @@
 flowchart LR
   subgraph USER["Project-specific code in this repository"]
     MAIN["Powtex.cc\\nmain()"]
-    PC["PowtexConstruction\\nConstruct() + DefineMaterials()"]
+    PC["PowtexConstruction\\nConstruct()"]
+    PMC["PowtexMaterialsCatalog\\nBuild()"]
+    MDB["MantelDetectorBuilder\\nConstruct()"]
+    JVG["JalousieVoxelGrid\\nBuild()"]
+    MLTW["MantelLookupTableWriter\\nWrite()"]
     DUG["DefineUserGas\\ncustom gas properties"]
     PGA["PrimaryGeneratorAction\\nctor + GeneratePrimaries()"]
     PG["PrimaryGenerator\\nGeneratePrimaryVertex()"]
@@ -45,8 +49,13 @@ flowchart LR
   PGA -.implements.-> API_GEN
   SA -.implements.-> API_STEP
 
-  PC --> DUG
+  PC --> PMC
+  PMC --> DUG
   DUG --> MAT
+  PC --> MDB
+  MDB --> JVG
+  MDB --> MLTW
+  MDB --> PMC
 
   PGA -->|GeneratePrimaries| PG
   UIEXEC --> UI
@@ -61,7 +70,7 @@ flowchart LR
 
   EVT --> SA
   SA --> OUT1
-  PC --> OUT2
+  MDB --> OUT2
 
   OUT1 --> ANA
   OUT2 --> ANA
@@ -70,7 +79,7 @@ flowchart LR
   classDef g4 fill:#d9ecff,stroke:#2f6fad,color:#0b2a44,stroke-width:1.5px;
   classDef cfg fill:#ececec,stroke:#5a5a5a,color:#202020,stroke-width:1.5px;
 
-  class MAIN,PC,DUG,PGA,PG,PGM,SA,IN,OUT1,OUT2,ANA user;
+  class MAIN,PC,PMC,MDB,JVG,MLTW,DUG,PGA,PG,PGM,SA,IN,OUT1,OUT2,ANA user;
   class RM,PHYS,API_DET,API_GEN,API_STEP,EVT,MAT,UI g4;
   class UIEXEC g4;
   class CLI,MAC cfg;
@@ -82,3 +91,4 @@ Legend:
 - Gray nodes: runtime configuration inputs for the primary source file.
 - Primary source precedence: command-line --input-file/-f sets and locks the path; later macro updates are ignored.
 - Interactive session selection: --gui forces Qt UI, --cli forces terminal UI, -i enables interactive mode.
+- Refactored architecture: PowtexConstruction delegates to modular classes (PowtexMaterialsCatalog, MantelDetectorBuilder) for materials and geometry construction.
