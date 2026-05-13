@@ -10,7 +10,7 @@ flowchart TB
 
   subgraph USER_SIM["Project-specific simulation code (this repository)"]
     MAIN["Powtex.cc"]
-    DET["PowtexConstruction + PowtexMantelConstruct.icc"]
+    DET["PowtexConstruction + MantelDetectorBuilder"]
     STEP["SteppingAction"]
     PGA["PrimaryGeneratorAction"]
     PG["PrimaryGenerator"]
