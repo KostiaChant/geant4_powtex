@@ -33,8 +33,9 @@ This folder contains architecture diagrams for the POWTEX Geant4 simulation code
 
 - The diagrams are intentionally high-level and show the core architecture.
 - They do not enumerate every Geant4 helper type used in implementation.
-- They focus on the detector workflow implemented in this codebase (as of 14.04.2026).
-- Last verified for accuracy on 14.04.2026.
+- They focus on the detector workflow implemented in this codebase (as of 13.05.2026).
+- Last verified for accuracy on 13.05.2026.
+- Updated to reflect the refactored class hierarchy with modular detector construction classes (PowtexMaterialsCatalog, MantelDetectorBuilder, JalousieVoxelGrid, MantelLookupTableWriter).
 
 ## Maintenance guidelines
 
