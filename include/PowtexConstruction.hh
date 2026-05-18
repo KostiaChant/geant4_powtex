@@ -4,12 +4,12 @@
 // Geometry entry point for the Powtex detector.
 //
 // This class owns the Geant4 detector construction workflow:
-// - define detector materials
+// - define detector materials via PowtexMaterialsCatalog
 // - build the world volume
-// - delegate detailed Mantel geometry assembly to include-based helpers
+// - delegate detailed Mantel geometry assembly to MantelDetectorBuilder
 //
-// The heavy geometry logic lives in companion .ihh/.icc files to keep the
-// class interface compact and to preserve compatibility with existing macros.
+// The heavy geometry logic is modularized into dedicated builder classes
+// (MantelDetectorBuilder, PowtexMaterialsCatalog) for better maintainability.
 //
 // 1.00 IS, ESS, 2022:  First version.
 //******************************************************************************
