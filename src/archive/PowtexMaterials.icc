@@ -29,7 +29,7 @@
 
 
   // Define enriched boron isotope composition for custom converter material.
-  G4Isotope* B_10 = new G4Isotope("10B", 5, 10, 10.811*g/mole); 
+  G4Isotope* B_10 = new G4Isotope("10B", 5, 10, 10.811*g/mole); // The mass should actually be 10.0129
   G4Isotope* B_11 = new G4Isotope("11B", 5, 11, 11.0093*g/mole); 
 
   G4Element* boron = new G4Element("EnrichedBoron","B",2);

@@ -120,7 +120,7 @@ void PrimaryGenerator::GeneratePrimaryVertex(G4Event* event){
   //========================================================================
   // FILE READING SECTION
   //========================================================================
-  if (input_file != NULL)  // Successfully opened input file
+  if (input_file != nullptr)  // Successfully opened input file
   {
 	  
 	  G4cout<<"Using primary input file: "<<fInputFilePath<<G4endl;
@@ -128,7 +128,7 @@ void PrimaryGenerator::GeneratePrimaryVertex(G4Event* event){
 	  G4cout<<" "<<G4endl;
    
 	  // Read file line-by-line until end
-  	   while (fgets(line,128,input_file) != NULL)
+      while (fgets(line,128,input_file) != nullptr)
   	   
   	   {
   	      // Skip header lines (start with '#') and empty lines
@@ -140,15 +140,15 @@ void PrimaryGenerator::GeneratePrimaryVertex(G4Event* event){
 		  	  sscanf(line,"%s %s %s %s %s %s %s %s %s",aa,bb,cc,dd,ee,ff,gg,hh,kk);
 			
 			  // Convert string buffers to doubles and map to data array
-			  data[0]=strtod(aa,NULL); // ToF (time-of-flight) in milliseconds	  
-			  data[1]=strtod(bb,NULL); // Lambda (wavelength) in Angstroms
-			  data[2]=strtod(cc,NULL); // Weight (count rate)
-			  data[3]=strtod(dd,NULL); // Position X (VITESS coordinate)
-			  data[4]=strtod(ee,NULL); // Position Y (VITESS coordinate)
-			  data[5]=strtod(ff,NULL); // Position Z (VITESS coordinate)
-			  data[6]=strtod(gg,NULL); // Direction X (unit vector)
-			  data[7]=strtod(hh,NULL); // Direction Y (unit vector)
-			  data[8]=strtod(kk,NULL); // Direction Z (unit vector)
+        data[0]=strtod(aa,nullptr); // ToF (time-of-flight) in milliseconds
+        data[1]=strtod(bb,nullptr); // Lambda (wavelength) in Angstroms
+        data[2]=strtod(cc,nullptr); // Weight (count rate)
+        data[3]=strtod(dd,nullptr); // Position X (VITESS coordinate)
+        data[4]=strtod(ee,nullptr); // Position Y (VITESS coordinate)
+        data[5]=strtod(ff,nullptr); // Position Z (VITESS coordinate)
+        data[6]=strtod(gg,nullptr); // Direction X (unit vector)
+        data[7]=strtod(hh,nullptr); // Direction Y (unit vector)
+        data[8]=strtod(kk,nullptr); // Direction Z (unit vector)
         il += 1;  // Increment line counter for this event
 		  
      		  //====================================================================
