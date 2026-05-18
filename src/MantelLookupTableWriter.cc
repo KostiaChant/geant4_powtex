@@ -26,6 +26,7 @@ void MantelLookupTableWriter::Write(const std::string& file_path,
                                     G4double voxelYu,
                                     G4double voxelYd) const
 {
+  // File opened in append format because it expected to be cleaned up externally in Powtex.cc
   FILE* oFile = fopen(file_path.c_str(), "a");
   if (oFile == nullptr) {
     G4cerr << "Failed to open lookup-table file: " << file_path.c_str() << G4endl;
