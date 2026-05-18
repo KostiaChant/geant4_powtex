@@ -209,8 +209,9 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
       new G4LogicalVolume(Bshield, materials_.NonConverter(), "Shielding");
 
   // Assemble one full segment: Al haube, B coating, cathode substrate, and dual cathode coatings.
-  auto assemblySegment = std::make_unique<G4AssemblyVolume>();
-  auto assemblyModule = std::make_unique<G4AssemblyVolume>();
+  // Using raw pointers (not deleted) so assemblies persist for Geant4 geometry lifetime.
+  G4AssemblyVolume* assemblySegment = new G4AssemblyVolume();
+  G4AssemblyVolume* assemblyModule = new G4AssemblyVolume();
 
   rotT13->rotateY(90. * deg);
   rotT13->rotateX(90. * deg);
@@ -320,7 +321,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
     auto Rsa = std::make_unique<G4RotationMatrix>();
     Rsa->rotateZ(((copyNoZ - 1) * st_angle - config_.tilt_theta) * deg);
 
-    assemblyModule->AddPlacedAssembly(assemblySegment.get(), Ts, Rsa.get());
+    assemblyModule->AddPlacedAssembly(assemblySegment, Ts, Rsa.get());
   }
 
   // Replicate modules around the sample axis.
