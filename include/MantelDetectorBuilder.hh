@@ -24,7 +24,7 @@ struct MantelVisualization
   G4Colour shield;
 };
 
-/// Mantel detector construction extracted from the legacy monolithic include.
+/// Mantel detector construction extracted from the monolithic include.
 class MantelDetectorBuilder : public DetectorComponent
 {
   public:
@@ -35,8 +35,8 @@ class MantelDetectorBuilder : public DetectorComponent
     void Construct(G4LogicalVolume* world) override;
 
   private:
-    const MantelConfig& config_;
-    const PowtexMaterialsCatalog& materials_;
+    MantelConfig config_;
+    PowtexMaterialsCatalog materials_;
     MantelVisualization vis_;
 };
 
