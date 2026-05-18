@@ -20,6 +20,7 @@
 #include "G4ios.hh"
 
 #include <cmath>
+#include <memory>
 
 MantelDetectorBuilder::MantelDetectorBuilder(const MantelConfig& config,
                                              const PowtexMaterialsCatalog& materials,
@@ -123,9 +124,10 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   G4double CathConvX2 = config_.Bthick / 2;
 
   // Reused rotations for segment assemblies and gas voxels.
-  G4RotationMatrix* rotT13 = new G4RotationMatrix();  // assembly orientation
-  G4RotationMatrix* rotTa = new G4RotationMatrix();   // subtraction-solid orientation
-  G4RotationMatrix* rotGL = new G4RotationMatrix();   // gas voxel orientation
+  // Using unique pointer for automatic cleanup after Geant4 clones them during placement.
+  auto rotT13 = std::make_unique<G4RotationMatrix>();  // assembly orientation
+  auto rotTa = std::make_unique<G4RotationMatrix>();   // subtraction-solid orientation
+  auto rotGL = std::make_unique<G4RotationMatrix>();   // gas voxel orientation
 
   G4ThreeVector T14t, T14b, T14, T14h;
   G4ThreeVector Th, ThC1, ThC2;
@@ -133,6 +135,8 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
 
   // Orient gas voxels so local strip/wire coordinates align with segment frame.
   rotGL->rotateY(90. * deg);
+  G4RotationMatrix* rotTa_raw = rotTa.get();  // raw pointer for subtraction solids
+  G4RotationMatrix* rotGL_raw = rotGL.get();  // raw pointer for placements
 
   T14t = G4ThreeVector(0., -Gx1 - CathSubstrX1, 0);
   T14b = G4ThreeVector(0., Gx1 + 2 * CathConvX1 + CathSubstrX1, 0);
@@ -163,7 +167,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
                      xx1,
                      ixx,
                      izz,
-                     rotTa,
+                     rotTa.get(),
                      T14t,
                      T14b,
                      Gz,
@@ -188,8 +192,8 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   G4VSolid* Bshield = new G4Trd("Shield Box", Alx2, Alx2, Aly2, Aly2, config_.shieldz);
 
   // Wall coatings from boolean subtraction of nested trapezoids on both detector walls.
-  G4VSolid* Trd23 = new G4SubtractionSolid("B-G", Trd2, Trd3, rotTa, T14);
-  G4VSolid* Trd12 = new G4SubtractionSolid("Al-B", Trd1, Trd2, rotTa, T14);
+  G4VSolid* Trd23 = new G4SubtractionSolid("B-G", Trd2, Trd3, rotTa_raw, T14);
+  G4VSolid* Trd12 = new G4SubtractionSolid("Al-B", Trd1, Trd2, rotTa_raw, T14);
 
   G4LogicalVolume* logicTrdAl = new G4LogicalVolume(Trd12, materials_.Haube(), "Substrate Haube");
   G4LogicalVolume* logicTrdB = new G4LogicalVolume(Trd23, materials_.Converter(), "Converter Haube");
@@ -205,11 +209,12 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
       new G4LogicalVolume(Bshield, materials_.NonConverter(), "Shielding");
 
   // Assemble one full segment: Al haube, B coating, cathode substrate, and dual cathode coatings.
-  G4AssemblyVolume* assemblySegment = new G4AssemblyVolume();
-  G4AssemblyVolume* assemblyModule = new G4AssemblyVolume();
+  auto assemblySegment = std::make_unique<G4AssemblyVolume>();
+  auto assemblyModule = std::make_unique<G4AssemblyVolume>();
 
   rotT13->rotateY(90. * deg);
   rotT13->rotateX(90. * deg);
+  G4RotationMatrix* rotT13_raw = rotT13.get();  // raw pointer for placements
 
   Th.setX(Alz);
   Th.setY(0.);
@@ -221,17 +226,17 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   ThC2.setZ(0.);
   ThC2.setY(-(CathSubstrX1 + CathConvX1));
 
-  assemblySegment->AddPlacedVolume(logicTrdAl, Th, rotT13);
-  assemblySegment->AddPlacedVolume(logicTrdB, Th, rotT13);
-  assemblySegment->AddPlacedVolume(logicTrdCathodeC1, ThC1, rotT13);
-  assemblySegment->AddPlacedVolume(logicTrdCathodeC2, ThC2, rotT13);
-  assemblySegment->AddPlacedVolume(logicTrdCathodeS, Th, rotT13);
+  assemblySegment->AddPlacedVolume(logicTrdAl, Th, rotT13_raw);
+  assemblySegment->AddPlacedVolume(logicTrdB, Th, rotT13_raw);
+  assemblySegment->AddPlacedVolume(logicTrdCathodeC1, ThC1, rotT13_raw);
+  assemblySegment->AddPlacedVolume(logicTrdCathodeC2, ThC2, rotT13_raw);
+  assemblySegment->AddPlacedVolume(logicTrdCathodeS, Th, rotT13_raw);
 
   Th.setX(2 * Alz + config_.shieldz);
   Th.setY(0.);
   Th.setZ(0.);
 
-  assemblySegment->AddPlacedVolume(logicBShield, Th, rotT13);
+  assemblySegment->AddPlacedVolume(logicBShield, Th, rotT13_raw);
 
   G4double voxelYd = 4 * CathConvX1 + 2 * CathSubstrX1; // lower bank offset
   G4double voxelYu = 2 * CathConvX1 + 2 * CathSubstrX1; // upper bank offset
@@ -267,22 +272,22 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
       TGL.setY(voxelYu);
       TGL.setZ(voxelZZM[voxel][j]);
 
-      assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLtopleft[voxel][j], TGL, rotGL);
+      assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLtopleft[voxel][j], TGL, rotGL_raw);
 
       TGL.setY(-voxelYd);
       TGL.setZ(voxelZZM[voxel][j]);
 
-      assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLbottomleft[voxel][j], TGL, rotGL);
+      assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLbottomleft[voxel][j], TGL, rotGL_raw);
 
       TGL.setY(voxelYu);
       TGL.setZ(-voxelZZM[voxel][j]);
 
-      assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLtopright[voxel][j], TGL, rotGL);
+      assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLtopright[voxel][j], TGL, rotGL_raw);
 
       TGL.setY(-voxelYd);
       TGL.setZ(-voxelZZM[voxel][j]);
 
-      assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLbottomright[voxel][j], TGL, rotGL);
+      assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLbottomright[voxel][j], TGL, rotGL_raw);
     }
   }
 
@@ -312,22 +317,22 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
     Ts.setY(segY[copyNoZ]);
     Ts.setZ(0.);
 
-    G4RotationMatrix* Rsa = new G4RotationMatrix();
+    auto Rsa = std::make_unique<G4RotationMatrix>();
     Rsa->rotateZ(((copyNoZ - 1) * st_angle - config_.tilt_theta) * deg);
 
-    assemblyModule->AddPlacedAssembly(assemblySegment, Ts, Rsa);
+    assemblyModule->AddPlacedAssembly(assemblySegment.get(), Ts, Rsa.get());
   }
 
   // Replicate modules around the sample axis.
   for (G4int copyMod = 1; copyMod <= config_.no_modulesM; copyMod++) {
-    G4RotationMatrix* Rsb = new G4RotationMatrix();
+    auto Rsb = std::make_unique<G4RotationMatrix>();
     Rsb->rotateZ(-((copyMod - 1) * config_.nM * st_angle) * deg + config_.init_angleM * deg);
 
     Tsm.setX(0.);
     Tsm.setY(0.);
     Tsm.setZ(0.);
 
-    assemblyModule->MakeImprint(world, Tsm, Rsb, copyMod, false);
+    assemblyModule->MakeImprint(world, Tsm, Rsb.get(), copyMod, false);
   }
 
   // Generate lookup-table voxel centers used for TOF path-length corrections.
@@ -350,6 +355,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
                voxelYd);
 
   // Visualization attributes for quick geometry debugging.
+  // Using raw new (not deleted) because they have to outlive the logical volumes.
   G4VisAttributes* TrAlu_vat = new G4VisAttributes(vis_.haube);
   G4VisAttributes* TrBor_vat = new G4VisAttributes(vis_.converter);
   G4VisAttributes* TrBShield_vat = new G4VisAttributes(vis_.shield);
