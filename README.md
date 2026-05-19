@@ -10,9 +10,8 @@ irina.stefanescu@ess.eu
 
 Tested with geant4-11.0.2 in May 2022.  
 
-Tested on Mac iOS Catalina and CentOS8_2 in February 2022. 
+Current recommended environment for this repository is the Linux-64 `cxx_geant4` conda/mamba environment defined in `cpp_environment.yml`.
 
-Current recommended environment for this repository is the `cxx_geant4` conda/mamba environment defined in `cpp_environment.yml` (Geant4 11.3.2, ROOT, CMake toolchain).
 
 The simulation strategy is explained in detail in the following reference:
 
