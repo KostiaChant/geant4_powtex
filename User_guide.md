@@ -3,17 +3,17 @@
 ## 1. Set Up Mamba Environment
 
 ### Initial Setup
-You can create the Geant4 environment from the provided configuration file:
+Create the Geant4 environment from the provided configuration file:
 
 ```bash
 mamba env create -f cpp_environment.yml
 ```
 
-This installs all required dependencies including:
+This installs the minimal dependencies needed to build and run Powtex simulation on Linux:
 - Geant4 v11.3.2
 - ROOT framework
 - CMake build tools
-- Compiler tools (gcc, g++, gfortran)
+- Compiler tools for the local platform
 
 ### Activate Environment
 Always activate this environment before building or running:
