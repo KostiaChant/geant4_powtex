@@ -13,7 +13,7 @@ This installs the minimal dependencies needed to build and run Powtex simulation
 - Geant4 v11.3.2
 - ROOT framework
 - CMake build tools
-- Compiler tools for the local platform
+- Compiler tools for the local platform (e.g. gcc, g++, gfortran, etc)
 
 ### Activate Environment
 Always activate this environment before building or running:
