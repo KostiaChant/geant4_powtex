@@ -227,7 +227,7 @@ int main(int argc,char** argv) {
 
   // UserAction classes
   //-------------------
-  SteppingAction* step_action = new SteppingAction();
+  SteppingAction* step_action = new SteppingAction(*theDetector);
     PrimaryGeneratorAction* prim = new PrimaryGeneratorAction(inputFileFromCommandLine);
 
   theRunManager->SetUserAction(prim);

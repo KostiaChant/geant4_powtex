@@ -25,7 +25,8 @@
 
 using namespace std;
 
-SteppingAction::SteppingAction()
+SteppingAction::SteppingAction(const PowtexConstruction& construction)
+  : fno_segments(construction.GetNoSegments())
 { }
 
 
@@ -38,9 +39,6 @@ G4double Ene=0.0,tenergy=0.0,s_time=0.;
 G4double pos_x = 0.0,pos_y=0.0,pos_z=0.0,slength=0.;
 G4int copyNo=0,copyS=0,dd=0;
 G4int kk=0;
-
-// Mantel geometry is organized in 9 imprints per module (0..8 segment ids).
-G4int no_segments = 8; 
 
 // Event output stream. One line is appended per accepted gas-boundary hit.
 ofstream myfile;
@@ -101,8 +99,8 @@ void SteppingAction::UserSteppingAction(const G4Step* fStep)
 		if (int(str_vol.find("_M_")) > 0)  // Mantel
 		      {  ss_no = 7;
 		      	 // Convert linear imprint index into module and segment ids.
-		      	 mod_no = abs((imp_no - 1)/(no_segments+1)) + 1;  // module number
-				 seg_no = (imp_no - 1) % (no_segments+1);  // segment number
+		      	 mod_no = abs((imp_no - 1)/(fno_segments+1)) + 1;  // module number
+				 seg_no = (imp_no - 1) % (fno_segments+1);  // segment number
 				 sec_no = 1;   // this is actually the module number
 				 
 				}	
