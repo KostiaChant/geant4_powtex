@@ -96,3 +96,8 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
   // Return pointer to the master world physical volume.
   return physWorld;
 }
+
+int PowtexConstruction::GetNoSegments() const
+{
+  return config_.mantel.nM;
+}
