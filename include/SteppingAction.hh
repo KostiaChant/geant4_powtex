@@ -9,19 +9,22 @@
 #define SteppingAction_h 1
 
 #include "G4UserSteppingAction.hh"
+#include "PowtexConstruction.hh"
 
 // Per-step hook used to capture detector-hit information at geometry boundaries.
 class SteppingAction : public G4UserSteppingAction
 {
   public:
-    SteppingAction();
+    SteppingAction(const PowtexConstruction& construction);
     virtual ~SteppingAction();
     
     // Called by Geant4 for every tracking step.
     // The implementation filters relevant charged reaction products,
     // extracts detector indexing information, and appends one output row.
     void UserSteppingAction(const G4Step*);
-  
+  private:
+    // Number of segments per module in Mantel
+    int fno_segments;
 };
 
 #endif

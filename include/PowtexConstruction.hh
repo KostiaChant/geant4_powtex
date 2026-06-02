@@ -15,6 +15,9 @@
 //******************************************************************************
 //
 
+#ifndef PowtexConstruction_h
+#define PowtexConstruction_h 1
+
 class G4VPhysicalVolume;
 class G4Material;
 
@@ -39,6 +42,8 @@ class PowtexConstruction : public G4VUserDetectorConstruction
     /// This method is called by Geant4 at initialization time.
     G4VPhysicalVolume* Construct();
 
+    int GetNoSegments() const;
+
   private:
 
     /// Detector configuration used to build all components.
@@ -48,4 +53,6 @@ class PowtexConstruction : public G4VUserDetectorConstruction
     /// Kept for backward compatibility with earlier geometry variants.
     G4Material* fMaterial;
 };
+
+#endif
 
