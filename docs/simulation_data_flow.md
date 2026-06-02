@@ -39,6 +39,7 @@ flowchart LR
   MAIN --> UI
   MAIN --> UIEXEC
   MAIN -->|ctor arg inputFileFromCommandLine| PGA
+  MAIN -->|ctor arg *theDetector| SA
 
   RM --> PHYS
   RM --> PC
@@ -49,6 +50,7 @@ flowchart LR
   PGA -.implements.-> API_GEN
   SA -.implements.-> API_STEP
 
+  PC -.GetNoSegments() at ctor.-> SA
   PC --> PMC
   PMC --> DUG
   DUG --> MAT

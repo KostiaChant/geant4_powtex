@@ -6,6 +6,7 @@ direction LR
 
 class PowtexConstruction {
   +Construct() G4VPhysicalVolume*
+  +GetNoSegments() int
   -config_ : PowtexDetectorConfig
   -fMaterial : G4Material*
 }
@@ -74,7 +75,9 @@ class PrimaryGeneratorMessenger {
   -fSourceDirectory : G4UIdirectory*
 }
 class SteppingAction {
+  +SteppingAction(const PowtexConstruction& construction)
   +UserSteppingAction(const G4Step*)
+  -fno_segments : int
 }
 class DefineUserGas {
   +GetUserGasDensity(...)
@@ -167,6 +170,7 @@ MantelDetectorBuilder ..> MantelLookupTableWriter : writes lookup table
 MantelDetectorBuilder ..> G4LogicalVolume : places volumes
 PrimaryGenerator ..> G4Event : adds primary vertices
 SteppingAction ..> G4Step : inspects step state
+SteppingAction ..> PowtexConstruction : reads GetNoSegments() at construction
 
 G4RunManager --> PowtexConstruction : SetUserInitialization()
 G4RunManager --> QGSP_BERT_HP : SetUserInitialization()
