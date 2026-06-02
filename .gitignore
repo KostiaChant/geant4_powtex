@@ -42,5 +42,5 @@ __pycache__/
 # Readme html for printing
 README.html
 
-# Local architecture diagrams
-# diagrams/
+# Info file for coding agent
+CLAUDE.md
