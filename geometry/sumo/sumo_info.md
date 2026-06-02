@@ -5,3 +5,4 @@ As mentioned above each of the 2 endcap detectors consist of SUMO modules. Howev
 The sizes of SUMO modules are due to different number of cassettes in them. The SUMO module 1 has 2 cassettes, the SUMO 2 has 3 cassettes, SUMO 3 has 4 cassettes, SUMO 4 has 6 cassettes and SUMO module 5 has 8 cassettes.
 SUMO ID is calculated as following:
 In the .xml file S stands for strip and a stands for wire. e stands for the wire plane, e.g., for SUMO module 1 e goes from 0 to 3, beacuse there are 2 wire planes per cassette and there are 2 cassete in SUMO module 1.
+We assume that the thickness of aluminium haube and middle cathode as well as the thickness of the Boron carbide converter layers in the SUMO (endcap) cassettes are the same as in surface (mantel) segments
