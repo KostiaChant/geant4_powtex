@@ -131,7 +131,28 @@ Forward/backward are exactly equal-and-opposite: z_forward + z_backward = 0.
 
 ---
 
-## Step 3 — Architectural refactor to share Mantel and Endcap infrastructure
+## Step 3 — Architectural refactor to share Mantel and Endcap infrastructure ✅ DONE
+
+**Deliverables produced (commits `3e1db72`, `b26d09b`):**
+- `MantelDetectorBuilder.{hh,cc}` and `MantelLookupTableWriter.{hh,cc}` moved
+  into `include/mantel/` and `src/mantel/`; old top-level copies removed.
+- All `#include` paths updated to the `mantel/` prefix; no dangling references.
+- `CMakeLists.txt` `file(GLOB …)` widened to `file(GLOB_RECURSE …)` for both
+  `sources` and `headers`, so `src/mantel/` and future `src/endcap/` are picked
+  up automatically.
+- `SumoModuleConfig` struct and `SumoConfig sumo` member added to
+  `PowtexDetectorConfig` in `include/DetectorConfig.hh`.  All 11 per-module
+  primitive values (strip/wire/side pitch, gas-height linear model, bilinear
+  strip-arc coefficients) populated from `sumo_cassette_params.json` with
+  Geant4 `*mm` units; `b26d09b` added the unit annotations and clarified that
+  `N` and `cassettes` fields are human-readable labels only.
+- Volume-name tags for SteppingAction (`"_EF_"` / `"_ER_"`) decided and
+  documented in the `SumoConfig` comment.
+- Clean rebuild + byte-identical Mantel output verified (commit message `3e1db72`).
+
+**Correctly deferred to Step 4:** `EndcapDetectorBuilder` instantiation in
+`PowtexConstruction.cc`; optional detector-tag parameter on
+`JalousieVoxelGrid::Build()`.
 
 **Goal:** Reorganise the codebase so that shared cassette-construction logic
 (voxel grid, converter layer, Al haube) lives in `include/` / `src/`, while
