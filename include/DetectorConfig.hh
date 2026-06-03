@@ -43,6 +43,8 @@ struct PowtexDetectorConfig
 {
   MantelConfig mantel;
   G4bool enable_mantel = true;
+  G4bool enable_frontal_endcap = false;
+  G4bool enable_rear_endcap = false;
 };
 
 #endif
