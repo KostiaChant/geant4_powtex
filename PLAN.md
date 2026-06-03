@@ -70,51 +70,64 @@ the full per-module-type parameter tables.  Risk-table row 1 from this plan is
 
 ---
 
-## Step 2 — Extract module assembly and global placement from the XML
+## Step 2 — Extract module assembly and global placement from the XML ✅ DONE
 
 **Goal:** Determine how cassettes are assembled into the 5 SUMO module types
 and how those modules are placed azimuthally to form each endcap.
 
-### What to do
+**Deliverables produced:**
+- `geometry/sumo/sumo_placement.py` — world-transform + parametric extraction module
+- `geometry/sumo/module_placement.ipynb` — executed analysis notebook (kernel: powtex-venv)
+- `geometry/sumo/endcap_geometry.md` — master reference for Steps 3–5
+- `geometry/sumo/endcap_placement.json` — **machine-readable placement params, input for Step 4**
 
-1. **Parse the module hierarchy** in `POWTEXsumo.xml`:
-   - `<type name="SUMO{N}">` → `<locations n-elements="24" rot=...>` gives the
-     24 phi copies and the azimuthal rotation axis / start / step angle.
-   - `<type name="Sumo{N}N{MMM}">` → lists the `e0..eE` cassette wire-plane
-     groups, revealing cassette count per module (2 → e0–e3; 3 → e0–e5; etc.)
-   - `<component type="SUMO{N}C{C}N{MMM}S{SSS}a{AAA}e{E}">` `<location>` gives
-     cassette-local voxel centres.
+**Step 3 inputs:** `endcap_geometry.md` (rotation chain, phi params, z offsets, radial extents)
+and `endcap_placement.json` (per-module numeric values).
 
-2. **Determine the module-to-endcap rotation chain** (analogous to §8 of
-   `comparison_notes.md` for the surface XML):
-   - Identify the `SUMO{N}rot` type and its nested `<rot>` elements.
-   - Reconstruct the rotation matrix that maps the cassette local frame to the
-     world frame for each of the 24 phi copies.
-   - Record the radial distance of each module type from the beam axis and the
-     axial (z) offset of the endcap from the sample.
+### Key findings
 
-3. **Tabulate all 5 module types** with:
-   - Number of cassettes
-   - Cassette trapezoid dimensions (may differ per module type — verify in XML)
-   - Angular span of one module block in phi
-   - Radial inner/outer extent
+#### Coordinate system
+`POWTEXsumo.xml` uses **beam = z, up = y** (same as Geant4, unlike the surface XML).
 
-4. **Extend `geometry/sumo/cassette_analysis.ipynb`** (or create a companion
-   notebook `module_placement.ipynb`) to visualise the 24 phi-sector blocks in
-   the x-y plane and the axial z offset.
+#### Rotation chain (RESOLVED)
+```
+R_SUMOROT = Ry(+90°) @ Rx(−90°)  =  [[0,−1,0],[0,0,1],[−1,0,0]]
+```
+Maps: local-x → world(−z), local-y → world(−x), local-z → world(+y).
+A cassette at local x ≈ −870 mm becomes world z ≈ +870 mm → forward endcap at +z.
 
-5. **Write `geometry/sumo/endcap_geometry.md`** — the master reference for Step
-   3 and beyond. It should contain:
-   - All cassette trapezoid parameters (from Step 1)
-   - Cassette count per module type
-   - Phi tiling parameters (start angle, step, 24 copies)
-   - Rotation chain from cassette local → module → endcap world frame
-   - Z position of frontal vs rear endcap relative to the sample
-   - Any ID-scheme conventions (strip, wire, cassette, module, endcap indices)
-   - Open questions or discrepancies to investigate in Step 5
+Full world transform for phi copy i:
+```
+Forward:   v_world = R_SUMOROT @ Rx(phi_i) @ v_local
+Backward:  v_world = Ry(180°) @ R_SUMOROT @ Rx(phi_i) @ v_local
+```
+phi_i = −60° + i·12°  for i = 0..23.
 
-**Deliverables:** `endcap_geometry.md` (complete), `module_placement.ipynb`
-(optional, if separate notebook is cleaner)
+#### Phi tiling (RESOLVED)
+- 24 phi sectors, **12°/sector** step, about SUMO{N} local x-axis (= world −z)
+- Span: −60° to +216° (276°, 84° gap)
+- Copies go clockwise when viewed from +z
+
+#### Backward endcap (RESOLVED)
+The backward endcap reuses the same `SUMO{N}rot` type with a single extra
+`<location rot="180" axis-y="1">` — pure **Ry(180°)** flip, not a z-translation.
+Forward/backward are exactly equal-and-opposite: z_forward + z_backward = 0.
+
+#### Endcap z-offsets
+| | forward (C0) | backward (C1) |
+|---|---|---|
+| near face (S=0) | +864 mm | −864 mm |
+| centre (mean) | +988 mm | −988 mm |
+| far face (S=15) | +1112 mm | −1112 mm |
+
+#### Per-module radial extent
+| Module | r_inner [mm] | r_outer [mm] | strip_tilt [°] | cassette_pitch [°] |
+|---|---|---|---|---|
+| SUMO1 (2 cass.) | 132 | 256 | 3.5 | 4.88 |
+| SUMO2 (3 cass.) | 242 | 398 | 10.5 | 3.54 |
+| SUMO3 (4 cass.) | 358 | 552 | 17.8 | 2.74 |
+| SUMO4 (6 cass.) | 484 | 720 | 25.1 | 1.86 |
+| SUMO5 (8 cass.) | 626 | 913 | 32.5 | 1.42 |
 
 ---
 
@@ -361,8 +374,8 @@ geometry/sumo/
 | Item | Risk | Status |
 |---|---|---|
 | ~~SUMO cassette traps differ per module type~~ | ~~May need 5 distinct trapezoid fits~~ | **RESOLVED (Step 1):** All 5 module types are distinct. `SumoConfig` must be a per-module array. |
-| Phi-ring rotation axis | Surface XML used x-axis sweep; SUMO may differ | **CONFIRMED (Step 1):** SUMO also uses x-axis (`axis-x=1.0`), 24 copies, −60° to +216°. |
+| Phi-ring rotation axis | Surface XML used x-axis sweep; SUMO may differ | **RESOLVED (Step 2):** SUMO uses `axis-x=1.0` (SUMO{N} local x = world −z), 24 copies, −60° to +216°, step 12°. World rotation = `R_SUMOROT @ Rx(phi_i) @ v_local`. |
 | `JalousieVoxelGrid` volume name tag | `SteppingAction` parses `"_M_"` literally | Decide tag convention in Step 3 before writing SteppingAction logic |
-| Rear endcap z offset and orientation | May be reflection, not just translation | Both endcaps share same geometry types; distinction is in idlist C0/C1. Confirm placement chain in Step 2. |
+| Rear endcap z offset and orientation | May be reflection, not just translation | **RESOLVED (Step 2):** Backward endcap = same `SUMO{N}rot` type + `Ry(180°)` flip at top-level placement. No independent z offset. z_bwd = −z_fwd exactly. |
 | LUT column format compatibility | Analysis scripts expect specific column order | Match existing `LookupTablePowtex.txt` format or extend `analysis/` scripts |
 | **NEW: Doubly-trapezoidal strip_arc** | SUMO strip_arc is bilinear in (S,a); not a simple G4Trd | **Documented (Step 1, §cassette_geometry.md §8).** Step 4 architect decision: G4GenericTrap or G4Trd mid-plane approximation. |
