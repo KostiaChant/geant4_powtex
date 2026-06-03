@@ -19,58 +19,54 @@ The procedure for working with the XML follows the lessons documented in
 
 ---
 
-## Step 1 — Extract SUMO cassette geometry from the XML
+## Step 1 — Extract SUMO cassette geometry from the XML ✅ DONE
 
 **Goal:** Derive the physical dimensions of a single SUMO cassette (Al haube,
 converter layer, gas volume, voxel grid) from the XML and express them in mm,
 ready for use in a `SumoConfig` struct.
 
-### What to do
+**Deliverables produced:**
+- `geometry/sumo/sumo_xml.py` — streaming SUMO IDF parser (mirrors `surface_xml.py`)
+- `geometry/sumo/sumo_cassette.py` — forward model + dimension extraction
+- `geometry/sumo/cassette_analysis.ipynb` — executed analysis notebook (kernel: powtex-venv)
+- `geometry/sumo/cassette_geometry.md` — findings & parameter tables
+- `geometry/sumo/sumo_cassette_params.json` — **machine-readable parameters, input for Step 2**
 
-1. **Read `geometry/sumo/sumo_info.md`** for the cassette description:
-   - 2 × 16 strips × 16 wire layers → 512 voxels per cassette
-   - Al haube + B₄C converter assumed same thickness as Mantel (`Althick`,
-     `Bthick` from `DetectorConfig.hh`)
+**Step 2 inputs:** Load `sumo_cassette_params.json` with `json.load()`.  Contains
+all 5 module-type parameter sets (strip_step, wire_step, side_step, bilinear
+strip_arc coefficients, derived Al outer half-dimensions) in mm.
 
-2. **Write `geometry/sumo/sumo_xml.py`** — a streaming Mantid IDF parser
-   mirroring `geometry/surface/surface_xml.py`.  
-   Extract for every voxel detector element `SUMO{N}C0N{MMM}S{SSS}a{AAA}e{E}`:
-   - Its `<location x= y= z=>` (voxel centre in the cassette local frame)
-   - Its `<hexahedron>` eight corners
-   Scale all coordinates × 1000 to convert m → mm (same as surface XML).
+### Key findings
 
-   Name encoding:
-   - `N` (1–5): SUMO module type
-   - `C0`: cassette index within the module
-   - `N{MMM}`: phi-ring copy index
-   - `S{SSS}`: strip index (0–15 per side, two sides → 0–31)
-   - `a{AAA}`: wire index (0–15)
-   - `e{E}`: wire plane / side index (maps to "left"/"right" of cathode)
+#### Corrected name encoding
+The PLAN.md name encoding `SUMO{N}C0N{MMM}S{SSS}a{AAA}e{E}` was partly wrong.
+Verified:
+- **`C0`** is a constant literal in geometry type names; endcap side (forward/backward)
+  lives in the idlist (`idSumo{N}C0…` vs `…C1…`), NOT in this field.
+- **`N{NNN}`** is a constant literal; the 24 phi copies come from
+  `<locations n-elements="24" rot=-60..216 axis-x=1.0>` (same for all 5 types).
+- **`e`** runs 0..(2·cassettes−1) — jointly encodes cassette index AND cathode side.
+  Cassette k = e-planes {2k, 2k+1}, NOT a simple 2-value flag.
+- Correct regex: `SUMO(\d+)C\d+N\d+S(\d+)a(\d+)e(\d+)` → (N, S, a, e).
 
-3. **Write `geometry/sumo/sumo_cassette.py`** — port of the C++ cassette
-   geometry logic (analogous to `geometry/surface/jalousie_grid.py`).  
-   Parameterise by the trapezoid outer dimensions extracted from the XML.
-   Reproduce the voxel placement arrays (`GLx1`, `GLx2`, `GLy1`, `GLy2`,
-   `GLz`) and compare them to the parsed XML hexahedra using the same
-   face-centroid dimension method from `geometry/surface/grid_compare.py`.
+#### Geometry is LINEAR (no angular fan)
+Unlike the Mantel, the SUMO cassette uses a **linear trapezoidal prism**:
+- Strip pitch: constant per module type (no tilt correction needed).
+- `gas_height(S) = gas_height_0 + slope · S` (rms residual < 0.002 mm).
+- `strip_arc(S, a) = b0 + bS·S + ba·a + bSa·S·a` (bilinear, rms < 0.003 mm).
 
-4. **Document in `geometry/sumo/cassette_analysis.ipynb`** — Jupyter notebook
-   walking through:
-   - XML streaming and data extraction
-   - Cassette outer-trapezoid dimension fit
-   - Voxel grid comparison (strip arc, radial depth, gas-bank height)
-   - Tilt correction if needed (same `izz / cos(i × dtheta)` caveat as Mantel)
-   - Final table of SumoConfig parameters in mm
+The cassette is **doubly trapezoidal** — it tapers in both transverse dimensions
+simultaneously.  Step 4 must decide whether to use `G4GenericTrap` or a `G4Trd`
+approximation at the mid-S plane.
 
-5. **Summarise findings in `geometry/sumo/cassette_geometry.md`** covering:
-   - SUMO cassette trapezoid half-dimensions (Aly1, Aly2, Alz, Alx1, Alx2 analogues)
-   - Voxel count (16 strips per side × 16 wires = 256 voxels per side)
-   - Derived gas dimensions (Gz, Gx1, Gx2, Gy1, Gy2)
-   - Angular pitch between strips (`dthetaS`)
-   - Any discrepancies vs XML (analogue of §9 in `comparison_notes.md`)
+#### All 5 module types are geometrically distinct
+There is no single shared cassette trapezoid.  See `cassette_geometry.md §5` for
+the full per-module-type parameter tables.  Risk-table row 1 from this plan is
+**resolved**: `SumoConfig` must be an array or per-module struct.
 
-**Deliverables:** `sumo_xml.py`, `sumo_cassette.py`, `cassette_analysis.ipynb`,
-`cassette_geometry.md`
+#### Shape self-consistency
+- depth: < 0.02%,  gas_height: < 0.02%  (both excellent)
+- strip_arc: 2–12% systematic from the S=0 linear fit; bilinear model < 0.003 mm rms.
 
 ---
 
@@ -362,10 +358,11 @@ geometry/sumo/
 
 ## Risks and open questions
 
-| Item | Risk | Mitigation |
+| Item | Risk | Status |
 |---|---|---|
-| SUMO cassette traps differ per module type | May need 5 distinct trapezoid fits | Parse all 5 types in Step 1; parameterise `SumoConfig` as an array if so |
-| Phi-ring rotation axis | Surface XML used x-axis sweep; SUMO may differ | Verify from `<locations axis-x/y/z>` attributes in Step 2 |
+| ~~SUMO cassette traps differ per module type~~ | ~~May need 5 distinct trapezoid fits~~ | **RESOLVED (Step 1):** All 5 module types are distinct. `SumoConfig` must be a per-module array. |
+| Phi-ring rotation axis | Surface XML used x-axis sweep; SUMO may differ | **CONFIRMED (Step 1):** SUMO also uses x-axis (`axis-x=1.0`), 24 copies, −60° to +216°. |
 | `JalousieVoxelGrid` volume name tag | `SteppingAction` parses `"_M_"` literally | Decide tag convention in Step 3 before writing SteppingAction logic |
-| Rear endcap z offset and orientation | May be reflection, not just translation | Confirm from XML `<location>` of the rear SUMO component in Step 2 |
+| Rear endcap z offset and orientation | May be reflection, not just translation | Both endcaps share same geometry types; distinction is in idlist C0/C1. Confirm placement chain in Step 2. |
 | LUT column format compatibility | Analysis scripts expect specific column order | Match existing `LookupTablePowtex.txt` format or extend `analysis/` scripts |
+| **NEW: Doubly-trapezoidal strip_arc** | SUMO strip_arc is bilinear in (S,a); not a simple G4Trd | **Documented (Step 1, §cassette_geometry.md §8).** Step 4 architect decision: G4GenericTrap or G4Trd mid-plane approximation. |
