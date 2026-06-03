@@ -45,19 +45,23 @@ struct MantelConfig
 /// via the same carve-out chain used by MantelDetectorBuilder.
 struct SumoModuleConfig
 {
-  G4int    N;                  ///< module type index 1..5 (1 = innermost)
-  G4int    cassettes;          ///< cassettes per module: 2,3,4,6,8
+  /// Annotation only — equals array index + 1 in SumoConfig::modules[].
+  /// Do not use for index arithmetic; use the array index directly.
+  G4int    N;
+  /// Annotation only — fixed sequence {2,3,4,6,8} for SUMO1..5.
+  /// Do not derive logic from this field; treat it as a human-readable label.
+  G4int    cassettes;
 
-  // Voxel-centre pitches (mm).
+  // Voxel-centre pitches.
   G4double strip_step;         ///< pitch in strip (S) direction
   G4double wire_step;          ///< pitch in wire (a) direction
   G4double side_step;          ///< pitch in side (e) direction
 
-  // Active-gas height linear model: gas_height(S) = gas_height_0 + slope*S  [mm]
+  // Active-gas height linear model: gas_height(S) = gas_height_0 + slope*S
   G4double gas_height_0;       ///< gas_height at S=0
-  G4double gas_height_slope;   ///< d(gas_height)/dS [mm/strip]
+  G4double gas_height_slope;   ///< d(gas_height)/dS
 
-  // Bilinear strip-arc model: strip_arc(S,a) = b0 + bS*S + ba*a + bSa*S*a  [mm]
+  // Bilinear strip-arc model: strip_arc(S,a) = b0 + bS*S + ba*a + bSa*S*a
   G4double arc_b0;
   G4double arc_bS;
   G4double arc_ba;
@@ -79,6 +83,8 @@ struct SumoConfig
   G4int n_wires  = 16;
 
   // Phi tiling about the world −z axis (endcap_geometry.md §3–4).
+  // 24 copies × 12° = 288° centre-to-centre span (276° first-to-last); 84° gap
+  // on the far side of the instrument housing (no cassettes there by design).
   G4int    n_phi     = 24;
   G4double phi_start = -60. * deg;  ///< first phi copy angle
   G4double phi_step  =  12. * deg;  ///< step between copies
@@ -92,12 +98,12 @@ struct SumoConfig
   // Per-module-type primitives: indices 0..4 → SUMO1..5.
   // Values from sumo_cassette_params.json (full precision, units mm).
   SumoModuleConfig modules[5] = {
-    // N  cass  strip_step  wire_step  side_step  gh0      ghs        b0       bS         ba        bSa
-    {1, 2, 16.03068, 6.04171, 5.50446, 6.04052, 0.130585, 5.50603, -0.018562, 0.312821, 0.0069035}, // SUMO1
-    {2, 3, 16.60391, 6.22683, 7.39926, 6.22875, 0.133804, 7.39605,  0.061786, 0.215749, 0.0045658}, // SUMO2
-    {3, 4, 17.48493, 6.69262, 8.53859, 6.69265, 0.149546, 8.53903,  0.104455, 0.167504, 0.0037418}, // SUMO3
-    {4, 6, 18.56410, 7.20378, 7.88186, 7.20286, 0.158596, 7.88083,  0.113577, 0.115324, 0.0025262}, // SUMO4
-    {5, 8, 20.25354, 7.77199, 7.77730, 7.77217, 0.172857, 7.77664,  0.123933, 0.088211, 0.0019512}, // SUMO5
+    // N  cass   strip_step       wire_step        side_step        gh0              ghs              b0               bS               ba               bSa
+    {1, 2, 16.03068*mm, 6.04171*mm, 5.50446*mm, 6.04052*mm, 0.130585*mm, 5.50603*mm, -0.018562*mm, 0.312821*mm, 0.0069035*mm}, // SUMO1
+    {2, 3, 16.60391*mm, 6.22683*mm, 7.39926*mm, 6.22875*mm, 0.133804*mm, 7.39605*mm,  0.061786*mm, 0.215749*mm, 0.0045658*mm}, // SUMO2
+    {3, 4, 17.48493*mm, 6.69262*mm, 8.53859*mm, 6.69265*mm, 0.149546*mm, 8.53903*mm,  0.104455*mm, 0.167504*mm, 0.0037418*mm}, // SUMO3
+    {4, 6, 18.56410*mm, 7.20378*mm, 7.88186*mm, 7.20286*mm, 0.158596*mm, 7.88083*mm,  0.113577*mm, 0.115324*mm, 0.0025262*mm}, // SUMO4
+    {5, 8, 20.25354*mm, 7.77199*mm, 7.77730*mm, 7.77217*mm, 0.172857*mm, 7.77664*mm,  0.123933*mm, 0.088211*mm, 0.0019512*mm}, // SUMO5
   };
 };
 
