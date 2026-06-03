@@ -1,7 +1,7 @@
 //******************************************************************************
 // MantelLookupTableWriter.cc
 //******************************************************************************
-#include "MantelLookupTableWriter.hh"
+#include "mantel/MantelLookupTableWriter.hh"
 
 #include "G4ios.hh"
 

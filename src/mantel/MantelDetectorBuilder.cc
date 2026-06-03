@@ -1,10 +1,10 @@
 //******************************************************************************
 // MantelDetectorBuilder.cc
 //******************************************************************************
-#include "MantelDetectorBuilder.hh"
+#include "mantel/MantelDetectorBuilder.hh"
 
 #include "JalousieVoxelGrid.hh"
-#include "MantelLookupTableWriter.hh"
+#include "mantel/MantelLookupTableWriter.hh"
 
 #include "G4AssemblyVolume.hh"
 #include "G4Box.hh"

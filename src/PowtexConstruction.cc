@@ -11,7 +11,7 @@
 #include "PowtexConstruction.hh"
 
 #include "DetectorComponent.hh"
-#include "MantelDetectorBuilder.hh"
+#include "mantel/MantelDetectorBuilder.hh"
 #include "PowtexMaterialsCatalog.hh"
 
 #include "G4Box.hh"
