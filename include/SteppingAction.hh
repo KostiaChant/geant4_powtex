@@ -25,6 +25,8 @@ class SteppingAction : public G4UserSteppingAction
   private:
     // Number of segments per module in Mantel
     int fno_segments;
+    // Number of phi-sector copies in the SUMO endcap tiling (matches SumoConfig::n_phi)
+    int fn_sectors;
 };
 
 #endif

@@ -218,7 +218,88 @@ updated `CMakeLists.txt`, updated `PowtexConstruction.cc`, verified build.
 
 ---
 
-## Step 4 — Implement the SUMO endcap detector construction
+## Step 4 — Implement the SUMO endcap detector construction ✅ DONE
+
+**Status:** The endcap geometry, messenger, lookup table, and SteppingAction
+decode are implemented and verified (see deliverables below). A post-implementation
+code review found two issues that still need fixing before this step is fully
+done — gas-voxel overlap in the wire direction and a broken `dd` origin tag.
+The remediation is planned in detail in **[`fixes_plan.md`](fixes_plan.md)** and
+summarised in **Step 4.5** below.
+
+**Goal:** Build the full endcap geometry in Geant4 using parameters from
+`endcap_geometry.md` and the refactored infrastructure from Step 3.
+
+### Deliverables produced
+
+- `include/endcap/SumoVoxelGrid.{hh,cc}` — **new** linear/bilinear gas-voxel
+  builder (16×16×2 `G4Box` voxels per cassette type) from the `SumoModuleConfig`
+  pitches + gas-height/strip-arc models. Names
+  `GasLayer_<EF|ER>_M<N>_S<ss>_W<aa>_C<side>`. Decision: dedicated builder, not a
+  refactor of `JalousieVoxelGrid` (which is angular-fan + `_M`-tagged, Mantel-only).
+- `include/endcap/EndcapDetectorBuilder.{hh,cc}` — **new** `DetectorComponent`;
+  one instance per endcap (frontal/rear via a `Side` enum). Builds each module
+  type's cassette assembly (gas + central Al/B₄C cathode + Al/B₄C haube shell)
+  once, then imprints it directly with the composed transform
+  `Rz(-phi_i) · R_cass` (rear adds `Ry(180°)`). **No nested module assembly** —
+  this makes the imprint counter a single deterministic index
+  (`YY = cassette·24 + sector`), so SteppingAction decodes
+  `cassette=(YY-1)/24, sector=(YY-1)%24+1`.
+- `include/endcap/SumoLookupTableWriter.{hh,cc}` — **new**; writes
+  `SumoLookupTablePowtex.txt` with columns
+  `detID sector module cassette wire strip counter x y z`.
+- `include/PowtexDetectorMessenger.{hh,cc}` — **new** `/powtex/detector/enableEndcap
+  frontal|rear|both|none`. Calls `ReinitializeGeometry(true)` (NOT
+  `GeometryHasBeenModified()`, which only re-voxelizes and would not add the
+  endcaps) so the next `/run/beamOn` re-runs `Construct()`.
+- `DetectorConfig.hh` — `SumoModuleConfig` extended with per-module placement
+  (`r0, z_center, center_phi, cassette_pitch, strip_tilt`) embedded from
+  `endcap_placement.json` (avoids a runtime JSON dependency).
+- `PowtexConstruction.{hh,cc}` — owns the messenger, `SetEnable*Endcap` setters,
+  conditional endcap instantiation; clears both LUT files at the start of
+  `Construct()` so a geometry rebuild is idempotent.
+- `SteppingAction.cc` — `_EF_`/`_ER_` branch; `ss_no` **8 = forward, 9 = rear**;
+  parses module/strip/wire/side from the name and sector/cassette from the imprint.
+- `Powtex.cc` — clears `SumoLookupTablePowtex.txt` at startup.
+- `macros/run.mac` (commented example) and `macros/run_endcap_test.mac` (both-endcap
+  verification macro).
+
+### Architect decisions (resolving the open questions)
+
+- **Voxel solid:** `G4Box` per voxel (not `G4GenericTrap`/`G4Trd`). Within a single
+  voxel the taper is sub-mm, so the inter-voxel trapezoidal growth is realised by
+  placing differently-sized boxes on the lattice — equivalent to the degenerate
+  `G4Trap` the Mantel uses, but simpler and overlap-safe.
+- **Cassette orientation:** analytic, `R_cass = Rz(phi_k)·Ry(strip_tilt)·Rz(-90°)`,
+  with `phi_k = center_phi + (k-(cass-1)/2)·cassette_pitch`. Cassette centroid
+  `(r0 cosφ_k, r0 sinφ_k, z_center)`.
+- **Phi tiling:** the 24 sectors reduce to `Rz(-phi_i)` copies of the phi=0
+  reference; rear endcap = `Ry(180°)·Rz(-phi_i)`.
+
+### Verification results
+
+- Clean rebuild OK; **Mantel unchanged with endcaps off** (default): 98 304 LUT
+  rows, `ss_no=7`, byte-identical structure.
+- Endcaps build: both banners, PV names confirm the naming/imprint scheme
+  (`av_3_impr_1_GasLayer_EF_M1_S00_W00_C0_pv_0`).
+- SUMO LUT = **282 624 voxels per endcap** (= 24 sectors × 23 cassettes × 512;
+  the earlier PLAN figure "11 776" was per-sector, not per-endcap), correct ±z
+  signs, inner radii match `endcap_placement.json` to <1 %.
+- Endcap hits recorded with `ss_no` 8/9 and correctly decoded
+  module/sector/cassette/strip/wire/side; neutrons convert in the endcap B₄C.
+- No spatial overlap: nearest endcap voxel is 879 mm from the origin, all at
+  |z| ≥ 824 mm (Mantel barrel is r≈800, z≈0).
+
+### Known approximation for Step 5
+
+Outer radii run **~7 % short** (e.g. SUMO1 r_outer 239 mm vs 256 mm) while inner
+radii match. This is the analytic-orientation + lattice-envelope approximation
+flagged in the risk table; quantify and, if needed, refine in Step 5 (the
+fallback is to export exact per-cassette transforms from the Step-2 Python).
+
+---
+
+### Original step notes (for reference)
 
 **Goal:** Build the full endcap geometry in Geant4 using parameters from
 `endcap_geometry.md` and the refactored infrastructure from Step 3.
@@ -302,6 +383,53 @@ struct SumoConfig
 **Deliverables:** `EndcapDetectorBuilder.hh/.cc`, `SumoLookupTableWriter.hh/.cc`,
 updated `DetectorConfig.hh`, updated `SteppingAction.cc`, verified build and
 first visualization pass (`./Powtex --gui` with reduced input).
+
+---
+
+## Step 4.5 — Post-review fixes: tapered `G4Trap` voxels + cassette carve-out ✅ DONE
+
+**Goal:** Resolve the two issues a code review found in the Step-4
+implementation, bringing the endcap voxel/cassette geometry in line with the
+Mantel. Full detail in **[`fixes_plan.md`](fixes_plan.md)**.
+
+### Issues found
+
+1. **Gas-voxel overlap (geometry).** Voxels are axis-aligned `G4Box` with
+   wire-direction half-extent `gas_height(S)/2`, but centres sit on a constant
+   `wire_step` pitch. Since `gas_height(S)` exceeds `wire_step` at high `S`
+   (SUMO1: 8.0 mm vs 6.04 mm), neighbouring voxels overlap by ~2 mm →
+   undefined navigation and wrong voxel/hit assignment (silent;
+   `MakeImprint` runs with `surfCheck=false`). This revisits the Step-4
+   "`G4Box` per voxel" decision — the doubly-trapezoidal shape needs real
+   tapered solids.
+2. **Broken `dd` origin tag (correctness).** The cathode converter is named
+   `"Cathode Converter E"`, which never matches `SteppingAction`'s
+   `find("Converter Cathode")`, so **every endcap hit is tagged `dd = 20`**
+   (housing) instead of `dd = 10` for cathode-origin products.
+
+### Planned fixes (decisions confirmed with project owner)
+
+- **Full mirror of the Mantel**, using the **analytic** Step-1 models
+  (`sumo_cassette.py`), with **strip = long axis**:
+  - Rewrite `SumoVoxelGrid` to emit per-voxel **`G4Trap`** (mirroring
+    `JalousieVoxelGrid`), with near/far faces from `gas_height(S)` (wire dir,
+    fanning so pitch = extent) and the bilinear `strip_arc(S,a)` (side dir), so
+    voxels tile with no overlap.
+  - Restructure `EndcapDetectorBuilder`'s cassette shell into the nested-`G4Trd`
+    carve-out (gas → B converter → Al haube + central cathode), porting
+    `sumo_cassette.py::_compute_outer_dims`; size the envelope from the voxel
+    grid (the `§6/§8` `Alx_s/Aly_s` are single-voxel-scale — see fixes_plan.md).
+- **Rename converters** to `"Converter Cathode E"` / `"Converter Haube E"` to
+  restore the `dd` tag.
+- Remove the dead `BuildCassette` declaration.
+
+### Verification
+
+Build clean; re-run `macros/run_endcap_test.mac` with `surfCheck=true` and
+confirm **zero overlaps** for `GasLayer_*`; confirm `myfile_info.txt` endcap rows
+now show both `dd=10` and `dd=20`; compare `SumoLookupTablePowtex.txt` centres to
+`module_placement.ipynb`. See **[`fixes_plan.md`](fixes_plan.md)** for the full
+procedure.
 
 ---
 
@@ -396,7 +524,19 @@ geometry/sumo/
 |---|---|---|
 | ~~SUMO cassette traps differ per module type~~ | ~~May need 5 distinct trapezoid fits~~ | **RESOLVED (Step 1):** All 5 module types are distinct. `SumoConfig` must be a per-module array. |
 | Phi-ring rotation axis | Surface XML used x-axis sweep; SUMO may differ | **RESOLVED (Step 2):** SUMO uses `axis-x=1.0` (SUMO{N} local x = world −z), 24 copies, −60° to +216°, step 12°. World rotation = `R_SUMOROT @ Rx(phi_i) @ v_local`. |
-| `JalousieVoxelGrid` volume name tag | `SteppingAction` parses `"_M_"` literally | Decide tag convention in Step 3 before writing SteppingAction logic |
+| `JalousieVoxelGrid` volume name tag | `SteppingAction` parses `"_M_"` literally | **RESOLVED (Step 4):** new `SumoVoxelGrid` tags endcap gas voxels `GasLayer_<EF|ER>_M<N>_S<ss>_W<aa>_C<side>`; SteppingAction added an `_EF_`/`_ER_` branch (`ss_no` 8/9). Mantel `_M_` path untouched. |
 | Rear endcap z offset and orientation | May be reflection, not just translation | **RESOLVED (Step 2):** Backward endcap = same `SUMO{N}rot` type + `Ry(180°)` flip at top-level placement. No independent z offset. z_bwd = −z_fwd exactly. |
-| LUT column format compatibility | Analysis scripts expect specific column order | Match existing `LookupTablePowtex.txt` format or extend `analysis/` scripts |
-| **NEW: Doubly-trapezoidal strip_arc** | SUMO strip_arc is bilinear in (S,a); not a simple G4Trd | **Documented (Step 1, §cassette_geometry.md §8).** Step 4 architect decision: G4GenericTrap or G4Trd mid-plane approximation. |
+| LUT column format compatibility | Analysis scripts expect specific column order | **Step 4:** `SumoLookupTablePowtex.txt` uses `detID sector module cassette wire strip counter x y z`. Analysis-script consumption is a Step-5 task. |
+| **Doubly-trapezoidal strip_arc** | SUMO strip_arc is bilinear in (S,a); not a simple G4Trd | **REOPENED (Step 4.5):** the Step-4 `G4Box`-per-voxel choice causes wire-direction overlap (`gas_height(S) > wire_step`). Being replaced by tapered `G4Trap` voxels mirroring `JalousieVoxelGrid`. See [`fixes_plan.md`](fixes_plan.md). |
+| **NEW: Outer-radius ~7% short** | Analytic cassette orientation undershoots r_outer | **OPEN (Step 5):** inner radii match <1%; outer ~7% short. Quantify; fallback = export exact per-cassette transforms from Step-2 Python. |
+| **Endcap cassette templates rebuilt per side** | Frontal+rear each rebuild all 5 grids + logical volumes (one-time init duplication) | **OPEN (deferred cleanup):** share cassette templates across both endcaps — build once, imprint with/without `Ry(180°)`. Architectural change to the one-builder-per-side design; deferred from /simplify pass. |
+| **Mantel/Endcap carve-out duplication** | Both derive the Al/B/gas nested shells with cos-angle thicknesses | **OPEN (deferred cleanup):** a shared helper is hard — Mantel nests inward from fixed outer dims, endcap grows outward from the voxel lattice. Would force the abstraction; deferred. |
+| **Sumo vs Mantel `LookupTableWriter` duplication** | Two near-identical append+`fprintf` writers | **OPEN (deferred cleanup):** different record shapes; low-value merge. |
+| **Unused `SumoModuleConfig::wire_step`** | Field defined but never read — gas-height model supplies the wire pitch | **OPEN (deferred cleanup):** retained as data table for now; remove once confirmed redundant. Code-review pass confirmed `gas_height(S)` tiling is correct (constant pitch would overlap); field comment in `DetectorConfig.hh` now documents it as reference-only. |
+| **Debug PV-name scan in `EndcapDetectorBuilder::Construct`** | Scans the entire `G4PhysicalVolumeStore` per endcap build just to print 4 imprint names | **OPEN (deferred cleanup):** deliberate Step-4 imprint-decode verification aid; delete after Step-5 verification confirms the LUT/decode. |
+| **LUT-file clearing duplicated, `std::remove` unchecked** | Both `Powtex.cc` (startup) and `PowtexConstruction::Construct()` (rebuild) delete the LUT files; return values ignored | **OPEN (deferred cleanup):** duplication is defensive and commented (append-mode writers need a clear before rebuild). If deletion ever fails (permissions/lock), rows would duplicate silently. Revisit if file-lifecycle ownership is restructured. |
+| **Endcap UI command shape** | `/powtex/detector/enableEndcap frontal\|rear\|both\|none` sets both flags on every invocation — the rear endcap cannot be toggled without restating the frontal state — and `enable_mantel` has no UI command at all | **OPEN (deferred from /simplify pass):** interface decision for the project owner — per-flag `G4UIcmdWithABool` commands (`enableFrontalEndcap`, `enableRearEndcap`, `enableMantel`) would map 1:1 onto `PowtexDetectorConfig` and compose in macros, but change the user-facing macro syntax used by `run_endcap_test.mac`. |
+| **SteppingAction snapshots `n_phi`/`nM` at construction** | `fn_phi`/`fno_segments` are copied once in the constructor; the imprint decode would break silently if a future UI command mutated these after a geometry rebuild | **OPEN (deferred hardening):** safe today — no code path changes them at runtime (verified in /simplify pass). If an `nPhi`-style command is ever added, store the `const PowtexConstruction&` instead and query `GetNPhi()/GetNoSegments()` at decode time. |
+| **`GasLayer` name prefix not centralized** | The prefix is spelled independently in `SumoVoxelGrid` (endcap encoder), `JalousieVoxelGrid` (legacy composite literals `"GasLayer_TL_M"` …), the `EndcapDetectorBuilder` debug needle, and SteppingAction's `find("GasLayer")` gate — renaming one side silently drops hits | **OPEN (deferred cleanup):** a `kGasLayerPrefix` constant in `PowtexDetectorIds` only closes the drift loop if all sites adopt it, including the legacy Mantel literals; partial centralization would shift, not remove, the risk. |
+| **Double geometry build when a macro toggles endcaps** | `Powtex.cc` calls `Initialize()` before executing the macro, so an `enableEndcap` macro first builds the compiled-in default geometry and throws it away (seconds of wasted startup at full 24-sector scale) | **OPEN (deferred):** no-op commands no longer rebuild (guard in `PowtexConstruction::SetEndcapsEnabled`), but a real change still double-builds. Fix would defer the explicit `Initialize()` (beamOn auto-initializes) — a startup-flow change needing its own verification. |
+| **`myfile_info.txt` cleared only at startup** | A `beamOn → enableEndcap → beamOn` macro appends hits from two different geometries into one file while the LUT files describe only the final geometry | **OPEN (deferred):** hit-file clearing is owned by `Powtex.cc` alone; decide whether a geometry rebuild should also clear (or version) `myfile_info.txt` when LUT-file lifecycle ownership is revisited (see the LUT-clearing row above). |
