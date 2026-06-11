@@ -209,7 +209,9 @@ int main(int argc,char** argv) {
   RemoveOutputFileIfPresent("myfile_info.txt");
 
 
-  RemoveOutputFileIfPresent("LookupTablePowtex.txt");
+  RemoveOutputFileIfPresent(PowtexDetectorIds::kMantelLookupTableFile);
+
+  RemoveOutputFileIfPresent(PowtexDetectorIds::kSumoLookupTableFile);
 
   // Run manager
   //------------

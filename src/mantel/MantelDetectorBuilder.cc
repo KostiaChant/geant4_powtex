@@ -339,7 +339,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   // Generate lookup-table voxel centers used for TOF path-length corrections.
   const char* outform2 = "%4d  %4d  %4d  %4d   %4d   %4d     %8.3f    %8.3f   %8.3f\n";
   MantelLookupTableWriter writer(outform2);
-  writer.Write("LookupTablePowtex.txt",
+  writer.Write(PowtexDetectorIds::kMantelLookupTableFile,
                config_.no_modulesM,
                config_.nM,
                config_.n_wiresM,

@@ -6,6 +6,7 @@
 #include "G4PhysicalConstants.hh"
 
 #include "SteppingAction.hh"
+#include "DetectorConfig.hh"
 #include "G4Track.hh"
 #include "globals.hh"
 #include "G4SteppingManager.hh"
@@ -26,7 +27,7 @@
 using namespace std;
 
 SteppingAction::SteppingAction(const PowtexConstruction& construction)
-  : fno_segments(construction.GetNoSegments())
+  : fno_segments(construction.GetNoSegments()), fn_sectors(construction.GetNoSectors())
 { }
 
 
@@ -96,16 +97,48 @@ void SteppingAction::UserSteppingAction(const G4Step* fStep)
 		G4String imp_no_str3 = str_vol.substr(pos5+1,6);   // voxel number
 		      vox_no = atoi(imp_no_str3);
 								
+		// Endcap volume-name needles, built once from the shared tag constants so
+		// the builder and this decoder cannot drift apart.
+		static const G4String frontal_needle = G4String("_") + PowtexDetectorIds::kEndcapFrontalTag + "_";
+		static const G4String rear_needle    = G4String("_") + PowtexDetectorIds::kEndcapRearTag + "_";
+		const G4bool is_frontal_endcap = str_vol.find(frontal_needle) != G4String::npos;
+		const G4bool is_rear_endcap    = !is_frontal_endcap && str_vol.find(rear_needle) != G4String::npos;
+
 		if (int(str_vol.find("_M_")) > 0)  // Mantel
-		      {  ss_no = 7;
+		      {  ss_no = PowtexDetectorIds::kMantel;
 		      	 // Convert linear imprint index into module and segment ids.
 		      	 mod_no = abs((imp_no - 1)/(fno_segments+1)) + 1;  // module number
 				 seg_no = (imp_no - 1) % (fno_segments+1);  // segment number
 				 sec_no = 1;   // this is actually the module number
-				 
-				}	
-		      		         
-		      
+
+			        // Map quadrant label to local copy index expected by strip/wire mapping.
+			        if (int(vname.find("TL")) > 0) { copyS =1;}
+			   else if (int(vname.find("TR")) > 0) { copyS =2;}
+			   	else if (int(vname.find("BL")) > 0) { copyS =3;}
+				   	else if (int(vname.find("BR")) > 0) { copyS =4;}
+				}
+		else if (is_frontal_endcap || is_rear_endcap)  // SUMO endcap
+		      {  ss_no = is_frontal_endcap ? PowtexDetectorIds::kEndcapFrontal : PowtexDetectorIds::kEndcapRear;
+
+		         // Parse module/strip/wire/side from the gas-voxel logical name:
+		         //   GasLayer_<EF|ER>_M<N>_S<ss>_W<aa>_C<c>
+		         G4int pM = str_vol.find("_M");
+		         G4int N    = atoi(str_vol.substr(pM + 2, 1).c_str());
+		         G4int pS = str_vol.find("_S");
+		         G4int S    = atoi(str_vol.substr(pS + 2, 2).c_str());
+		         G4int pW = str_vol.find("_W");
+		         G4int aa   = atoi(str_vol.substr(pW + 2, 2).c_str());
+		         G4int pC = str_vol.find("_C");
+		         G4int side = atoi(str_vol.substr(pC + 2, 1).c_str());
+
+		         // Cassette assembly imprint counter: imp_no = cassette*fn_sectors + (sector-1) + 1.
+		         mod_no = N;                           // SUMO module type 1..5
+		         seg_no = (imp_no - 1) / fn_sectors;       // cassette index (0-based)
+		         sec_no = (imp_no - 1) % fn_sectors + 1;   // phi sector 1..fn_sectors
+		         vox_no = S * 100 + aa;               // strip*100 + wire
+		         copyS  = side;                       // cathode side 0/1
+				}
+
 		G4cout<<"    "<<G4endl;
 		G4cout<<"sector no ="<<sec_no<<G4endl;
 		G4cout<<"module no ="<<mod_no<<G4endl;
@@ -137,14 +170,8 @@ void SteppingAction::UserSteppingAction(const G4Step* fStep)
 //		G4cout<<"pos_y event ="<<pos_y<<G4endl;
 //		G4cout<<"pos_z event ="<<pos_z<<G4endl;
 
-		        // Map quadrant label to local copy index expected by strip/wire mapping.
-		        if (int(vname.find("TL")) > 0) { copyS =1;}
-		   else if (int(vname.find("TR")) > 0) { copyS =2;}
-		   	else if (int(vname.find("BL")) > 0) { copyS =3;}  // copyS =1;
-			   	else if (int(vname.find("BR")) > 0) { copyS =4;}  //copyS =2;
-		
 //		G4cout<<"copyS ="<<copyS<<G4endl;
-		
+
 		myfile.open("myfile_info.txt", ios::out | ios::app);
 
 //		if (nw>0.0000001)

@@ -12,30 +12,44 @@
 
 #include "DetectorComponent.hh"
 #include "mantel/MantelDetectorBuilder.hh"
+#include "endcap/EndcapDetectorBuilder.hh"
+#include "PowtexDetectorMessenger.hh"
 #include "PowtexMaterialsCatalog.hh"
 
 #include "G4Box.hh"
 #include "G4Colour.hh"
 #include "G4LogicalVolume.hh"
 #include "G4PVPlacement.hh"
+#include "G4RunManager.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4ThreeVector.hh"
 #include "G4VisAttributes.hh"
 
+#include <cstdio>
 #include <memory>
 #include <vector>
 
-PowtexConstruction::PowtexConstruction() : config_(), fMaterial(nullptr) {}
+PowtexConstruction::PowtexConstruction() : config_(), fMaterial(nullptr)
+{
+  messenger_ = std::make_unique<PowtexDetectorMessenger>(this);
+}
 
 PowtexConstruction::PowtexConstruction(const PowtexDetectorConfig& config)
     : config_(config), fMaterial(nullptr)
 {
+  messenger_ = std::make_unique<PowtexDetectorMessenger>(this);
 }
 
 PowtexConstruction::~PowtexConstruction() = default;
 
 G4VPhysicalVolume* PowtexConstruction::Construct()
 {
+  // Lookup tables are appended to by the builders; clear them here so a
+  // geometry rebuild (e.g. after /powtex/detector/enableEndcap) starts fresh
+  // and does not duplicate rows.  Powtex.cc also clears them at startup.
+  std::remove(PowtexDetectorIds::kMantelLookupTableFile);
+  std::remove(PowtexDetectorIds::kSumoLookupTableFile);
+
   // Visualization palette for geometry inspection runs.
   G4Colour white(1.0, 1.0, 1.0);
   G4Colour grey(0.5, 0.5, 0.5);
@@ -89,6 +103,20 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
         std::make_unique<MantelDetectorBuilder>(config_.mantel, materials, mantel_vis));
   }
 
+  if (config_.enable_frontal_endcap || config_.enable_rear_endcap) {
+    // gas_side0, gas_side1, haube, converter, cathode
+    EndcapVisualization endcap_vis{green, cyan, lblue, red, lgrey};
+
+    if (config_.enable_frontal_endcap) {
+      components.emplace_back(std::make_unique<EndcapDetectorBuilder>(
+          config_.sumo, materials, EndcapDetectorBuilder::Side::kFrontal, endcap_vis));
+    }
+    if (config_.enable_rear_endcap) {
+      components.emplace_back(std::make_unique<EndcapDetectorBuilder>(
+          config_.sumo, materials, EndcapDetectorBuilder::Side::kRear, endcap_vis));
+    }
+  }
+
   for (const auto& component : components) {
     component->Construct(logicWorld);
   }
@@ -100,4 +128,25 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
 int PowtexConstruction::GetNoSegments() const
 {
   return config_.mantel.nM;
+}
+
+int PowtexConstruction::GetNoSectors() const
+{
+  return config_.sumo.n_sectors;
+}
+
+void PowtexConstruction::SetEndcapsEnabled(G4bool frontal, G4bool rear)
+{
+  if (frontal == config_.enable_frontal_endcap && rear == config_.enable_rear_endcap) {
+    return;  // already in the requested state — keep the built geometry
+  }
+
+  config_.enable_frontal_endcap = frontal;
+  config_.enable_rear_endcap = rear;
+
+  // The geometry is already built when this runs (Powtex.cc initializes before
+  // executing the macro).  ReinitializeGeometry(true) destroys it and re-runs
+  // Construct() on the next /run/beamOn; GeometryHasBeenModified() alone would
+  // only re-voxelize and not add/remove the endcaps.
+  G4RunManager::GetRunManager()->ReinitializeGeometry(true);
 }
