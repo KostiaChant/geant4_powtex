@@ -29,11 +29,11 @@ patch the box sizes.
 - **Full mirror** — rewrite the voxels *and* restructure the cassette shell to
   the Mantel-style nested carve-out (not a voxels-only patch).
 - **Analytic models** — drive the geometry from the validated Step-1 fits in
-  `geometry/sumo/sumo_cassette.py` (`gas_height(S)` linear, `strip_arc(S,a)`
+  `geometry/sumo/extract/sumo_cassette.py` (`gas_height(S)` linear, `strip_arc(S,a)`
   bilinear), with **strip = long axis**, *not* from raw XML hexahedron corners
   (which would force `G4GenericTrap`).
 
-`geometry/sumo/sumo_cassette.py` is the authoritative forward model: it already
+`geometry/sumo/extract/sumo_cassette.py` is the authoritative forward model: it already
 mirrors `MantelDetectorBuilder.cc:40-179` (the same `izz`/`Gz`/`Bx`/`Alx`
 carve-out chain) and is the Python twin of the C++ being written. The C++
 rewrite ports it.
@@ -52,7 +52,7 @@ gets right via `"Converter Cathode1/2"`. The rewrite renames them to
 
 ## Axis mapping (cassette-local frame)
 
-From `sumo_cassette.py` and `geometry/sumo/endcap_geometry.md §3.1`:
+From `sumo_cassette.py` and `geometry/sumo/extract/endcap_geometry.md §3.1`:
 
 | Index | Direction | Per-voxel extent model | Tiling rule |
 |---|---|---|---|
@@ -167,7 +167,7 @@ directly. Flagging in case those JSON fields were intended for the envelope.
    for `GasLayer_*` volumes (previously the boxes overlapped in the wire
    direction). Revert the flag after confirming.
 3. **Geometry sanity vs source:** compare `SumoLookupTablePowtex.txt` voxel
-   centres against `geometry/sumo/module_placement.ipynb` /
+   centres against `geometry/sumo/extract/module_placement.ipynb` /
    `endcap_placement.json` (radial/z extents per module within ~mm).
 4. **dd-tag fix:** `myfile_info.txt` endcap rows (detType 8/9) now show **both**
    `dd=10` and `dd=20` (previously only `20`).

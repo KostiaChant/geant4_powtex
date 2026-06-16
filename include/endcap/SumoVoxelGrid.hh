@@ -7,7 +7,7 @@
 // (from the xml voxel map) to be a LINEAR trapezoidal prism: 
 // voxel pitches are constant per module type and the voxel
 // sizes follow a linear gas-height model and a bilinear strip-arc model
-// (see geometry/sumo/cassette_geometry.md).  This class builds the 16x16x2
+// (see geometry/sumo/extract/cassette_geometry.md).  This class builds the 16x16x2
 // gas voxels (strips x wires x sides) of a single cassette in a cassette-local,
 // axis-aligned frame and exposes their centres and logical volumes so the
 // EndcapDetectorBuilder can place them.
