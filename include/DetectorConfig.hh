@@ -39,12 +39,16 @@ struct MantelConfig
 
   // Segment/module layout.
   G4int nM = 8;                  // segments (cassettes) per module
+  // From the IDF number of modules is 29,
+  // if you see less here, it is for visualisation purposes
   G4int no_modulesM = 1;         // modules around the beam axis in mantel
   G4int n_stripsM = 192;         // strips per segment (mirrored around center)
   G4int n_wiresM = 16;           // wire layers per segment depth
 
   // Distance and angular pitch.
   G4double dist_det = 800. * mm; // sample-to-segment reference distance
+  // From the IDF, the initial placement angle should be -36 degrees
+  // if you see a different value here, it is for visualisation purposes
   G4double init_angleM = 70.;    // module ring start angle (degrees)
   G4double dthetaM = 0.469 * deg; // angular pitch between neighboring strips
 
@@ -57,7 +61,7 @@ struct MantelConfig
 
 /// Geometry primitives for one SUMO module type (SUMO1..5).
 ///
-/// Primitive measurements come from sumo_cassette_params.json (Step 1).
+/// Primitive measurements come from geometry/sumo/extract/sumo_cassette_params.json (Step 1).
 /// The endcap builder (Step 4) derives Al/B/gas half-dimensions from these
 /// via the same carve-out chain used by MantelDetectorBuilder.
 struct SumoModuleConfig
@@ -89,7 +93,7 @@ struct SumoModuleConfig
   G4double arc_bSa;
 
   // Cassette placement within a module (phi=0 world reference frame), derived
-  // from endcap_placement.json (Step 2).  Cassettes are tiled azimuthally:
+  // from geometry/sumo/extract/endcap_placement.json (Step 2).  Cassettes are tiled azimuthally:
   //   phi_k = center_phi + (k - (cassettes-1)/2) * cassette_pitch,  k = 0..cassettes-1
   //   centroid_k = (r0 cos phi_k, r0 sin phi_k, z_center)
   // and the cassette strip axis is tilted by strip_tilt from the beam z-axis
@@ -104,7 +108,8 @@ struct SumoModuleConfig
 
 /// SUMO endcap configuration: shared parameters and per-type primitive arrays.
 ///
-/// Values sourced from sumo_cassette_params.json and endcap_geometry.md (Steps 1–2).
+/// Values sourced from geometry/sumo/extract/sumo_cassette_params.json and
+/// geometry/sumo/extract/endcap_geometry.md (Steps 1–2).
 /// Volume-name tags for SteppingAction: "_EF_" for forward endcap, "_ER_" for rear.
 struct SumoConfig
 {
@@ -116,10 +121,11 @@ struct SumoConfig
   G4int n_strips = 16;
   G4int n_wires  = 16;
 
-  // Phi tiling about the world −z axis (endcap_geometry.md §3–4).
+  // Phi tiling about the world −z axis (geometry/sumo/extract/endcap_geometry.md §3–4).
   // 24 copies × 12° = 288° centre-to-centre span (276° first-to-last); 84° gap
   // on the far side of the instrument housing (no cassettes there by design).
-  G4int    n_sectors     = 1;           // TEMP: reduced from 24 for Step-4/5 testing
+  G4int    n_sectors     = 1; // if not 24, it is reduced for visualisation
+                              // TEMP: reduced from 24 for Step-4/5 testing
   G4double phi_start = -60. * deg;  ///< first phi copy angle
   G4double phi_step  =  12. * deg;  ///< step between copies
 
@@ -130,9 +136,9 @@ struct SumoConfig
   G4double z_far    = 1112. * mm;   ///< far face (S=15 mean)
 
   // Per-module-type primitives: indices 0..4 → SUMO1..5.
-  // Values from sumo_cassette_params.json (full precision, units mm).
+  // Values from geometry/sumo/extract/sumo_cassette_params.json (full precision, units mm).
   SumoModuleConfig modules[5] = {
-    // primitives (sumo_cassette_params.json) ......................................................  | placement (endcap_placement.json) .........................
+    // primitives (extract/sumo_cassette_params.json) ..............................................  | placement (extract/endcap_placement.json) .................
     // N  cass   strip_step       wire_step        side_step        gh0              ghs              b0               bS               ba               bSa              r0           z_center      center_phi     cass_pitch     strip_tilt
     {1, 2, 16.03068*mm, 6.04171*mm, 5.50446*mm, 6.04052*mm, 0.130585*mm, 5.50603*mm, -0.018562*mm, 0.312821*mm, 0.0069035*mm, 186.149*mm,  986.419*mm, 164.129*deg, 4.8846*deg,  3.5386*deg}, // SUMO1
     {2, 3, 16.60391*mm, 6.22683*mm, 7.39926*mm, 6.22875*mm, 0.133804*mm, 7.39605*mm,  0.061786*mm, 0.215749*mm, 0.0045658*mm, 311.244*mm,  990.207*mm, 166.787*deg, 3.5430*deg, 10.5072*deg}, // SUMO2
