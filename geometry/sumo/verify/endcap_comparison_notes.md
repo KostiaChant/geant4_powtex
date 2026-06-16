@@ -1,0 +1,317 @@
+# SUMO Endcap Verification Notes (Step 5)
+
+Companion to `verify_endcap.ipynb`. Mirrors the structure of
+`geometry/surface/comparison_notes.md` (the Mantel verification notes), but
+for the SUMO endcap detector. All values mm unless stated; all findings below
+were re-derived and confirmed while writing this document (not assumed from
+PLAN.md).
+
+**Update:** originally written against a single-phi-sector LUT
+(`n_sectors=1`); re-run against the full 24-sector, Mantel-disabled
+configuration once the project owner switched `include/DetectorConfig.hh` to
+production-scale settings. All numeric findings below were confirmed
+unchanged at full scale; §4 and §9 record the re-confirmation explicitly.
+
+---
+
+## §1 — Units and coordinate frame
+
+`POWTEXsumo.xml` declares `<length unit="metre"/>`; `sumo_xml.py` converts
+every coordinate ×1000 at parse time (same convention as the Mantel's
+`surface_xml.py`). The Mantid frame (`beam=z, up=y, right-handed`) is
+identical to Geant4's, and the sample sits at the world origin in both.
+
+**This is the key simplification vs the Mantel comparison**: the C++ LUT
+(`SumoLookupTablePowtex.txt`, world-frame voxel centres written directly by
+`EndcapDetectorBuilder.cc`) and `sumo_placement.to_world(XML)` (which applies
+the full `R_SUMOROT @ Rx(phi_i)` chain to the XML's cassette-local centres)
+are **both already expressed in the same world frame**. There is no
+segment-local-vs-world frame mismatch the way there was for the Mantel (see
+`comparison_notes.md` §6) — so a direct per-voxel Euclidean residual is valid
+and is the primary metric here, not a Kabsch-aligned one.
+
+---
+
+## §2 — C++ derivation chain
+
+```
+DetectorConfig.hh: SumoConfig / SumoModuleConfig[5]
+  -> SumoVoxelGrid::Center(S,a,side) / ::Build()      (cassette-local gas voxel lattice)
+  -> EndcapDetectorBuilder::Construct()
+       R_cass (cassette-local -> phi=0 world) = Rz(phi_k) * Ry(strip_tilt) * Rz(-90deg)
+       centroid = (r0*cos(phi_k), r0*sin(phi_k), z_center)
+       phi_k = center_phi + (k - (cass-1)/2) * cassette_pitch        [k = cassette index]
+       Rm (sector rotation, + rear flip) = Rz(-phi_i) [* Ry(180deg) if rear]
+       phi_i = phi_start + i * phi_step                              [i = sector index]
+       Rfull = Rm * R_cass;  trans = Rm * centroid
+       world voxel centre = Rfull * grid.Center(S,a,side) + trans
+  -> SumoLookupTableWriter                            (world centres -> SumoLookupTablePowtex.txt)
+```
+
+`r0, z_center, center_phi, cassette_pitch, strip_tilt` come from
+`endcap_placement.json` (Step 2), embedded as numeric literals in
+`SumoModuleConfig::modules[5]` in `DetectorConfig.hh`.
+
+---
+
+## §3 — Tilt/rotation terms
+
+Per-module `strip_tilt` (degrees): SUMO1 3.54°, SUMO2 10.51°, SUMO3 17.78°,
+SUMO4 25.11°, SUMO5 32.50° — increasing with radius, as expected for modules
+fanning out from the beam axis. This is the **only** rotational degree of
+freedom `R_cass` applies beyond the fixed `Rz(phi_k)*Rz(-90°)` cassette
+orientation; §7 below identifies it as the most likely source of the
+placement residual, because a single rigid `Ry(strip_tilt)` cannot reproduce
+a strip-direction-dependent (curved) deviation.
+
+---
+
+## §4 — Verified index mapping
+
+`sumo_compare.compare_all_mappings()` swept 8 candidates (2 cassette/side
+reconstructions × 2 strip-flip × 2 wire-flip hypotheses) against both
+endcaps. Results (forward endcap, full table in `verify_endcap.ipynb` §1):
+
+| e_split | strip_flip | wire_flip | median_d [mm] |
+|---|---|---|---|
+| `e=2·cassette+(1-counter)` | No | No | **11.72** ← winner |
+| `e=2·cassette+counter` | No | No | 12.32 |
+| `e=2·cassette+(1-counter)` | No | Yes | 66.59 |
+| `e=2·cassette+counter` | No | Yes | 67.02 |
+| `e=2·cassette+(1-counter)` | Yes | No | 145.99 |
+| `e=2·cassette+counter` | Yes | No | 146.30 |
+| `e=2·cassette+(1-counter)` | Yes | Yes | 166.31 |
+| `e=2·cassette+counter` | Yes | Yes | 166.73 |
+
+All 8 candidates merge 1:1 for both endcaps with no unmatched rows (282,624/282,624
+on the full 24-sector LUT — originally verified at 11,776/11,776 on a single
+sector, re-confirmed at full scale per §9), but residual magnitude resolves
+the mapping decisively: unlike the
+Mantel's two-fold test (where mirror-image folds were nearly indistinguishable
+by shape alone), **a wrong strip- or wire-flip here raises the median
+residual by 5-15×** — these are not weakly discriminating. Only the
+counter/e-parity choice is genuinely close (11.72 vs 12.32 mm, ~5%), and it
+is resolved the same way: by residual minimization.
+
+**Verified mapping:**
+
+| XML | C++ LUT | Relation |
+|---|---|---|
+| `N` (1-5) | `module` | `N = module` |
+| `S` (0-15) | `strip` | `S = strip` |
+| `a` (0-15) | `wire` | `a = wire` |
+| `e` (0..2·cass-1) | `cassette`, `counter` | `e = 2·cassette + (1 − counter)` |
+| `phi_idx` (0-23) | `sector` (1-24) | `phi_idx = sector − 1` |
+
+Confirmed identical for the rear endcap (detID 9, merged against
+`to_world(endcap="backward")`): same winning mapping, same residual
+(11.72 mm median), correct z-sign (mean z ≈ −988 mm vs forward +988 mm).
+
+---
+
+## §5 — Same-frame simplification: Kabsch as a sanity check only
+
+Because both point clouds are already in the world frame (§1), `kabsch_sanity()`
+is run only as a diagnostic, not as the primary alignment (contrast with the
+Mantel, where Kabsch was necessary because the C++ LUT and XML `<location>`
+data lived in different frames and ~5 mm of residual was attributable purely
+to that frame-origin difference — see `comparison_notes.md` §6).
+
+Result (forward endcap, all 5 modules pooled): the best rigid fit needs a
+**9.0° rotation** and a **155.6 mm translation**, and even after applying it
+the median residual only drops from **11.72 mm to 2.59 mm** (max residual
+after fit: 10.6 mm) — not to ~0. Two things follow:
+
+1. A frame-offset explanation is ruled out: if the LUT and `to_world(XML)`
+   merely differed by a rigid transform, Kabsch would drive the residual to
+   ~0. It does not.
+2. The 9.0° rotation magnitude is the same order as the per-module
+   `strip_tilt` values (3.5°–32.5°), reinforcing §7's conclusion that the
+   discrepancy is tilt-related rather than a translation or pure radial error.
+
+---
+
+## §6 — Per-module dimension ratios (cassette-local, reused checks)
+
+From `sumo_cassette.shape_comparison` / `pitch_comparison` (unchanged, Step 1
+tooling) and the new `asbuilt_side_width` bilinear check:
+
+| Module | depth ratio | gas_height ratio | strip_arc **bilinear** ratio | pitch (strip/wire/side) |
+|---|---|---|---|---|
+| SUMO1 | 0.9998 | 1.0000 | 1.0000 | 1.0000 / 1.0000 / 1.0000 |
+| SUMO2 | 0.9998 | 0.9998 | 1.0000 | 1.0000 / 1.0000 / 1.0000 |
+| SUMO3 | 0.9998 | 0.9999 | 1.0000 | 1.0000 / 1.0000 / 1.0000 |
+| SUMO4 | 0.9998 | 1.0000 | 1.0000 | 1.0000 / 1.0000 / 1.0000 |
+| SUMO5 | 0.9998 | 1.0000 | 1.0000 | 1.0000 / 1.0000 / 1.0000 |
+
+All within 0.03% of unity. Note: `sumo_cassette.shape_comparison`'s own
+`ratio_strip_arc` column uses the *linear* (S=0 slice) model and over-reads
+(1.02 for SUMO1 up to 1.12 for SUMO5) — this is a known limitation of that
+reused function (it predates the bilinear fit) and is **not** a geometry
+defect; the bilinear ratio above is the correct parameter-fidelity check and
+confirms agreement to <0.01%.
+
+---
+
+## §7 — As-built findings (the headline of Step 5)
+
+Parameter extraction (§6) is essentially exact. Two **independent**,
+**as-built** discrepancies were found and quantified instead:
+
+### 7a. World-centre placement residual (~11 mm median, up to ~32 mm)
+
+`sumo_compare.world_residuals()` / `aggregate_by_module()`:
+
+| Module | median d [mm] | max d [mm] | median dr [mm] | median dz [mm] |
+|---|---|---|---|---|
+| SUMO1 | 10.89 | 29.09 | −0.46 | +0.10 |
+| SUMO2 | 10.79 | 27.22 | −0.26 | +0.01 |
+| SUMO3 | 11.19 | 28.03 | +0.01 | −0.03 |
+| SUMO4 | 11.63 | 29.79 | +0.45 | −0.03 |
+| SUMO5 | 12.50 | 32.29 | +1.14 | −0.05 |
+
+`median dr` and `median dz` are both **≤1.2 mm** — the residual is almost
+entirely *transverse* to both the radial and beam directions. `aggregate_by_strip`
+shows it is **U-shaped in strip index S** (SUMO1: S=0 → 19.96 mm, S=7/8 →
+~3.95 mm, S=15 → 20.67 mm) and essentially flat across wire index `a` and
+identical for both cathode sides (`counter`). This pattern — large at both
+cassette ends, minimal at the centre, independent of wire/side — is the
+signature of a **strip-direction tilt/fan mismatch**: the analytic placement
+uses a single rigid `Ry(strip_tilt)` rotation about the cassette centroid,
+which by construction cannot reproduce a deviation that grows with distance
+from the centre in both directions along the strip axis. The §5 Kabsch check
+confirms this cannot be fixed by any single rigid realignment.
+
+**This corrects the PLAN.md risk-table claim "outer radii ~7% short"** — see 7b.
+
+### 7b. Radial extent — NOT the source of error (corrects the stale risk-table entry)
+
+| Module | r_inner ratio (LUT/XML) | r_outer ratio (LUT/XML) |
+|---|---|---|
+| SUMO1 | 0.9927 | 0.9944 |
+| SUMO2 | 0.9965 | 0.9990 |
+| SUMO3 | 0.9975 | 1.0002 |
+| SUMO4 | 0.9979 | 1.0007 |
+| SUMO5 | 0.9982 | 1.0008 |
+
+Measured outer-radius ratio is **0.994–1.001** for every module — within 1%,
+not 7% short. The PLAN.md risk-table entry "Outer-radius ~7% short" predates
+this measurement and should be marked resolved/corrected (done in this
+update). The actual defect is 7a, which is a tangential/tilt error, not a
+radial one.
+
+### 7c. As-built side width — central-cathode clamp binds for every voxel
+
+`sumo_compare.asbuilt_side_width()` replicates `SumoVoxelGrid`'s clamp
+`max_side_half = side_step/2 − (Althick/2 + Bthick)` against the bilinear
+`strip_arc(S,a)` model:
+
+| Module | bilinear/XML ratio | as-built (clamped)/XML ratio | clamp binds |
+|---|---|---|---|
+| SUMO1 | 1.0000 | 1.554 | 256/256 |
+| SUMO2 | 1.0000 | 1.366 | 256/256 |
+| SUMO3 | 1.0000 | 1.303 | 256/256 |
+| SUMO4 | 1.0000 | 1.280 | 256/256 |
+| SUMO5 | 1.0000 | 1.264 | 256/256 |
+
+The bilinear *model* matches the XML almost exactly, but the clamp the
+builder applies — to keep gas voxels from overlapping the central cathode
+stack — is tighter than the XML's true `strip_arc` for **every** sampled
+voxel, every module. The as-built gas volume is **26–55% narrower** (side
+direction) than `POWTEXsumo.xml`. This is independent of 7a: it is a
+per-voxel shape clamp, not a placement/orientation error.
+
+---
+
+## §8 — Recommended follow-up (not executed in Step 5 — verification-only by project-owner decision)
+
+For 7a (placement residual):
+- Re-derive the per-cassette orientation from the XML's own near/far strip-face
+  vectors (`sumo_placement.extract_module_params`'s `strip_dir_tilt_deg`
+  computation is a starting point) rather than the single analytic
+  `strip_tilt` scalar, and check whether the residual is actually a *second*
+  small-angle correction (e.g. a tilt about a different axis, or a pivot-point
+  offset) rather than a wrong tilt magnitude.
+- Fallback per the original PLAN.md risk table: export exact per-cassette
+  `(R, t)` transforms from `sumo_placement.py` and consume them directly in
+  `EndcapDetectorBuilder` instead of the analytic `r0/center_phi/cassette_pitch/strip_tilt`
+  reconstruction.
+
+For 7c (side-width clamp):
+- Revisit whether `max_side_half` should derive from the *as-built* outer
+  envelope (`Aly1_s`/`Aly2_s` in `sumo_cassette_params.json`, already wider
+  than the clamp) rather than `side_step/2`, mirroring how the Mantel sizes
+  its haube from the gas envelope outward instead of clamping inward.
+
+Both should be confirmed with the project owner before implementation, per
+this project's "ask, don't assume" rule — Step 5 is documentation/verification
+only.
+
+---
+
+## §9 — Full 24-sector ring confirmed (supersedes the earlier `n_sectors=1` caveat)
+
+The original Step 5 pass used `SumoLookupTablePowtex.txt` generated with
+`SumoConfig::n_sectors = 1` (23,552 rows = 11,776 voxels/endcap × 2 endcaps,
+only phi sector 1 / `phi_i = −60°`), with full-ring coverage explicitly
+deferred. The project owner has since set `n_sectors = 24` (and
+`enable_mantel = false`) in `include/DetectorConfig.hh`; the LUT was
+regenerated (`./scripts/compile_Powtex_cmake.sh` then
+`./Powtex macros/run_endcap_test.mac`) and now has **565,248 rows = 282,624
+voxels/endcap × 2 endcaps**, all 24 phi sectors present for both endcaps.
+`sumo_lookup.py`/`sumo_compare.py` needed **no code changes** — they were
+written sector-count agnostic, confirming that design choice.
+
+**Result: the prediction in the previous paragraph is confirmed, not just
+assumed.** Per-module/per-endcap statistics on the full ring
+(`aggregate_by_module`) are statistically identical to the single-sector run
+(e.g. SUMO1 median d 10.8903 mm vs the earlier 10.8905 mm — agreement to
+4 significant figures). `aggregate_by_sector` over the real 24 sectors shows
+`median_d` ranging only **11.7217–11.7225 mm**, a spread of **0.0008 mm
+(0.007% of the mean)** — far below anything that would indicate a
+phi-dependent defect:
+
+| Check | Result |
+|---|---|
+| Per-sector median_d spread (24 sectors, forward) | 0.0008 mm (0.007% of mean) |
+| Per-sector median_d spread (24 sectors, rear) | 0.0008 mm (0.007% of mean) |
+| Imprint-counter decode (`cassette=(YY-1)/n_sectors`, `sector=(YY-1)%n_sectors+1`) | confirmed correct for all 24 sectors, not just sector 1 |
+| `Rz(-phi_i)` sector tiling | confirmed uniform around the full ring |
+
+**A notable, non-obvious confirmatory detail:** `median_d` is **exactly**
+(to 10 decimal places, not approximately) identical between sectors 180°
+apart — sector *i* and sector *i+15* (15 × 12° = 180°) match bit-for-bit,
+for both endcaps. This is not floating-point noise (noise would not produce
+exact repeats); it reflects a genuine mirror symmetry in the
+construction (the `SumoVoxelGrid` lattice and `R_cass` formula are symmetric
+under the combination of operations a 180° sector shift induces). A
+construction bug would much more plausibly produce random or
+monotonically-drifting per-sector variation than an exact symmetric
+degeneracy — so this detail *increases* confidence in the phi-tiling
+implementation rather than flagging a concern.
+
+**Conclusion:** the "different failure mode" this section flagged as
+untested — a phi-dependent assembly/imprint bug — is now ruled out. All
+findings in §4–§7 (parameter fidelity, radii, the ~11 mm strip-tilt placement
+residual, the side-width clamp) are confirmed at full scale and apply
+uniformly to all 24 sectors of both endcaps, not extrapolated from one.
+
+---
+
+## §10 — Files
+
+**Created (Step 5):**
+- `sumo_lookup.py` — reader for `SumoLookupTablePowtex.txt`.
+- `sumo_compare.py` — world-centre placement comparison, index-mapping
+  resolution, radial quantification, as-built side-width/clamp check, Kabsch
+  sanity, orchestrator (`run_full_comparison`).
+- `verify_endcap.ipynb` — presentation notebook (7 sections, executed).
+- `endcap_comparison_notes.md` — this file.
+
+**Reused unchanged:**
+- `sumo_xml.SumoXML` (`.locations`, `.hexahedra`, `corners_array`, `CASSETTES_PER_MODULE`).
+- `sumo_placement.to_world` / `phi_angles` (the XML local → world transform).
+- `sumo_cassette.extract_all_params`, `.shape_comparison`, `.pitch_comparison`
+  (cassette-local parameter fidelity).
+- `geometry/surface/grid_compare.hexahedron_dims`, `._kabsch` (face-centroid
+  dimension extraction and the Kabsch SVD algorithm).

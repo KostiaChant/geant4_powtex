@@ -1,6 +1,6 @@
 {
   "_provenance": {
-    "source_xml": "geometry/sumo/POWTEXsumo.xml",
+    "source_xml": "geometry/sumo/extract/POWTEXsumo.xml",
     "units": "all lengths mm (x1000 from metres)",
     "Althick_mm": 0.3,
     "Bthick_mm": 0.0011,

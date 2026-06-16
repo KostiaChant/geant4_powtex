@@ -1,7 +1,7 @@
 {
   "_provenance": {
-    "source_xml": "/home/kostiantyn/PowTex/geant4_powtex/geometry/sumo/POWTEXsumo.xml",
-    "source_json": "/home/kostiantyn/PowTex/geant4_powtex/geometry/sumo/sumo_cassette_params.json",
+    "source_xml": "/home/kostiantyn/PowTex/geant4_powtex/geometry/sumo/extract/POWTEXsumo.xml",
+    "source_json": "/home/kostiantyn/PowTex/geant4_powtex/geometry/sumo/extract/sumo_cassette_params.json",
     "units": "mm (\u00d71000 from metres in XML)",
     "coordinate_frame": "Mantid IDF: beam=z, up=y, right-handed",
     "R_SUMOROT": [

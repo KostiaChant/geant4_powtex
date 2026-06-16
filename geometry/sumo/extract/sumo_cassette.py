@@ -50,7 +50,8 @@ import pandas as pd
 
 # ── shared helpers from the surface comparison engine ─────────────────────────
 # Import only the geometry-agnostic helpers; surface/ scripts are left untouched.
-_SURFACE_DIR = Path(__file__).parent.parent / "surface"
+# (this file lives in geometry/sumo/extract/, so surface/ is two levels up)
+_SURFACE_DIR = Path(__file__).parent.parent.parent / "surface"
 if str(_SURFACE_DIR) not in sys.path:
     sys.path.insert(0, str(_SURFACE_DIR))
 from grid_compare import hexahedron_dims  # noqa: E402
