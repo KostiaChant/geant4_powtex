@@ -164,10 +164,16 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       const G4double phi_k =
           module.center_phi + (k - (cass - 1) / 2.0) * module.cassette_pitch;
       const G4double T = module.strip_tilt;
+      const G4double A = module.azimuthal_tilt;
 
-      // R_cass (cassette-local -> phi=0 world) = Rz(phi_k)*Ry(T)*Rz(-90deg).
+      // R_cass (cassette-local -> phi=0 world) = Rz(phi_k)*Ry(T)*Rx(A)*Rz(-90deg).
+      // G4 rotate*() pre-multiplies (left-multiplies), so the call order is the
+      // reverse of the matrix product order: rotateZ first makes it the rightmost
+      // (innermost) factor, rotateZ(phi_k) last makes it the leftmost (outermost).
+      // A (azimuthal_tilt) is fitted empirically vs POWTEXsumo.xml (Step 6).
       G4RotationMatrix R_cass;
       R_cass.rotateZ(-90. * deg);
+      R_cass.rotateX(A);           // inserts Rx(azim_tilt) between Rz(-90) and Ry(T)
       R_cass.rotateY(T);
       R_cass.rotateZ(phi_k);
 
