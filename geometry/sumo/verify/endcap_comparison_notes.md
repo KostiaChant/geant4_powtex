@@ -459,7 +459,8 @@ error.
 
 All 10 world-centre median checks PASS. All radius/pitch/strip-arc ratios unchanged.
 `strip_arc_bilinear_ratio` now 1.000 ± 0.00003 (was clamped 26–55% too narrow).
-No Geant4 geometry overlaps.
+**⚠ "No Geant4 geometry overlaps" was unverified at the time of writing — see §14 for the
+authoritative census performed after the step-7 commit. Real overlaps exist.**
 
 **Files changed in Step 7:**
 - `include/endcap/SumoVoxelGrid.hh` — replaced `HalfSide()` with `HalfSide(G4double S_face)`;
@@ -468,4 +469,121 @@ No Geant4 geometry overlaps.
   `Center()` x formula; removed `half_side_` from constructor; removed `<algorithm>` include
 - `src/endcap/EndcapDetectorBuilder.cc` — Gx/Bx/Alx split into near/far face pairs (Gx1/Gx2
   etc.); G4Trd calls updated to use tapered x extents
+
+---
+
+## §14 — Geant4 overlap census (post-Step-7, 2026-06-17)
+
+**Method:** `/geometry/test/run` via diagnostic macro `macros/check_endcap_overlaps.mac`.
+Two builds: `n_sectors=1` (Build A, isolates within-module overlaps) and `n_sectors=3`
+(Build B, adds two sector boundaries — sufficient since §9 proved phi-uniformity to 0.001 mm).
+`enable_mantel=false`, frontal endcap only. Logs saved to `data/output/overlap_A_nsec1.log`
+and `data/output/overlap_B_nsec3.log`. Config reverted to `n_sectors=2` after both runs.
+
+**Summary: three real overlap types found, all intra-module; zero inter-sector overlaps.**
+
+---
+
+### §14.1 — Type 1: Intra-cassette wire-wire gas overlaps (all 5 modules, ~0.4 µm)
+
+Adjacent wire voxels within the *same* cassette report mutual overlaps of 0.40–0.43 µm.
+These are **numerical precision artifacts** from the `G4Trap` tilt parameterisation
+(`pTheta`/`pPhi`): the tilted prism faces do not exactly mate at the wire-pitch boundary
+because `GasHeight(S)` varies along the strip direction while the face half-extents
+(`dy1`/`dy2`) are fixed per-face. Overlap = 0.007 % of the ~6 mm voxel y-extent.
+**Physics impact: negligible.**
+
+| Module | pairs | depth range |
+|---|---|---|
+| SUMO1 | 745  | 0.404–0.407 µm |
+| SUMO2 | 1024 | 0.400–0.403 µm |
+| SUMO3 | 1280 | 0.425–0.428 µm |
+| SUMO4 | 1792 | 0.424–0.427 µm |
+| SUMO5 | 2304 | 0.423–0.427 µm |
+
+---
+
+### §14.2 — Type 2: Inter-cassette gas–gas overlaps (all 5 modules, 0–0.87 mm)
+
+Gas voxels on the C1 (outer) face of cassette *k+1* interpenetrate the C0 (outer) face of
+cassette *k* within the same sector. **Root cause: Step 7** removed the `max_side_half` clamp
+and set `Center(S,a,side).x = ±(cathode_half + StripArc(S,a)/2)`. For the outermost wire
+(`a=15`), `StripArc(S,15)/2` exceeds the cassette-to-cassette spacing in the x_c (side)
+direction, so the outer gas faces interpenetrate.
+
+| Module | pairs (n_sectors=1) | min depth | max depth | mean depth |
+|---|---|---|---|---|
+| SUMO1 | 256  | 498 µm | 757 µm | 603 µm |
+| SUMO2 | 512  |   0 µm | 695 µm | 267 µm |
+| SUMO3 | 768  |   0 µm | 785 µm | 446 µm |
+| SUMO4 | 1280 |   0 µm | 795 µm | 429 µm |
+| SUMO5 | 1792 |  40 µm | 857 µm | 470 µm |
+
+The 0 µm minimum for SUMO2–4 means some (S,a) pairs are just outside the tolerance;
+SUMO1 and SUMO5 overlap for all 16×16 = 256 strip–wire combinations.
+
+---
+
+### §14.3 — Type 3: Inter-cassette Haube/Converter vs gas (all 5 modules, 0.75–3.1 mm)
+
+The Al Haube shell (`HalfSide(S_face) = cathode_half + StripArc(S_face, n_wires-1)`)
+of cassette *k+1* interpenetrates the gas voxels of cassette *k* within the same sector.
+This is the dominant structural overlap and is clearly visible in the GUI. **Root cause:
+same as §14.2** — Step 7 expanded `HalfSide` to the outer-wire (`a=15`) arc width,
+making the Haube 2× wider than before (e.g. SUMO1: from ~5.5 mm to ~10.8 mm total
+half-side width). The Haube of the next cassette then reaches deep into the gas region of
+the previous one.
+
+| Module | type | depth range |
+|---|---|---|
+| SUMO1 | Haube vs gas | 745–747 µm |
+| SUMO2 | Haube vs gas | 2809–3085 µm |
+| SUMO3 | Haube vs gas | 1997–3085 µm |
+| SUMO4 | Haube vs gas | 2304–2453 µm |
+| SUMO5 | Haube vs gas | 1963–2045 µm |
+
+SUMO3 has the deepest overlap (3.085 mm), likely because it has the fastest-growing
+`strip_arc` bilinear coefficient. SUMO1 is shallowest (< 0.75 mm) because it has only
+2 cassettes and a small arc width.
+
+---
+
+### §14.4 — Inter-sector overlaps: none detected
+
+Build B (`n_sectors=3`, adjacent sectors 12° apart) found **zero** gas-gas or structural
+overlaps between volumes from different phi sectors. The number of intra-module overlap
+pairs scales by ×3 vs Build A — confirming the checker ran on all 3 sectors and that the
+intra-module overlaps repeat uniformly (consistent with §9's phi-uniformity finding).
+
+The project owner observed what appeared to be sector-level overlap in the GUI — this is
+explained by the Type 3 Haube overlaps (up to 3.1 mm), which are visible at GUI scale and
+occur at the boundary between adjacent *cassettes within a sector* rather than at the
+boundary between sectors. SUMO1 rings are the most conspicuous because they are innermost
+and the haube shells are relatively large compared to cassette spacing.
+
+---
+
+### §14.5 — Root cause summary
+
+All real overlaps stem from **Step 7's removal of the `max_side_half` clamp** in
+`SumoVoxelGrid::Build()` and the corresponding expansion of `Center().x` and `HalfSide()`.
+Before Step 7, the clamp forced the gas (and haube) to stay within `side_step/2`, which was
+too narrow (26–55% of the correct width — see §7c) but prevented cassette interpenetration.
+Step 7 fixed the width to match the XML but introduced interpenetration between adjacent
+cassettes because the cassette-to-cassette spacing in the x_c direction was sized for the
+pre-Step-7 narrow voxels. The fix requires a coordinated revision of cassette placement
+and/or haube sizing — this is scoped in `plan_endcaps-improvement.md` (envelope-mother
+refactor, Step 1).
+
+---
+
+### §14.6 — Additional intra-cassette cathode vs gas overlaps (5–30 µm)
+
+The Converter Cathode and Cathode Substrate Trds within a cassette show small overlaps
+(5–30 µm) with the gas Trap voxels **of the same cassette**. These arise from the Trd
+(flat-sided trapezoid) and Trap (tilted trapezoid) shapes not matching exactly at the
+x_c face where they are intended to touch (`x = ±cathode_half`). The tilt of the gas
+Trap (`pTheta/pPhi`) creates vertices that cross the flat Trd boundary by a sub-voxel
+amount. These do not affect gas tracking (the overlap is at the physical cathode surface)
+but Geant4 reports them. They are also independent of Step 7.
 

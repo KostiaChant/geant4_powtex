@@ -1,0 +1,22 @@
+# Diagnostic macro: Geant4 recursive overlap checker for the SUMO endcap.
+# Run with ./Powtex macros/check_endcap_overlaps.mac
+# Set n_sectors in include/DetectorConfig.hh before compiling:
+#   n_sectors=1 -> within-module cassette overlaps only
+#   n_sectors=3 -> adds sector-to-sector overlaps
+
+/run/verbose 0
+/event/verbose 0
+/tracking/verbose 0
+/control/verbose 0
+/process/em/verbose 0
+
+# Default config already has frontal=true, rear=false, mantel=false.
+# Explicit for clarity:
+/powtex/detector/enableEndcap frontal
+
+# Build the geometry.
+/run/initialize
+
+# Run the Geant4 recursive geometry overlap test.
+# Each reported overlap names the two volumes, the depth, and a sample world point.
+/geometry/test/run
