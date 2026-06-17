@@ -86,24 +86,27 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     // Gas height (Y) tapers: evaluate at the near and far strip faces.
     const G4double Gy1 = grid.EnvelopeHalfY(-0.5);
     const G4double Gy2 = grid.EnvelopeHalfY(grid.NStrips() - 0.5);
-    // Side direction (X) is constant — no taper — so a single half-width suffices.
-    const G4double Gx  = grid.HalfSide();
+    // Side direction (X): taper from near strip face to far strip face, maximised
+    // over all wire indices at each face (mirrors the Y treatment above).
+    const G4double Gx1 = grid.HalfSide(-0.5);
+    const G4double Gx2 = grid.HalfSide(grid.NStrips() - 0.5);
 
     const G4double Althick = config_.Althick;
     const G4double Bthick  = config_.Bthick;
 
-    // Y taper angle (real); X has none (Gx1 == Gx2), so only cos_gy is needed.
     const G4double theta_y = std::atan((Gy2 - Gy1) / 2.0 / Gz);
     const G4double cos_gy  = std::cos(theta_y);
 
     const G4double By1 = Gy1 + Bthick / cos_gy;
     const G4double By2 = Gy2 + Bthick / cos_gy;
-    const G4double Bx  = Gx  + Bthick;
+    const G4double Bx1 = Gx1 + Bthick;
+    const G4double Bx2 = Gx2 + Bthick;
     const G4double Bz  = Gz  + Bthick;
 
     const G4double Aly1 = By1 + Althick / cos_gy;
     const G4double Aly2 = By2 + Althick / cos_gy;
-    const G4double Alx  = Bx  + Althick;
+    const G4double Alx1 = Bx1 + Althick;
+    const G4double Alx2 = Bx2 + Althick;
     const G4double Alz  = Bz  + Althick;
 
     // Build a unique name suffix so G4SolidStore/LVStore entries are distinguishable
@@ -131,9 +134,9 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     cassetteAssembly->AddPlacedVolume(lvConv, tcm);
 
     // Haube: hollow Al shell around the gas, with an inner B4C coating.
-    G4Trd* haubeOuter = new G4Trd("haubeOuter" + sfx, Alx, Alx, Aly1, Aly2, Alz);
-    G4Trd* convOuter  = new G4Trd("convOuter"  + sfx, Bx,  Bx,  By1,  By2,  Bz);
-    G4Trd* cavity     = new G4Trd("cavity"     + sfx, Gx,  Gx,  Gy1,  Gy2,  Gz);
+    G4Trd* haubeOuter = new G4Trd("haubeOuter" + sfx, Alx1, Alx2, Aly1, Aly2, Alz);
+    G4Trd* convOuter  = new G4Trd("convOuter"  + sfx, Bx1,  Bx2,  By1,  By2,  Bz);
+    G4Trd* cavity     = new G4Trd("cavity"     + sfx, Gx1,  Gx2,  Gy1,  Gy2,  Gz);
 
     G4VSolid* haubeShell = new G4SubtractionSolid("Haube E" + sfx, haubeOuter, convOuter);
 

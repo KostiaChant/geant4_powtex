@@ -136,7 +136,7 @@ struct SumoConfig
   // Phi tiling about the world −z axis (geometry/sumo/extract/endcap_geometry.md §3–4).
   // 24 copies × 12° = 288° centre-to-centre span (276° first-to-last); 84° gap
   // on the far side of the instrument housing (no cassettes there by design).
-  G4int    n_sectors     = 1; // if not 24, it is reduced for visualisation
+  G4int    n_sectors     = 2; // if not 24, it is reduced for visualisation
                               // TEMP: reduced from 24 for Step-4/5 testing
   G4double phi_start = -60. * deg;  ///< first phi copy angle
   G4double phi_step  =  12. * deg;  ///< step between copies
@@ -201,7 +201,7 @@ struct PowtexDetectorConfig
 
   G4bool enable_mantel = false;
   G4bool enable_frontal_endcap = true;
-  G4bool enable_rear_endcap = true;
+  G4bool enable_rear_endcap = false;
 };
 
 #endif
