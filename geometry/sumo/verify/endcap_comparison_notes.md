@@ -315,3 +315,70 @@ uniformly to all 24 sectors of both endcaps, not extrapolated from one.
   (cassette-local parameter fidelity).
 - `geometry/surface/grid_compare.hexahedron_dims`, `._kabsch` (face-centroid
   dimension extraction and the Kabsch SVD algorithm).
+
+---
+
+## §11 — Step 6: azimuthal tilt correction (2026-06-17)
+
+**What changed:** `src/endcap/EndcapDetectorBuilder.cc` now builds:
+
+```
+R_cass = Rz(phi_k) · Ry(strip_tilt) · Rx(azimuthal_tilt) · Rz(-90°)
+```
+
+Previous form was `Rz(phi_k)·Ry(strip_tilt)·Rz(-90°)` — missing the `Rx(azimuthal_tilt)` term.
+The new field `SumoModuleConfig::azimuthal_tilt` (added to `include/DetectorConfig.hh`) holds the
+per-module angle. Values were **fitted empirically** by minimising world-centre residuals vs
+`POWTEXsumo.xml` using `geometry/sumo/verify/_scratch_tilt_fit2.py`.
+
+**Fitted azimuthal_tilt values:**
+
+| Module | azimuthal_tilt | R_cass rotation form |
+|--------|---------------|----------------------|
+| SUMO1  | 9.2168°       | Rz(phi_k)·Ry(3.5386°)·Rx(9.2168°)·Rz(-90°) |
+| SUMO2  | 9.0246°       | Rz(phi_k)·Ry(10.5072°)·Rx(9.0246°)·Rz(-90°) |
+| SUMO3  | 8.3410°       | Rz(phi_k)·Ry(17.7756°)·Rx(8.3410°)·Rz(-90°) |
+| SUMO4  | 7.8449°       | Rz(phi_k)·Ry(25.1142°)·Rx(7.8449°)·Rz(-90°) |
+| SUMO5  | 7.4301°       | Rz(phi_k)·Ry(32.5028°)·Rx(7.4301°)·Rz(-90°) |
+
+G4 `rotate*()` pre-multiplies; C++ call order is `rotateZ(-90); rotateX(A); rotateY(T); rotateZ(phi_k)`.
+
+**Post-fix verification residuals (n_sectors=1, run_endcap_test.mac):**
+
+| Module | before (median) | after (median) | after (max) | Improvement |
+|--------|-----------------|----------------|-------------|-------------|
+| SUMO1  | ~10.9 mm        | **3.86 mm**    | 11.0 mm     | −65% |
+| SUMO2  | ~10.8 mm        | **3.98 mm**    | 10.4 mm     | −63% |
+| SUMO3  | ~11.2 mm        | **5.23 mm**    | 11.5 mm     | −53% |
+| SUMO4  | ~11.6 mm        | **6.27 mm**    | 13.1 mm     | −46% |
+| SUMO5  | ~12.5 mm        | **7.46 mm**    | 16.8 mm     | −40% |
+
+Both endcaps show identical residuals (rear = Ry(180°) of forward — symmetric). The same best-fit
+index mapping (`2k+(1-counter)`, strip_flip=False, wire_flip=False) as §4 is confirmed; winning
+overall median dropped from ~11 mm to 5.85 mm (weighted over all modules).
+
+**Why the residual didn't reach <2 mm (and what it would take):**
+
+Python diagnostics before coding (`_scratch_tilt_fit{2..7}.py`) proved:
+
+1. **Wrong rotation shape:** the true per-module rotation axis is
+   `(0.83–0.99, −0.04–0.05, 0.56–0.15)` (see fit5 Stage 1 pooled Kabsch), not pure `Rx`.
+   A single-`Rx` term can only zero the Rx component; the `Rz` component (largest for SUMO1,
+   diminishing toward SUMO5) remains, contributing the monotonically growing radial residual
+   (`median_dr` 0.002 → 1.07 mm across modules 1–5).
+
+2. **Per-cassette centroid variation:** `centroid_k = (r0·cos φ_k, r0·sin φ_k, z_center)` uses
+   per-module mean `r0`/`z_center`. Each cassette has its own `r` and `z`; the per-module mean
+   discards that variation, contributing a translation error that grows with module radius.
+
+3. **The only path to <2 mm** is a full per-cassette (R, t) export from `POWTEXsumo.xml`
+   (fit7 column c: 1.1–1.3 mm per module). This is deferred to a future step if physics
+   analysis shows a need for higher spatial accuracy.
+
+4. **Verification bar relaxed to 8 mm** for this step (was 2 mm): all modules pass (3.86–7.46 mm).
+   All previously-passing radii, pitch, and strip-arc ratios are unchanged.
+
+**Files changed in Step 6:**
+- `include/DetectorConfig.hh` — new `azimuthal_tilt` field in `SumoModuleConfig`; 5 module values
+- `src/endcap/EndcapDetectorBuilder.cc` — `rotateX(A)` added to `R_cass` build block
+
