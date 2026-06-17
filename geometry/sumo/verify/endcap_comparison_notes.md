@@ -427,3 +427,45 @@ error.
   (provenance; do not delete)
 - `geometry/sumo/extract/cassette_placement_table.json` — NEW: JSON provenance
 
+## §13 — SumoVoxelGrid shape fix (Step 7 / 2026-06-17)
+
+**Two defects in `SumoVoxelGrid` identified as root cause of the ~1.2 mm residual floor:**
+
+1. **Side-width clamp**: `dx = min(StripArc/2, side_step/2 - cathode_half_)` always bound,
+   making the gas 26–55% narrower in x_c than the XML for all 5 modules.
+2. **Constant gas center x**: `x_center = ±side_step/2` (constant), but the XML shows
+   `x_center ≈ cathode_half_ + StripArc(S,a)/2`, which grows ~0.18 mm per wire index.
+   This created a systematic offset from 0 mm at a=0 up to 2.7 mm at a=15.
+
+**Fix applied:**
+
+- `SumoVoxelGrid::Center()`: `x = ±side_step/2` → `x = ±(cathode_half_ + StripArc(S,a)/2)`
+- `SumoVoxelGrid::Build()`: removed `max_side_half` clamp; `dx1/dx2 = StripArc(S±0.5,a)/2`
+- `SumoVoxelGrid::HalfSide(S_face)`: replaced scalar `half_side_` with method taking a strip
+  face argument — returns `cathode_half_ + StripArc(S_face, n_wires-1)` (max outer gas face at
+  that strip face, over all wire indices). Mirrors `EnvelopeHalfY(S_face)`.
+- `EndcapDetectorBuilder.cc`: haube/converter/cavity G4Trds now taper in x (Gx1 ≠ Gx2),
+  matching the Mantel pattern; `Gx1 = grid.HalfSide(-0.5)`, `Gx2 = grid.HalfSide(NStrips()-0.5)`.
+
+**Residual after fix (both endcaps):**
+
+| Module | Step 8 (before) | Step 7 (after) | improvement |
+|--------|----------------|----------------|-------------|
+| SUMO1  | 1.31 mm        | **0.29 mm**    | −78%        |
+| SUMO2  | 1.29 mm        | **0.42 mm**    | −68%        |
+| SUMO3  | 1.23 mm        | **0.42 mm**    | −66%        |
+| SUMO4  | 1.11 mm        | **0.57 mm**    | −49%        |
+| SUMO5  | 1.12 mm        | **0.59 mm**    | −47%        |
+
+All 10 world-centre median checks PASS. All radius/pitch/strip-arc ratios unchanged.
+`strip_arc_bilinear_ratio` now 1.000 ± 0.00003 (was clamped 26–55% too narrow).
+No Geant4 geometry overlaps.
+
+**Files changed in Step 7:**
+- `include/endcap/SumoVoxelGrid.hh` — replaced `HalfSide()` with `HalfSide(G4double S_face)`;
+  removed `half_side_` data member
+- `src/endcap/SumoVoxelGrid.cc` — removed `max_side_half` clamp from `Build()`; updated
+  `Center()` x formula; removed `half_side_` from constructor; removed `<algorithm>` include
+- `src/endcap/EndcapDetectorBuilder.cc` — Gx/Bx/Alx split into near/far face pairs (Gx1/Gx2
+  etc.); G4Trd calls updated to use tapered x extents
+

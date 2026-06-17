@@ -10,7 +10,6 @@
 #include "G4Trap.hh"
 #include "G4VisAttributes.hh"
 
-#include <algorithm>
 #include <iomanip>
 #include <sstream>
 
@@ -31,8 +30,6 @@ SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module, G4int moduleN,
       n_strips_(nStrips), n_wires_(nWires)
 {
   cathode_half_ = Althick / 2 + Bthick;
-  // Gas outer face along x_c: voxel-centre offset + clamped voxel half-width.
-  half_side_ = module_.side_step / 2 + (module_.side_step / 2 - cathode_half_);
 }
 
 G4double SumoVoxelGrid::GasHeight(G4double S) const
@@ -52,8 +49,6 @@ void SumoVoxelGrid::Build(G4Material* gas_mat,
                           const G4Colour& side0_vis,
                           const G4Colour& side1_vis)
 {
-  const G4double max_side_half = module_.side_step / 2 - cathode_half_;
-
   const G4VisAttributes* vis0 = new G4VisAttributes(side0_vis);
   const G4VisAttributes* vis1 = new G4VisAttributes(side1_vis);
 
@@ -68,8 +63,8 @@ void SumoVoxelGrid::Build(G4Material* gas_mat,
       const G4double dy1 = GasHeight(S - 0.5) / 2;
       const G4double dy2 = GasHeight(S + 0.5) / 2;
       
-      const G4double dx1 = std::min(StripArc(S - 0.5, a) / 2, max_side_half);
-      const G4double dx2 = std::min(StripArc(S + 0.5, a) / 2, max_side_half);
+      const G4double dx1 = StripArc(S - 0.5, a) / 2.0;
+      const G4double dx2 = StripArc(S + 0.5, a) / 2.0;
       
       const G4double dy_shift = (a - (n_wires_ - 1) / 2.0) * module_.gas_height_slope;
       const G4double dz_shift = module_.strip_step;
@@ -90,7 +85,7 @@ void SumoVoxelGrid::Build(G4Material* gas_mat,
 
 G4ThreeVector SumoVoxelGrid::Center(G4double S, G4double a, G4int side) const
 {
-  const G4double x = (side == 0 ? -1.0 : 1.0) * module_.side_step / 2;
+  const G4double x = (side == 0 ? -1.0 : 1.0) * (cathode_half_ + StripArc(S, a) / 2.0);
   const G4double y = (a - (n_wires_ - 1) / 2.0) * GasHeight(S);
   const G4double z = (S - (n_strips_ - 1) / 2.0) * module_.strip_step;
   return G4ThreeVector(x, y, z);

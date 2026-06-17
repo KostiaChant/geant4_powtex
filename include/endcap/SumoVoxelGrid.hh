@@ -61,7 +61,14 @@ class SumoVoxelGrid
     G4LogicalVolume* Logical(G4int S, G4int a, G4int side) const;
 
     // Envelope half-extents derived from the voxel lattice (for the haube).
-    G4double HalfSide() const { return half_side_; }     ///< x_c to gas outer face
+
+    /// Side-direction (x_c) outer gas face at strip face S_face, maximised over all
+    /// wire indices. Use S_face = -0.5 (near) and NStrips()-0.5 (far) to get the
+    /// two G4Trd x half-widths for the haube (mirrors EnvelopeHalfY).
+    G4double HalfSide(G4double S_face) const
+    {
+      return cathode_half_ + StripArc(S_face, n_wires_ - 1);
+    }
 
     /// Wire-direction (y_c) envelope half-extent at strip face S_face
     /// (e.g. -0.5 for the near face, NStrips()-0.5 for the far face).
@@ -86,7 +93,6 @@ class SumoVoxelGrid
 
     // Derived once in the constructor (valid before Build()).
     G4double cathode_half_ = 0.;  ///< half-thickness of the central cathode (x_c)
-    G4double half_side_ = 0.;
 
     // [S][a][side] -> logical volume.
     std::vector<std::vector<std::vector<G4LogicalVolume*>>> logical_;

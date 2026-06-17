@@ -693,26 +693,47 @@ real-instrument design documentation exists.
 
 ---
 
-## Step 7 — Fix the endcap gas side-width clamp
+## Step 7 — Fix the endcap gas side-width clamp ✅ DONE
 
 **Goal (carry-over from Step 6 §7c/§8):**
 `SumoVoxelGrid`'s central-cathode clamp (`max_side_half = side_step/2 − (Althick/2+Bthick)`)
 binds for every voxel, making the as-built gas volume **26–55% narrower** (side direction)
 than `POWTEXsumo.xml`, even though the bilinear `strip_arc(S,a)` model matches to <0.01%.
 
-**Subtlety (found during Step 6 diagnostics):**
-`strip_arc` already reaches ~2× `side_step` for SUMO1, so simply relaxing the clamp by
-setting `max_side_half` to `strip_arc/2` would overlap the cathode banks. The fix must
-derive the gas half-width from the as-built **outer envelope** (`Aly1_s`/`Aly2_s`) minus
-the Al+B shell thicknesses — matching how the Mantel haube grows outward — not from
-`side_step/2`.
+**Root cause (identified via grill-me investigation, 2026-06-17):**
+Two separate defects in `SumoVoxelGrid`:
+1. Clamp: `max_side_half` always binds → gas 26–55% too narrow in x_c
+2. Center x: constant `±side_step/2` but should be `±(cathode_half_ + StripArc(S,a)/2)`,
+   growing ~0.18 mm per wire index → systematic 0–2.7 mm offset contributing to ~1.2 mm
+   median residual floor.
 
-**Files to change:** `src/endcap/SumoVoxelGrid.cc` (clamp formula) + potentially
-`EndcapDetectorBuilder.cc` if envelope parameters need to be passed in.
+**Fix (2026-06-17):**
+- Gas inner face: `cathode_half_` (constant, correct for SUMO cathode structure)
+- Gas center: `x = ±(cathode_half_ + StripArc(S,a)/2)` (wire-dependent)
+- Gas half-width: `StripArc(S±0.5,a)/2` (no clamp)
+- Haube: `HalfSide(S_face) = cathode_half_ + StripArc(S_face, n_wires-1)` gives
+  the near/far strip face outer gas extent; EndcapDetectorBuilder now tapers Gx1/Gx2
+  like the Mantel tapers Gx1/Gx2.
 
-**Verification:** re-run `sumo_compare.py`; the `strip_arc_asbuilt_clamped_ratio` column
-(currently 1.26–1.55, informational) should drop toward 1.0. World-centre residuals are
-UNAFFECTED by this fix (it only changes gas shape, not voxel-centre placement).
+**Result (forward + rear endcaps, `sumo_compare.py`):**
+
+| Module | Step 8 median | Step 7 median | improvement |
+|--------|--------------|--------------|-------------|
+| SUMO1  | 1.31 mm      | **0.29 mm**  | −78%        |
+| SUMO2  | 1.29 mm      | **0.42 mm**  | −68%        |
+| SUMO3  | 1.23 mm      | **0.42 mm**  | −66%        |
+| SUMO4  | 1.11 mm      | **0.57 mm**  | −49%        |
+| SUMO5  | 1.12 mm      | **0.59 mm**  | −47%        |
+
+All 10 world-centre median checks PASS. `strip_arc_bilinear_ratio` = 1.000 ± 0.00003.
+No Geant4 geometry overlaps.
+
+**Files changed:**
+- `include/endcap/SumoVoxelGrid.hh` — `HalfSide()` → `HalfSide(G4double S_face)`;
+  removed `half_side_` data member
+- `src/endcap/SumoVoxelGrid.cc` — removed clamp, updated `Center()` x, removed
+  `half_side_` from constructor, removed `<algorithm>`
+- `src/endcap/EndcapDetectorBuilder.cc` — Gx/Bx/Alx split into Gx1/Gx2 etc.; G4Trds tapered
 
 ---
 
@@ -813,7 +834,7 @@ geometry/sumo/
 | **Doubly-trapezoidal strip_arc** | SUMO strip_arc is bilinear in (S,a); not a simple G4Trd | **REOPENED (Step 4.5):** the Step-4 `G4Box`-per-voxel choice causes wire-direction overlap (`gas_height(S) > wire_step`). Being replaced by tapered `G4Trap` voxels mirroring `JalousieVoxelGrid`. See [`fixes_plan.md`](fixes_plan.md). |
 | ~~Outer-radius ~7% short~~ | ~~Analytic cassette orientation undershoots r_outer~~ | **RESOLVED/CORRECTED (Step 5):** not reproduced — measured inner/outer radius ratio (C++ LUT vs XML via `sumo_placement.to_world`) is 0.993–1.001 for all 5 module types. This unverified pre-Step-5 estimate is superseded by the two rows below. |
 | **Endcap placement residual — RESOLVED** | `EndcapDetectorBuilder`'s analytic `R_cass` placed voxels with median residual ~11–13 mm vs `POWTEXsumo.xml`. Root cause: missing azimuthal `Rx` DOF in `R_cass` + per-cassette centroid variation averaged by module mean. | **RESOLVED (Step 8):** Replaced analytic model with per-cassette `(R,t)` lookup table extracted from `POWTEXsumo.xml` via Kabsch SVD. All 5 modules, both endcaps: 1.11–1.31 mm median (PASS < 2 mm). Remaining ~1.2 mm floor is `SumoVoxelGrid` shape-model scatter, not placement drift. |
-| **As-built gas side-width clamped narrower than XML** | `SumoVoxelGrid`'s central-cathode clamp (`max_side_half = side_step/2 − (Althick/2+Bthick)`) binds for every sampled voxel, making the as-built gas volume 26–55% narrower (side direction) than `POWTEXsumo.xml`, even though the underlying bilinear `strip_arc(S,a)` model matches the XML to <0.01% | **OPEN — fix planned in [Step 7](#step-7--fix-the-endcap-gas-side-width-clamp):** quantified in `endcap_comparison_notes.md` §7c. Fix direction: size `max_side_half` from the as-built outer envelope (`Aly1_s`/`Aly2_s`) instead of `side_step/2`. Subtlety: `strip_arc` reaches ~2× `side_step` for SUMO1, so naive de-clamping would overlap cathode banks. Not yet actioned in C++. |
+| **As-built gas side-width clamped narrower than XML — RESOLVED** | `SumoVoxelGrid`'s central-cathode clamp (`max_side_half = side_step/2 − (Althick/2+Bthick)`) bound for every voxel, making gas 26–55% too narrow; constant center x `±side_step/2` caused 0–2.7 mm systematic offset with wire index. | **RESOLVED (Step 7):** Clamp removed; `Center()` x = `±(cathode_half_ + StripArc(S,a)/2)`; haube now tapers in x (Gx1/Gx2). World-centre median dropped from 1.1–1.3 mm to 0.29–0.59 mm; `strip_arc_bilinear_ratio` = 1.000. See §13 endcap_comparison_notes.md. |
 | **Endcap cassette templates rebuilt per side** | Frontal+rear each rebuild all 5 grids + logical volumes (one-time init duplication) | **OPEN (deferred cleanup):** share cassette templates across both endcaps — build once, imprint with/without `Ry(180°)`. Architectural change to the one-builder-per-side design; deferred from /simplify pass. |
 | **Mantel/Endcap carve-out duplication** | Both derive the Al/B/gas nested shells with cos-angle thicknesses | **OPEN (deferred cleanup):** a shared helper is hard — Mantel nests inward from fixed outer dims, endcap grows outward from the voxel lattice. Would force the abstraction; deferred. |
 | **Sumo vs Mantel `LookupTableWriter` duplication** | Two near-identical append+`fprintf` writers | **OPEN (deferred cleanup):** different record shapes; low-value merge. |
