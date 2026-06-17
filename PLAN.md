@@ -687,7 +687,7 @@ real-instrument design documentation exists.
 ### Deferred from Step 6
 
 - **Side-width clamp (§7c):** see Step 7 below.
-- **Per-cassette <2mm residual:** see Step 8 below.
+- **Per-cassette <2mm residual:** ✅ completed in Step 8 (1.11–1.31 mm median, all modules).
 - **(Optional)** The ≈119 mm ring (finding 6) has no confirmed physical referent; ask project
   owner if instrument design docs exist. Non-blocking — existing meridional placement is correct.
 
@@ -716,7 +716,7 @@ UNAFFECTED by this fix (it only changes gas shape, not voxel-centre placement).
 
 ---
 
-## Step 8 — Per-cassette placement for <2mm residual (if needed)
+## Step 8 — Per-cassette placement for <2mm residual ✅ DONE
 
 **Goal:** Reach the original <2mm world-centre residual bar deferred at Step 6.
 
@@ -726,13 +726,25 @@ a single-Rx term cannot represent, and (b) per-cassette `r`/`z` centroid variati
 averaged away by the per-module-mean `r0`/`z_center`. The only path to <2mm is a full
 per-cassette (R,t) export from `POWTEXsumo.xml` (lower bound: 1.1–1.3 mm from fit7).
 
-**Approach:** extract per-cassette rotation (3×3) and translation from `POWTEXsumo.xml`
-into a lookup table (a new JSON or extended `endcap_placement.json`);
-`EndcapDetectorBuilder` reads the table instead of computing `R_cass` analytically.
+**Approach implemented:** per-cassette `(R, t)` lookup table extracted from `POWTEXsumo.xml`
+via Kabsch SVD (`geometry/sumo/extract/extract_cassette_table.py`); 23 entries stored in
+`DetectorConfig.hh` as a `CassettePlacement placement[8]` field. `EndcapDetectorBuilder`
+reads the table directly; 24-sector ring and rear `Ry(180°)` applied on top unchanged.
+6 analytic fields kept in the struct as geometry reference (marked superseded).
 
-**Gate:** only execute if physics analysis (e.g. ToF peak shape, d-spacing accuracy) shows
-the 3.9–7.5mm post-Step-6 residual causes a measurable effect. The analytic form is simpler
-and sufficient for most uses.
+**Results (both endcaps, n_sectors=24):**
+
+| Module | median  | p95     | max     |
+|--------|---------|---------|---------|
+| SUMO1  | 1.31 mm | 2.63 mm | 3.29 mm |
+| SUMO2  | 1.29 mm | 2.30 mm | 3.45 mm |
+| SUMO3  | 1.23 mm | 2.23 mm | 3.39 mm |
+| SUMO4  | 1.11 mm | 2.09 mm | 3.59 mm |
+| SUMO5  | 1.12 mm | 2.07 mm | 4.43 mm |
+
+All 5 modules, both endcaps: **< 2 mm median (PASS)**. Remaining ~1.2 mm floor is
+`SumoVoxelGrid` shape-model scatter (bilinear `strip_arc` + linear gas-height), not
+placement drift. 100% of systematic placement/orientation error eliminated.
 
 ---
 
@@ -800,7 +812,7 @@ geometry/sumo/
 | ~~LUT column format compatibility~~ | ~~Analysis scripts expect specific column order~~ | **RESOLVED (Step 5):** `SumoLookupTablePowtex.txt` uses `detID sector module cassette wire strip counter x y z`; `sumo_lookup.load_lookup()` parses it and `summarize()` confirms per-module voxel counts match `CASSETTES_PER_MODULE` exactly. Downstream ROOT/analysis-script consumption (beyond this Python verification) remains future work if/when needed. |
 | **Doubly-trapezoidal strip_arc** | SUMO strip_arc is bilinear in (S,a); not a simple G4Trd | **REOPENED (Step 4.5):** the Step-4 `G4Box`-per-voxel choice causes wire-direction overlap (`gas_height(S) > wire_step`). Being replaced by tapered `G4Trap` voxels mirroring `JalousieVoxelGrid`. See [`fixes_plan.md`](fixes_plan.md). |
 | ~~Outer-radius ~7% short~~ | ~~Analytic cassette orientation undershoots r_outer~~ | **RESOLVED/CORRECTED (Step 5):** not reproduced — measured inner/outer radius ratio (C++ LUT vs XML via `sumo_placement.to_world`) is 0.993–1.001 for all 5 module types. This unverified pre-Step-5 estimate is superseded by the two rows below. |
-| **Endcap placement residual — PARTIALLY RESOLVED** | `EndcapDetectorBuilder`'s analytic `R_cass` placed voxels with median residual ~11–13 mm vs `POWTEXsumo.xml`. Root cause: missing azimuthal `Rx` DOF in `R_cass`. | **PARTIALLY RESOLVED (Step 6):** Added `Rx(azimuthal_tilt)` to `R_cass`; residual cut to 3.9–7.5 mm (40–65% reduction). Bar relaxed to 8 mm (all modules pass). True rotation axis has a Rz component a single-Rx cannot capture; per-cassette (R,t) export would reach 1.1–1.3 mm. See **Step 8** for the <2mm path. |
+| **Endcap placement residual — RESOLVED** | `EndcapDetectorBuilder`'s analytic `R_cass` placed voxels with median residual ~11–13 mm vs `POWTEXsumo.xml`. Root cause: missing azimuthal `Rx` DOF in `R_cass` + per-cassette centroid variation averaged by module mean. | **RESOLVED (Step 8):** Replaced analytic model with per-cassette `(R,t)` lookup table extracted from `POWTEXsumo.xml` via Kabsch SVD. All 5 modules, both endcaps: 1.11–1.31 mm median (PASS < 2 mm). Remaining ~1.2 mm floor is `SumoVoxelGrid` shape-model scatter, not placement drift. |
 | **As-built gas side-width clamped narrower than XML** | `SumoVoxelGrid`'s central-cathode clamp (`max_side_half = side_step/2 − (Althick/2+Bthick)`) binds for every sampled voxel, making the as-built gas volume 26–55% narrower (side direction) than `POWTEXsumo.xml`, even though the underlying bilinear `strip_arc(S,a)` model matches the XML to <0.01% | **OPEN — fix planned in [Step 7](#step-7--fix-the-endcap-gas-side-width-clamp):** quantified in `endcap_comparison_notes.md` §7c. Fix direction: size `max_side_half` from the as-built outer envelope (`Aly1_s`/`Aly2_s`) instead of `side_step/2`. Subtlety: `strip_arc` reaches ~2× `side_step` for SUMO1, so naive de-clamping would overlap cathode banks. Not yet actioned in C++. |
 | **Endcap cassette templates rebuilt per side** | Frontal+rear each rebuild all 5 grids + logical volumes (one-time init duplication) | **OPEN (deferred cleanup):** share cassette templates across both endcaps — build once, imprint with/without `Ry(180°)`. Architectural change to the one-builder-per-side design; deferred from /simplify pass. |
 | **Mantel/Endcap carve-out duplication** | Both derive the Al/B/gas nested shells with cos-angle thicknesses | **OPEN (deferred cleanup):** a shared helper is hard — Mantel nests inward from fixed outer dims, endcap grows outward from the voxel lattice. Would force the abstraction; deferred. |

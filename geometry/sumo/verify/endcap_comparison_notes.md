@@ -382,3 +382,48 @@ Python diagnostics before coding (`_scratch_tilt_fit{2..7}.py`) proved:
 - `include/DetectorConfig.hh` — new `azimuthal_tilt` field in `SumoModuleConfig`; 5 module values
 - `src/endcap/EndcapDetectorBuilder.cc` — `rotateX(A)` added to `R_cass` build block
 
+---
+
+## §12 — Per-cassette placement lookup table (Step 8)
+
+**Root cause of Step 6 residual (3.9–7.5 mm):**
+1. True per-cassette rotation axis is not pure Rx; a single `Rx(azimuthal_tilt)` cannot
+   represent it.
+2. `centroid_k = (r0·cos φ_k, r0·sin φ_k, z_center)` uses per-module mean r/z; each cassette
+   has its own r and z, and averaging them away contributes a translation error.
+
+**Approach:** replace the analytic `R_cass` + `centroid` in `EndcapDetectorBuilder.cc` with
+a per-cassette lookup table `(R, t)` extracted from `POWTEXsumo.xml` via Kabsch SVD
+(`geometry/sumo/extract/extract_cassette_table.py`).  23 entries total (2+3+4+6+8 for
+SUMO1–5); one phi=0 reference sector; 24-sector ring and rear Ry(180°) applied on top.
+
+**Residual after table (both endcaps):**
+
+| Module | median  | p95     | max    | vs Step 6 |
+|--------|---------|---------|--------|-----------|
+| SUMO1  | 1.31 mm | 2.63 mm | 3.29 mm | −66% |
+| SUMO2  | 1.29 mm | 2.30 mm | 3.45 mm | −68% |
+| SUMO3  | 1.23 mm | 2.23 mm | 3.39 mm | −76% |
+| SUMO4  | 1.11 mm | 2.09 mm | 3.59 mm | −82% |
+| SUMO5  | 1.12 mm | 2.07 mm | 4.43 mm | −85% |
+
+All 5 modules, both endcaps: `< 2 mm` median (**PASS**). Forward == rear (rear inherits via
+`Ry(180°)` as expected). All radii, pitch, and strip-arc ratios unchanged (shape model
+untouched).
+
+**Remaining ~1.2 mm floor is not placement drift.** It is random per-voxel scatter from
+`SumoVoxelGrid`'s bilinear `strip_arc` + linear gas-height approximation, which cannot
+exactly match the XML hexahedra. Reducing it further requires reworking `SumoVoxelGrid`
+(Step 7 / out of scope). The table eliminates **100%** of systematic placement/orientation
+error.
+
+**Files changed in Step 8:**
+- `include/DetectorConfig.hh` — added `CassettePlacement` nested struct + `placement[8]`
+  field to `SumoModuleConfig`; 6 analytic fields kept as reference (marked superseded);
+  23 (R, t) entries filled from extraction script
+- `src/endcap/EndcapDetectorBuilder.cc` — replaced analytic `phi_k`/`R_cass`/`centroid`
+  block (10 lines) with 4-line table lookup
+- `geometry/sumo/extract/extract_cassette_table.py` — NEW: Kabsch extraction script
+  (provenance; do not delete)
+- `geometry/sumo/extract/cassette_placement_table.json` — NEW: JSON provenance
+
