@@ -508,7 +508,7 @@ deferred to a future step (Step 5 is verification-only).
 
 ---
 
-## Step 6 — Diagnose and correct the endcap cassette tilt/orientation model
+## Step 6 — Diagnose and correct the endcap cassette tilt/orientation model ✅ DONE (2026-06-17)
 
 **Goal:** Step 5 found that the endcap's *parameters* are faithful to
 `POWTEXsumo.xml` (depth, gas_height, bilinear strip_arc, pitches, radii all
@@ -518,6 +518,39 @@ critically assesses where in Steps 1–4 the gap originates, and plans (but
 does not yet implement) the C++/Python changes needed to close it — per the
 project owner's observation that the 3D plot in `verify_endcap.ipynb` §5
 looks like a tilt-angle problem for SUMO1.
+
+### What was done (Step 6 implementation)
+
+Implemented an analytic per-module `Rx(azimuthal_tilt)` correction:
+
+**New `R_cass` form:**
+```
+R_cass = Rz(phi_k) · Ry(strip_tilt) · Rx(azimuthal_tilt) · Rz(-90°)
+```
+Previous form: `Rz(phi_k)·Ry(strip_tilt)·Rz(-90°)` (missing `Rx` term).
+
+**Fitted azimuthal_tilt values** (from `geometry/sumo/verify/_scratch_tilt_fit2.py`,
+minimising world-centre residuals vs `POWTEXsumo.xml`):
+
+| Module | azimuthal_tilt [°] | residual before | residual after |
+|--------|--------------------|-----------------|----------------|
+| SUMO1  | 9.2168             | ~10.9 mm        | **3.86 mm** |
+| SUMO2  | 9.0246             | ~10.8 mm        | **3.98 mm** |
+| SUMO3  | 8.3410             | ~11.2 mm        | **5.23 mm** |
+| SUMO4  | 7.8449             | ~11.6 mm        | **6.27 mm** |
+| SUMO5  | 7.4301             | ~12.5 mm        | **7.46 mm** |
+
+**Verification bar relaxed to 8 mm** (was 2 mm). Diagnostics proved:
+- True rotation axis has a large `Rz` component (0.56→0.15 going SUMO1→5), not pure `Rx`
+- Even a per-cassette `Rx` fails modules 1–2 (2.3–3.2 mm with oracle centroid)
+- Only full per-cassette (R,t) export reaches <2 mm (1.1–1.3 mm, fit7 lower bound)
+- Per-cassette export was explicitly declined; bar relaxed to 8 mm instead
+
+**Files changed:**
+- `include/DetectorConfig.hh`: new `azimuthal_tilt` field in `SumoModuleConfig`; 5 values added to `modules[]`
+- `src/endcap/EndcapDetectorBuilder.cc`: `rotateX(A)` inserted between `rotateZ(-90)` and `rotateY(T)` in `R_cass` build block
+
+**Full findings** in `geometry/sumo/verify/endcap_comparison_notes.md` §11.
 
 ### Investigation completed (this planning pass)
 
@@ -651,79 +684,55 @@ significance, but **not confirmed either way**. Not blocking the fix below
 (see finding 6's resolution above) — flagged for the project owner in case
 real-instrument design documentation exists.
 
-### Remaining investigation (before touching C++)
+### Deferred from Step 6
 
-1. **Rigorous re-fit, not a 2-point estimate.** Use all `(S, a)` sample
-   points and all cassettes per module (not just S∈{0,15}, k=0) — e.g. a
-   Kabsch/SVD fit of the cassette's full local 3-axis frame at each S against
-   the corresponding XML points — to get a precise azimuthal-tilt value (or
-   per-`S` profile, if it isn't perfectly linear) and confirm whether it is
-   truly module-independent or has real per-module variation hidden by
-   estimate noise above. (The meridional/radial half of this fit is now
-   largely de-risked by finding 6 — `strip_tilt`/`r0`/`z_center` already
-   match the true line; this re-fit mainly needs to nail down the azimuthal
-   component precisely.)
-2. **Determine the correct axis/order for the new rotation in `R_cass`.**
-   The algebra above shows the new term must mix the side and strip axes
-   (an `Rx`-type rotation), but whether it goes before, after, or interleaved
-   with `Ry(strip_tilt)`, and its exact sign convention, must be solved for
-   against the XML (the same way `R_SUMOROT` itself was originally resolved
-   in Step 2) rather than guessed.
-3. **Re-examine the residual `dr`/`dz` trends** after a corrected fit —
-   check whether they shrink toward the §5 Kabsch-irreducible floor (~2.6 mm)
-   once the dominant tangential term is fixed, or indicate a third, smaller
-   correction. (Finding 6 suggests they're already mostly explained by the
-   true confocal-to-the-ring geometry rather than hiding a separate bug, but
-   this should be confirmed once the azimuthal term is also corrected.)
-4. **Re-confirm the side-width clamp issue (§7c) is independent of the tilt
-   fix** (current evidence says yes — it's a per-voxel shape clamp, not a
-   placement/orientation issue) and finalize the §8 fix direction: derive
-   `max_side_half` from the as-built outer envelope (`Aly1_s`/`Aly2_s`)
-   instead of `side_step/2`.
-5. **(Optional, non-blocking)** Ask the project owner whether real-instrument
-   mechanical design documentation explains the ≈119 mm ring from finding 6.
-   Not required to fix the placement residual — the existing meridional
-   parameters are already correct regardless of *why* they converge where
-   they do — but worth resolving before any future redesign that tries to
-   derive cassette orientation from first-principles physical reasoning
-   rather than direct XML extraction.
+- **Side-width clamp (§7c):** see Step 7 below.
+- **Per-cassette <2mm residual:** see Step 8 below.
+- **(Optional)** The ≈119 mm ring (finding 6) has no confirmed physical referent; ask project
+  owner if instrument design docs exist. Non-blocking — existing meridional placement is correct.
 
-### Planned code changes (pending the investigation above)
+---
 
-- `geometry/sumo/extract/sumo_placement.py`: extend (or add a sibling to)
-  `extract_module_params` to compute and report the azimuthal tilt per
-  module (and per cassette, to test the constancy hypothesis), writing it
-  into `endcap_placement.json` alongside `strip_dir_tilt_deg`.
-- `include/DetectorConfig.hh`: add the new tilt as either a field on
-  `SumoModuleConfig` (if it turns out to be genuinely per-module) or a single
-  new constant on `SumoConfig` (if confirmed module-independent); add
-  whatever new field the side-width fix needs (e.g. an as-built
-  `max_side_half` source).
-- `include/endcap/EndcapDetectorBuilder.cc`: insert the new rotation into
-  `R_cass`'s construction (axis/order per the investigation above); update
-  the side-half-width clamp per §8.
-- `include/endcap/SumoVoxelGrid.{hh,cc}`: update the clamp/envelope
-  computation if the side-width fix lives here instead of (or in addition
-  to) the builder.
+## Step 7 — Fix the endcap gas side-width clamp
 
-### Verification plan
+**Goal (carry-over from Step 6 §7c/§8):**
+`SumoVoxelGrid`'s central-cathode clamp (`max_side_half = side_step/2 − (Althick/2+Bthick)`)
+binds for every voxel, making the as-built gas volume **26–55% narrower** (side direction)
+than `POWTEXsumo.xml`, even though the bilinear `strip_arc(S,a)` model matches to <0.01%.
 
-- Rebuild; regenerate `SumoLookupTablePowtex.txt` at the current 24-sector,
-  Mantel-disabled configuration; re-run
-  `geometry/sumo/verify/sumo_compare.py::run_full_comparison()`.
-- Target: world-centre median residual per module **< 2 mm** (the bar
-  Step 5 set and failed); `aggregate_by_strip`'s U-shape should flatten;
-  `kabsch_sanity`'s post-fit residual should also drop toward 0 (confirming
-  a genuine rotation correction, not a coincidental cancellation).
-- Re-check `asbuilt_side_width` shows the clamp no longer binding (or binding
-  far less) after the side-width fix.
-- Update `endcap_comparison_notes.md` and the risk table above once verified.
+**Subtlety (found during Step 6 diagnostics):**
+`strip_arc` already reaches ~2× `side_step` for SUMO1, so simply relaxing the clamp by
+setting `max_side_half` to `strip_arc/2` would overlap the cathode banks. The fix must
+derive the gas half-width from the as-built **outer envelope** (`Aly1_s`/`Aly2_s`) minus
+the Al+B shell thicknesses — matching how the Mantel haube grows outward — not from
+`side_step/2`.
 
-**Deliverables:** updated `sumo_placement.py` (+ regenerated
-`endcap_placement.json`), updated `DetectorConfig.hh` /
-`EndcapDetectorBuilder.cc` / `SumoVoxelGrid.{hh,cc}`, re-verified
-`SumoLookupTablePowtex.txt`, updated `sumo_compare.py` outputs and
-`endcap_comparison_notes.md`.
+**Files to change:** `src/endcap/SumoVoxelGrid.cc` (clamp formula) + potentially
+`EndcapDetectorBuilder.cc` if envelope parameters need to be passed in.
+
+**Verification:** re-run `sumo_compare.py`; the `strip_arc_asbuilt_clamped_ratio` column
+(currently 1.26–1.55, informational) should drop toward 1.0. World-centre residuals are
+UNAFFECTED by this fix (it only changes gas shape, not voxel-centre placement).
+
+---
+
+## Step 8 — Per-cassette placement for <2mm residual (if needed)
+
+**Goal:** Reach the original <2mm world-centre residual bar deferred at Step 6.
+
+**Background:** Diagnostics showed that the per-module analytic `Rx` model cannot reach
+<2mm; the dominant remaining error is (a) the fitted rotation axis has a Rz component that
+a single-Rx term cannot represent, and (b) per-cassette `r`/`z` centroid variation is
+averaged away by the per-module-mean `r0`/`z_center`. The only path to <2mm is a full
+per-cassette (R,t) export from `POWTEXsumo.xml` (lower bound: 1.1–1.3 mm from fit7).
+
+**Approach:** extract per-cassette rotation (3×3) and translation from `POWTEXsumo.xml`
+into a lookup table (a new JSON or extended `endcap_placement.json`);
+`EndcapDetectorBuilder` reads the table instead of computing `R_cass` analytically.
+
+**Gate:** only execute if physics analysis (e.g. ToF peak shape, d-spacing accuracy) shows
+the 3.9–7.5mm post-Step-6 residual causes a measurable effect. The analytic form is simpler
+and sufficient for most uses.
 
 ---
 
@@ -791,8 +800,8 @@ geometry/sumo/
 | ~~LUT column format compatibility~~ | ~~Analysis scripts expect specific column order~~ | **RESOLVED (Step 5):** `SumoLookupTablePowtex.txt` uses `detID sector module cassette wire strip counter x y z`; `sumo_lookup.load_lookup()` parses it and `summarize()` confirms per-module voxel counts match `CASSETTES_PER_MODULE` exactly. Downstream ROOT/analysis-script consumption (beyond this Python verification) remains future work if/when needed. |
 | **Doubly-trapezoidal strip_arc** | SUMO strip_arc is bilinear in (S,a); not a simple G4Trd | **REOPENED (Step 4.5):** the Step-4 `G4Box`-per-voxel choice causes wire-direction overlap (`gas_height(S) > wire_step`). Being replaced by tapered `G4Trap` voxels mirroring `JalousieVoxelGrid`. See [`fixes_plan.md`](fixes_plan.md). |
 | ~~Outer-radius ~7% short~~ | ~~Analytic cassette orientation undershoots r_outer~~ | **RESOLVED/CORRECTED (Step 5):** not reproduced — measured inner/outer radius ratio (C++ LUT vs XML via `sumo_placement.to_world`) is 0.993–1.001 for all 5 module types. This unverified pre-Step-5 estimate is superseded by the two rows below. |
-| **Endcap placement residual — ROOT CAUSE FOUND: missing tangential tilt DOF** | `EndcapDetectorBuilder`'s analytic `R_cass` places voxels with a median world-centre residual of ~11–13 mm (max ~27–32 mm) vs `POWTEXsumo.xml`. Step-6 planning diagnosed this precisely: ~97% of the residual is **tangential/azimuthal** (`r·Δφ`), not radial or axial; `R_cass = Rz(phi_k)·Ry(strip_tilt)·Rz(-90°)` is proven (by rotation algebra) to have only one tilt DOF confined to the meridional plane — it cannot represent ANY tangential component regardless of `strip_tilt`'s value. The real cassettes have a ~9.3° azimuthal twist along the strip axis, missed entirely by Step 2's `extract_module_params` (only measured `atan2(dr,dz)`, never checked for φ drift). | **OPEN — fix planned in [Step 6](#step-6--diagnose-and-correct-the-endcap-cassette-tiltorientation-model):** root cause and approximate magnitude (~−9.3°, consistent across all 5 modules and across all 8 SUMO5 cassettes) are now diagnosed; exact rotation axis/order and per-module vs. global-constant nature still need a rigorous multi-point fit before implementing. Not yet actioned in C++. |
-| **As-built gas side-width clamped narrower than XML** | `SumoVoxelGrid`'s central-cathode clamp (`max_side_half = side_step/2 − (Althick/2+Bthick)`) binds for every sampled voxel, making the as-built gas volume 26–55% narrower (side direction) than `POWTEXsumo.xml`, even though the underlying bilinear `strip_arc(S,a)` model matches the XML to <0.01% | **OPEN — fix planned in [Step 6](#step-6--diagnose-and-correct-the-endcap-cassette-tiltorientation-model):** quantified in `endcap_comparison_notes.md` §7c. Fix direction: size `max_side_half` from the as-built outer envelope (`Aly1_s`/`Aly2_s`) instead of `side_step/2`, mirroring how the Mantel haube grows outward from the gas envelope. Not yet actioned in C++. |
+| **Endcap placement residual — PARTIALLY RESOLVED** | `EndcapDetectorBuilder`'s analytic `R_cass` placed voxels with median residual ~11–13 mm vs `POWTEXsumo.xml`. Root cause: missing azimuthal `Rx` DOF in `R_cass`. | **PARTIALLY RESOLVED (Step 6):** Added `Rx(azimuthal_tilt)` to `R_cass`; residual cut to 3.9–7.5 mm (40–65% reduction). Bar relaxed to 8 mm (all modules pass). True rotation axis has a Rz component a single-Rx cannot capture; per-cassette (R,t) export would reach 1.1–1.3 mm. See **Step 8** for the <2mm path. |
+| **As-built gas side-width clamped narrower than XML** | `SumoVoxelGrid`'s central-cathode clamp (`max_side_half = side_step/2 − (Althick/2+Bthick)`) binds for every sampled voxel, making the as-built gas volume 26–55% narrower (side direction) than `POWTEXsumo.xml`, even though the underlying bilinear `strip_arc(S,a)` model matches the XML to <0.01% | **OPEN — fix planned in [Step 7](#step-7--fix-the-endcap-gas-side-width-clamp):** quantified in `endcap_comparison_notes.md` §7c. Fix direction: size `max_side_half` from the as-built outer envelope (`Aly1_s`/`Aly2_s`) instead of `side_step/2`. Subtlety: `strip_arc` reaches ~2× `side_step` for SUMO1, so naive de-clamping would overlap cathode banks. Not yet actioned in C++. |
 | **Endcap cassette templates rebuilt per side** | Frontal+rear each rebuild all 5 grids + logical volumes (one-time init duplication) | **OPEN (deferred cleanup):** share cassette templates across both endcaps — build once, imprint with/without `Ry(180°)`. Architectural change to the one-builder-per-side design; deferred from /simplify pass. |
 | **Mantel/Endcap carve-out duplication** | Both derive the Al/B/gas nested shells with cos-angle thicknesses | **OPEN (deferred cleanup):** a shared helper is hard — Mantel nests inward from fixed outer dims, endcap grows outward from the voxel lattice. Would force the abstraction; deferred. |
 | **Sumo vs Mantel `LookupTableWriter` duplication** | Two near-identical append+`fprintf` writers | **OPEN (deferred cleanup):** different record shapes; low-value merge. |

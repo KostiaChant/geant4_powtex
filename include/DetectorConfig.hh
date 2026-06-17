@@ -104,6 +104,12 @@ struct SumoModuleConfig
   G4double center_phi;     ///< mean cassette azimuth in phi=0 frame [angle]
   G4double cassette_pitch; ///< azimuthal pitch between cassettes [angle]
   G4double strip_tilt;     ///< strip-axis tilt from beam z toward radial [angle]
+  G4double azimuthal_tilt; ///< azimuthal twist of the cassette local frame about
+                           ///< the post-Rz(-90°) x-axis [angle].  NOT derived from
+                           ///< XML geometry analytically; values fitted empirically by
+                           ///< minimising world-centre residuals vs POWTEXsumo.xml
+                           ///< (geometry/sumo/verify/_scratch_tilt_fit2.py, Step 6).
+                           ///< Reduces median residual from ~11 mm to ~4–7 mm per module.
 };
 
 /// SUMO endcap configuration: shared parameters and per-type primitive arrays.
@@ -138,13 +144,13 @@ struct SumoConfig
   // Per-module-type primitives: indices 0..4 → SUMO1..5.
   // Values from geometry/sumo/extract/sumo_cassette_params.json (full precision, units mm).
   SumoModuleConfig modules[5] = {
-    // primitives (extract/sumo_cassette_params.json) ..............................................  | placement (extract/endcap_placement.json) .................
-    // N  cass   strip_step       wire_step        side_step        gh0              ghs              b0               bS               ba               bSa              r0           z_center      center_phi     cass_pitch     strip_tilt
-    {1, 2, 16.03068*mm, 6.04171*mm, 5.50446*mm, 6.04052*mm, 0.130585*mm, 5.50603*mm, -0.018562*mm, 0.312821*mm, 0.0069035*mm, 186.149*mm,  986.419*mm, 164.129*deg, 4.8846*deg,  3.5386*deg}, // SUMO1
-    {2, 3, 16.60391*mm, 6.22683*mm, 7.39926*mm, 6.22875*mm, 0.133804*mm, 7.39605*mm,  0.061786*mm, 0.215749*mm, 0.0045658*mm, 311.244*mm,  990.207*mm, 166.787*deg, 3.5430*deg, 10.5072*deg}, // SUMO2
-    {3, 4, 17.48493*mm, 6.69262*mm, 8.53859*mm, 6.69265*mm, 0.149546*mm, 8.53903*mm,  0.104455*mm, 0.167504*mm, 0.0037418*mm, 445.730*mm,  992.991*mm, 167.999*deg, 2.7397*deg, 17.7756*deg}, // SUMO3
-    {4, 6, 18.56410*mm, 7.20378*mm, 7.88186*mm, 7.20286*mm, 0.158596*mm, 7.88083*mm,  0.113577*mm, 0.115324*mm, 0.0025262*mm, 592.510*mm,  989.649*mm, 168.829*deg, 1.8637*deg, 25.1142*deg}, // SUMO4
-    {5, 8, 20.25354*mm, 7.77199*mm, 7.77730*mm, 7.77217*mm, 0.172857*mm, 7.77664*mm,  0.123933*mm, 0.088211*mm, 0.0019512*mm, 758.965*mm,  984.006*mm, 169.396*deg, 1.4162*deg, 32.5028*deg}, // SUMO5
+    // primitives (extract/sumo_cassette_params.json) ..............................................  | placement (extract/endcap_placement.json) .................  | fit2
+    // N  cass   strip_step       wire_step        side_step        gh0              ghs              b0               bS               ba               bSa              r0           z_center      center_phi     cass_pitch     strip_tilt    azimuthal_tilt
+    {1, 2, 16.03068*mm, 6.04171*mm, 5.50446*mm, 6.04052*mm, 0.130585*mm, 5.50603*mm, -0.018562*mm, 0.312821*mm, 0.0069035*mm, 186.149*mm,  986.419*mm, 164.129*deg, 4.8846*deg,  3.5386*deg,  9.2168*deg}, // SUMO1
+    {2, 3, 16.60391*mm, 6.22683*mm, 7.39926*mm, 6.22875*mm, 0.133804*mm, 7.39605*mm,  0.061786*mm, 0.215749*mm, 0.0045658*mm, 311.244*mm,  990.207*mm, 166.787*deg, 3.5430*deg, 10.5072*deg,  9.0246*deg}, // SUMO2
+    {3, 4, 17.48493*mm, 6.69262*mm, 8.53859*mm, 6.69265*mm, 0.149546*mm, 8.53903*mm,  0.104455*mm, 0.167504*mm, 0.0037418*mm, 445.730*mm,  992.991*mm, 167.999*deg, 2.7397*deg, 17.7756*deg,  8.3410*deg}, // SUMO3
+    {4, 6, 18.56410*mm, 7.20378*mm, 7.88186*mm, 7.20286*mm, 0.158596*mm, 7.88083*mm,  0.113577*mm, 0.115324*mm, 0.0025262*mm, 592.510*mm,  989.649*mm, 168.829*deg, 1.8637*deg, 25.1142*deg,  7.8449*deg}, // SUMO4
+    {5, 8, 20.25354*mm, 7.77199*mm, 7.77730*mm, 7.77217*mm, 0.172857*mm, 7.77664*mm,  0.123933*mm, 0.088211*mm, 0.0019512*mm, 758.965*mm,  984.006*mm, 169.396*deg, 1.4162*deg, 32.5028*deg,  7.4301*deg}, // SUMO5
   };
 };
 
