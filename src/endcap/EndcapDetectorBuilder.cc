@@ -161,25 +161,14 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     // and phi sector as the inner loop, YY = k*n_sectors + i + 1, hence
     //   cassette = (YY-1)/n_sectors,   sector = (YY-1)%n_sectors + 1.
     for (G4int k = 0; k < cass; ++k) {
-      const G4double phi_k =
-          module.center_phi + (k - (cass - 1) / 2.0) * module.cassette_pitch;
-      const G4double T = module.strip_tilt;
-      const G4double A = module.azimuthal_tilt;
-
-      // R_cass (cassette-local -> phi=0 world) = Rz(phi_k)*Ry(T)*Rx(A)*Rz(-90deg).
-      // G4 rotate*() pre-multiplies (left-multiplies), so the call order is the
-      // reverse of the matrix product order: rotateZ first makes it the rightmost
-      // (innermost) factor, rotateZ(phi_k) last makes it the leftmost (outermost).
-      // A (azimuthal_tilt) is fitted empirically vs POWTEXsumo.xml (Step 6).
-      G4RotationMatrix R_cass;
-      R_cass.rotateZ(-90. * deg);
-      R_cass.rotateX(A);           // inserts Rx(azim_tilt) between Rz(-90) and Ry(T)
-      R_cass.rotateY(T);
-      R_cass.rotateZ(phi_k);
-
-      const G4ThreeVector centroid(module.r0 * std::cos(phi_k),
-                                   module.r0 * std::sin(phi_k),
-                                   module.z_center);
+      const auto& P = module.placement[k];
+      // Per-cassette (R, t) from POWTEXsumo.xml via Kabsch SVD (Step 8 table).
+      // G4RotationMatrix(col0, col1, col2) takes column vectors; P.R is row-major.
+      const G4RotationMatrix R_cass(
+          G4ThreeVector(P.R[0][0], P.R[1][0], P.R[2][0]),
+          G4ThreeVector(P.R[0][1], P.R[1][1], P.R[2][1]),
+          G4ThreeVector(P.R[0][2], P.R[1][2], P.R[2][2]));
+      const G4ThreeVector centroid(P.t[0], P.t[1], P.t[2]);
 
       for (G4int i = 0; i < config_.n_sectors; ++i) {
         const G4double phi_i = config_.phi_start + i * config_.phi_step;
