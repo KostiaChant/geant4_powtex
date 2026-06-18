@@ -133,11 +133,27 @@ struct SumoConfig
   G4int n_strips = 16;
   G4int n_wires  = 16;
 
+  // Gas-voxel clearance margins (shared across all five SUMO module types).
+  // Promote to SumoModuleConfig if per-module tuning is needed.
+
+  /// Side-direction (x_c) half-width reduction applied symmetrically to each gas
+  /// voxel, keeping its centre fixed. Opens clearance toward adjacent cassettes
+  /// (eliminates Type 2 and Type 3 inter-cassette overlaps, §14.2 and §14.3) and
+  /// retracts the gas inner face from the cathode (eliminates §14.6 intra-cassette
+  /// cathode-gas overlaps). Start value ≈ wall thickness; tune via
+  /// macros/check_endcap_overlaps.mac until /geometry/test/run is clean.
+  G4double gas_side_margin = 0.5 * mm;
+
+  /// Wire-direction (y_c) half-height reduction applied symmetrically to each gas
+  /// voxel. Converts the exact (floating-point-noisy) face-to-face contact between
+  /// adjacent wire rows into a sub-µm gap (eliminates Type 1 §14.1 wire-wire
+  /// numerical overlaps). Mirrors the existing 0.1 mm strip gap in SumoVoxelGrid.
+  G4double gas_wire_margin = 0.005 * mm;
+
   // Phi tiling about the world −z axis (geometry/sumo/extract/endcap_geometry.md §3–4).
   // 24 copies × 12° = 288° centre-to-centre span (276° first-to-last); 84° gap
   // on the far side of the instrument housing (no cassettes there by design).
-  G4int    n_sectors     = 2; // if not 24, it is reduced for visualisation
-                              // TEMP: reduced from 24 for Step-4/5 testing
+  G4int    n_sectors     = 1; // TEMP: 1 sector for intra-module overlap check
   G4double phi_start = -60. * deg;  ///< first phi copy angle
   G4double phi_step  =  12. * deg;  ///< step between copies
 
