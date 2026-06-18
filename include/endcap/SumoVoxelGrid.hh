@@ -44,7 +44,8 @@ class SumoVoxelGrid
     /// @param nStrips  number of strip voxels (from SumoConfig::n_strips)
     /// @param nWires   number of wire voxels  (from SumoConfig::n_wires)
     SumoVoxelGrid(const SumoModuleConfig& module, G4int moduleN, const G4String& tag,
-                  G4double Althick, G4double Bthick, G4int nStrips, G4int nWires);
+                  G4double Althick, G4double Bthick, G4int nStrips, G4int nWires,
+                  G4double gas_side_margin, G4double gas_wire_margin);
 
     /// Create the gas voxel logical volumes.
     void Build(G4Material* gas_mat,
@@ -62,12 +63,12 @@ class SumoVoxelGrid
 
     // Envelope half-extents derived from the voxel lattice (for the haube).
 
-    /// Side-direction (x_c) outer gas face at strip face S_face, maximised over all
-    /// wire indices. Use S_face = -0.5 (near) and NStrips()-0.5 (far) to get the
-    /// two G4Trd x half-widths for the haube (mirrors EnvelopeHalfY).
-    G4double HalfSide(G4double S_face) const
+    /// Side-direction (x_c) outer gas-face position at strip face S_face and wire
+    /// index a (bilinear in both). Linear extrapolation to a = -0.5 and
+    /// NWires()-0.5 gives the four envelope corners used to build the haube G4Trap.
+    G4double HalfSideAt(G4double S_face, G4double a) const
     {
-      return cathode_half_ + StripArc(S_face, n_wires_ - 1);
+      return cathode_half_ + StripArc(S_face, a);
     }
 
     /// Wire-direction (y_c) envelope half-extent at strip face S_face
@@ -92,7 +93,9 @@ class SumoVoxelGrid
     G4int n_wires_;
 
     // Derived once in the constructor (valid before Build()).
-    G4double cathode_half_ = 0.;  ///< half-thickness of the central cathode (x_c)
+    G4double cathode_half_    = 0.;  ///< half-thickness of the central cathode (x_c)
+    G4double gas_side_margin_ = 0.;  ///< symmetric x half-width reduction per voxel
+    G4double gas_wire_margin_ = 0.;  ///< symmetric y half-height reduction per voxel
 
     // [S][a][side] -> logical volume.
     std::vector<std::vector<std::vector<G4LogicalVolume*>>> logical_;

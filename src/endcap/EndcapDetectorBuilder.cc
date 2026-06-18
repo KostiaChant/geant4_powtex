@@ -15,6 +15,8 @@
 #include "G4SystemOfUnits.hh"
 #include "G4ThreeVector.hh"
 #include "G4Transform3D.hh"
+#include "G4GenericTrap.hh"
+#include "G4TwoVector.hh"
 #include "G4Trd.hh"
 #include "G4VPhysicalVolume.hh"
 #include "G4VisAttributes.hh"
@@ -65,7 +67,8 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
     // Cassette template (built once) and its voxel grid.
     SumoVoxelGrid grid(module, moduleN, tag_, config_.Althick, config_.Bthick,
-                       config_.n_strips, config_.n_wires);
+                       config_.n_strips, config_.n_wires,
+                       config_.gas_side_margin, config_.gas_wire_margin);
     grid.Build(materials_.Gas(), vis_.gas_side0, vis_.gas_side1);
 
     G4AssemblyVolume* cassetteAssembly = new G4AssemblyVolume();
@@ -86,28 +89,51 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     // Gas height (Y) tapers: evaluate at the near and far strip faces.
     const G4double Gy1 = grid.EnvelopeHalfY(-0.5);
     const G4double Gy2 = grid.EnvelopeHalfY(grid.NStrips() - 0.5);
-    // Side direction (X): taper from near strip face to far strip face, maximised
-    // over all wire indices at each face (mirrors the Y treatment above).
-    const G4double Gx1 = grid.HalfSide(-0.5);
-    const G4double Gx2 = grid.HalfSide(grid.NStrips() - 0.5);
-
+    // Side direction (X): four bilinear corners of the shrunk gas fan.
+    // a = -0.5 is the outer edge of the lowest wire row (y = -Gy at that face);
+    // a = NWires()-0.5 is the outer edge of the highest wire row (y = +Gy).
+    // Subtracting gas_side_margin makes the cavity track the shrunk gas voxels.
+    const G4double m      = config_.gas_side_margin;
     const G4double Althick = config_.Althick;
     const G4double Bthick  = config_.Bthick;
+
+    // Gas-envelope corners at the cassette strip faces (a=0/NWires so cavity x
+    // equals gas outer face at every inter-wire boundary).
+    const G4double G_n_lo = grid.HalfSideAt(-0.5,                 0             ) - m;
+    const G4double G_n_hi = grid.HalfSideAt(-0.5,                 grid.NWires() ) - m;
+    const G4double G_f_lo = grid.HalfSideAt(grid.NStrips() - 0.5, 0             ) - m;
+    const G4double G_f_hi = grid.HalfSideAt(grid.NStrips() - 0.5, grid.NWires() ) - m;
+
+    // haube_clr: explicit gap added to both cavity and B/Al corners so the gas
+    // outer face sits ≥20 µm inside the cavity and ≥20 µm inside the Al shell.
+    // Needed because Bthick (1.1 µm) < G4GenericTrap tessellation error (~18 µm),
+    // so without haube_clr the gas corner points appear inside the haube shell.
+    const G4double haube_clr = 0.030 * mm;
+
+    // Cavity corners (= cavity inner face of haube shell).
+    const G4double Gx_n_lo = G_n_lo + haube_clr;
+    const G4double Gx_n_hi = G_n_hi + haube_clr;
+    const G4double Gx_f_lo = G_f_lo + haube_clr;
+    const G4double Gx_f_hi = G_f_hi + haube_clr;
 
     const G4double theta_y = std::atan((Gy2 - Gy1) / 2.0 / Gz);
     const G4double cos_gy  = std::cos(theta_y);
 
-    const G4double By1 = Gy1 + Bthick / cos_gy;
-    const G4double By2 = Gy2 + Bthick / cos_gy;
-    const G4double Bx1 = Gx1 + Bthick;
-    const G4double Bx2 = Gx2 + Bthick;
-    const G4double Bz  = Gz  + Bthick;
+    const G4double By1    = Gy1 + Bthick / cos_gy;
+    const G4double By2    = Gy2 + Bthick / cos_gy;
+    const G4double Bx_n_lo = Gx_n_lo + Bthick;
+    const G4double Bx_n_hi = Gx_n_hi + Bthick;
+    const G4double Bx_f_lo = Gx_f_lo + Bthick;
+    const G4double Bx_f_hi = Gx_f_hi + Bthick;
+    const G4double Bz      = Gz + Bthick;
 
-    const G4double Aly1 = By1 + Althick / cos_gy;
-    const G4double Aly2 = By2 + Althick / cos_gy;
-    const G4double Alx1 = Bx1 + Althick;
-    const G4double Alx2 = Bx2 + Althick;
-    const G4double Alz  = Bz  + Althick;
+    const G4double Aly1    = By1 + Althick / cos_gy;
+    const G4double Aly2    = By2 + Althick / cos_gy;
+    const G4double Alx_n_lo = Bx_n_lo + Althick;
+    const G4double Alx_n_hi = Bx_n_hi + Althick;
+    const G4double Alx_f_lo = Bx_f_lo + Althick;
+    const G4double Alx_f_hi = Bx_f_hi + Althick;
+    const G4double Alz      = Bz + Althick;
 
     // Build a unique name suffix so G4SolidStore/LVStore entries are distinguishable
     // per module type and endcap side (avoids same-named-object warnings).
@@ -134,9 +160,26 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     cassetteAssembly->AddPlacedVolume(lvConv, tcm);
 
     // Haube: hollow Al shell around the gas, with an inner B4C coating.
-    G4Trd* haubeOuter = new G4Trd("haubeOuter" + sfx, Alx1, Alx2, Aly1, Aly2, Alz);
-    G4Trd* convOuter  = new G4Trd("convOuter"  + sfx, Bx1,  Bx2,  By1,  By2,  Bz);
-    G4Trd* cavity     = new G4Trd("cavity"     + sfx, Gx1,  Gx2,  Gy1,  Gy2,  Gz);
+    // Built as G4GenericTrap (triangulated side faces) so the x half-width tapers
+    // bilinearly in both the strip (z) and wire (y) directions — the cross-term
+    // arc_bSa in StripArc(S,a) makes the x-gradient-per-unit-y change along z,
+    // violating G4Trap's planarity requirement, so G4GenericTrap is used instead.
+    //
+    // Vertex ordering: [0..3] at z=-halfZ (near strip face),
+    //                  [4..7] at z=+halfZ (far strip face).
+    // Each quad: low-x/low-y → high-x/low-y → high-x/high-y → low-x/high-y.
+    G4GenericTrap* haubeOuter = new G4GenericTrap("haubeOuter" + sfx, Alz,
+        std::vector<G4TwoVector>{
+            {-Alx_n_lo, -Aly1}, {+Alx_n_lo, -Aly1}, {+Alx_n_hi, +Aly1}, {-Alx_n_hi, +Aly1},
+            {-Alx_f_lo, -Aly2}, {+Alx_f_lo, -Aly2}, {+Alx_f_hi, +Aly2}, {-Alx_f_hi, +Aly2}});
+    G4GenericTrap* convOuter  = new G4GenericTrap("convOuter"  + sfx, Bz,
+        std::vector<G4TwoVector>{
+            {-Bx_n_lo, -By1}, {+Bx_n_lo, -By1}, {+Bx_n_hi, +By1}, {-Bx_n_hi, +By1},
+            {-Bx_f_lo, -By2}, {+Bx_f_lo, -By2}, {+Bx_f_hi, +By2}, {-Bx_f_hi, +By2}});
+    G4GenericTrap* cavity     = new G4GenericTrap("cavity"     + sfx, Gz,
+        std::vector<G4TwoVector>{
+            {-Gx_n_lo, -Gy1}, {+Gx_n_lo, -Gy1}, {+Gx_n_hi, +Gy1}, {-Gx_n_hi, +Gy1},
+            {-Gx_f_lo, -Gy2}, {+Gx_f_lo, -Gy2}, {+Gx_f_hi, +Gy2}, {-Gx_f_hi, +Gy2}});
 
     G4VSolid* haubeShell = new G4SubtractionSolid("Haube E" + sfx, haubeOuter, convOuter);
 
