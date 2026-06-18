@@ -25,9 +25,11 @@ G4String Pad2(G4int v)
 
 SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module, G4int moduleN,
                              const G4String& tag, G4double Althick, G4double Bthick,
-                             G4int nStrips, G4int nWires)
+                             G4int nStrips, G4int nWires,
+                             G4double gas_side_margin, G4double gas_wire_margin)
     : module_(module), moduleN_(moduleN), tag_(tag),
-      n_strips_(nStrips), n_wires_(nWires)
+      n_strips_(nStrips), n_wires_(nWires),
+      gas_side_margin_(gas_side_margin), gas_wire_margin_(gas_wire_margin)
 {
   cathode_half_ = Althick / 2 + Bthick;
 }
@@ -60,11 +62,11 @@ void SumoVoxelGrid::Build(G4Material* gas_mat,
   for (G4int S = 0; S < n_strips_; ++S) {
     for (G4int a = 0; a < n_wires_; ++a) {
       const G4double pDz = (module_.strip_step - 0.1 * mm) / 2;
-      const G4double dy1 = GasHeight(S - 0.5) / 2;
-      const G4double dy2 = GasHeight(S + 0.5) / 2;
-      
-      const G4double dx1 = StripArc(S - 0.5, a) / 2.0;
-      const G4double dx2 = StripArc(S + 0.5, a) / 2.0;
+      const G4double dy1 = GasHeight(S - 0.5) / 2 - gas_wire_margin_;
+      const G4double dy2 = GasHeight(S + 0.5) / 2 - gas_wire_margin_;
+
+      const G4double dx1 = StripArc(S - 0.5, a) / 2.0 - gas_side_margin_;
+      const G4double dx2 = StripArc(S + 0.5, a) / 2.0 - gas_side_margin_;
       
       const G4double dy_shift = (a - (n_wires_ - 1) / 2.0) * module_.gas_height_slope;
       const G4double dz_shift = module_.strip_step;

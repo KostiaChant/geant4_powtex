@@ -1,0 +1,346 @@
+# SUMO Endcap Volume Overlap Fix — Working Notes
+
+*Branch: `implement-endcap`*  
+*Source of truth for overlap census: `geometry/sumo/verify/endcap_comparison_notes.md` §14*
+
+---
+
+## 1. Initial Problem — Four Overlap Types
+
+After Step 7 removed the `max_side_half` clamp and switched gas voxels to the full
+bilinear `StripArc(S,a)` width, `/geometry/test/run` (via `macros/check_endcap_overlaps.mac`)
+reported four distinct overlap classes. All measurements were made with `n_sectors=1`,
+`enable_mantel=false`, frontal endcap only.
+
+### 1.1 Type 1 — Intra-cassette wire–wire (§14.1), ~0.4 µm
+
+Adjacent wire voxels within the same cassette overlap by 0.40–0.43 µm. Pure numerical
+artifact: the `G4Trap` tilt (`pTheta`/`pPhi`) means adjacent tilted faces don't mate
+exactly because `GasHeight(S)` varies along z while `dy1`/`dy2` are fixed per-face.
+
+| Module | pairs | depth |
+|--------|-------|-------|
+| SUMO1  | 745   | 0.40–0.41 µm |
+| SUMO2  | 1024  | 0.40–0.40 µm |
+| SUMO3  | 1280  | 0.43 µm |
+| SUMO4  | 1792  | 0.42–0.43 µm |
+| SUMO5  | 2304  | 0.42–0.43 µm |
+
+### 1.2 Type 2 — Inter-cassette gas–gas (§14.2), 0–0.87 mm
+
+Gas voxels on the outer (C1/C0) faces of adjacent cassettes interpenetrate because the
+full-width `StripArc(S,a)/2` exceeds the cassette pitch divided by 2.
+
+| Module | pairs | min depth | max depth |
+|--------|-------|-----------|-----------|
+| SUMO1  | 256   | 498 µm    | 757 µm |
+| SUMO2  | 512   | 0 µm      | 695 µm |
+| SUMO5  | 1792  | 40 µm     | 857 µm |
+
+### 1.3 Type 3 — Haube/converter vs neighbour gas (§14.3), 0.75–3.1 mm
+
+The Al haube shell of cassette k+1 overlaps with the gas voxels of cassette k. This is
+the dominant structural overlap, visible in the GUI. Root cause: before Step 7 `HalfSide()`
+returned `cathode_half_ + StripArc(S_face, n_wires-1)` — i.e. always sized to the
+**widest wire** at every point. With the G4Trd haube (linear taper), this made the haube
+max-wire-wide everywhere, overflowing by up to `(n_wires−1) × arc_ba ≈ 4.7 mm` for SUMO1.
+
+| Module | depth range |
+|--------|-------------|
+| SUMO1  | 745–747 µm |
+| SUMO2  | 2809–3085 µm |
+| SUMO3  | 1997–3085 µm |
+| SUMO4  | 2304–2453 µm |
+| SUMO5  | 1963–2045 µm |
+
+### 1.4 Type §14.6 — Intra-cassette cathode vs gas, 5–30 µm
+
+The `G4Trd` cathode substrate and converter cathode (flat-sided) meet the tilted `G4Trap`
+gas voxels at `x = ±cathode_half`. The Trap tilt (`pTheta`) pushes vertices across the
+flat Trd boundary by up to ~30 µm.
+
+---
+
+## 2. Root Causes
+
+The cassette has a **doubly-trapezoidal** gas volume:
+
+- `GasHeight(S) = gh0 + slope×S` — wire (y) extent tapers linearly with strip index
+- `StripArc(S,a) = b0 + bS×S + ba×a + bSa×S×a` — side (x) extent is **bilinear** in both
+  strip *and* wire index (the `arc_bSa` cross-term is key)
+
+Before the fix:
+- Gas voxels were clamped to `side_step/2 − cathode_half_`, making them 26–55% too narrow
+- The haube used `G4Trd` which can only taper x along z (not along y), so it was always
+  sized to the max-wire x width at every y position
+- The gas center x was constant (`±side_step/2`) instead of tracking `cathode_half_ + StripArc/2`
+
+These three combined to produce all four overlap types after Step 7 corrected them.
+
+---
+
+## 3. Fixes Applied
+
+### 3.1 Gas voxel margins — `src/endcap/SumoVoxelGrid.cc` (DONE)
+
+Two margin fields added to `SumoConfig` in `include/DetectorConfig.hh`:
+
+```cpp
+G4double gas_side_margin = 0.5 * mm;   // symmetric x half-width reduction
+G4double gas_wire_margin = 0.005 * mm; // symmetric y half-height reduction
+```
+
+In `SumoVoxelGrid::Build()`, applied to every voxel half-extent:
+
+```cpp
+const G4double dy1 = GasHeight(S - 0.5) / 2 - gas_wire_margin_;
+const G4double dy2 = GasHeight(S + 0.5) / 2 - gas_wire_margin_;
+const G4double dx1 = StripArc(S - 0.5, a) / 2.0 - gas_side_margin_;
+const G4double dx2 = StripArc(S + 0.5, a) / 2.0 - gas_side_margin_;
+```
+
+`Center()` is **unchanged** — the voxel centre is unaffected, so the lookup-table records
+remain byte-for-byte identical.
+
+- `gas_wire_margin = 0.005 mm` opens a 5 µm gap between adjacent wire voxels → eliminates
+  Type 1 (~0.4 µm artifacts become sub-nm).
+- `gas_side_margin = 0.5 mm` retracts each gas outer face by 0.5 mm → opens ~1 mm
+  total clearance between adjacent cassettes' gas → eliminates Type 2.
+- The same 0.5 mm also retracts the gas from the cathode, pulling `dx` back from
+  `cathode_half` → eliminates §14.6 cathode–gas overlaps (0.5 mm >> 30 µm).
+
+### 3.2 Bilinear haube via G4GenericTrap — `src/endcap/EndcapDetectorBuilder.cc` (DONE)
+
+**Replaced three `G4Trd` solids** (haubeOuter, convOuter, cavity) with **`G4GenericTrap`**
+solids whose x half-width tapers bilinearly in both z (strip) and y (wire). This is
+required because `arc_bSa ≠ 0` — the x-gradient-per-unit-y changes along z, violating
+`G4Trap`'s planarity requirement.
+
+The four bilinear corners are computed from `HalfSideAt(S_face, a)`:
+
+```cpp
+const G4double G_n_lo = grid.HalfSideAt(-0.5,               0            ) - m;
+const G4double G_n_hi = grid.HalfSideAt(-0.5,               grid.NWires()) - m;
+const G4double G_f_lo = grid.HalfSideAt(grid.NStrips()-0.5, 0            ) - m;
+const G4double G_f_hi = grid.HalfSideAt(grid.NStrips()-0.5, grid.NWires()) - m;
+```
+
+Where `HalfSideAt(S_face, a) = cathode_half_ + StripArc(S_face, a)` (added to
+`include/endcap/SumoVoxelGrid.hh`).
+
+Using `a=0` and `a=NWires()` (not `a=-0.5` / `a=NWires()-0.5`) as the envelope corners
+ensures the cavity x equals the gas outer face at every inter-wire boundary.
+
+The B4C and Al shells are sized by adding `Bthick` then `Althick` to the corner x values,
+with `cos_gy` correction for the y taper walls:
+
+```cpp
+const G4double theta_y = std::atan((Gy2 - Gy1) / 2.0 / Gz);
+const G4double cos_gy  = std::cos(theta_y);
+
+// B4C layer corners:
+By1    = Gy1 + Bthick / cos_gy;   Bx_n_lo = Gx_n_lo + Bthick;  ...
+// Al layer corners:
+Aly1   = By1 + Althick / cos_gy;  Alx_n_lo = Bx_n_lo + Althick; ...
+```
+
+The haube is built as three nested `G4GenericTrap` solids:
+
+```
+haubeShell   = haubeOuter  − convOuter          (named "Haube E")
+convShellRaw = convOuter   − cavity
+convShell    = convShellRaw − centralCut         (named "Converter Haube E")
+```
+
+The central cathode `G4Trd` solids and the `G4Box` centralCut are unchanged.
+
+**This change eliminates Type 3** (haube vs neighbour gas) by making the haube track
+the bilinear gas fan instead of the max-wire width at every y position.
+
+### 3.3 `haube_clr` parameter — motivation and problem
+
+**Critical dimension:** `Bthick = 1.1 µm = 0.0011 mm` (not 0.13 mm as initially assumed).
+The B4C converter on the haube is extremely thin.
+
+Without any extra clearance, the cavity inner face is exactly at `G = HalfSideAt - m`.
+The actual gas outer face at a given `(S, a)` position (not the corner) is also at
+approximately `HalfSideAt(S, a) - m`. At the corners these are identical; at interior
+positions the G4GenericTrap bilinearly interpolates between corners, which gives a
+slightly different x value than the gas voxel at that (S, a) position.
+
+The gap between gas outer face and cavity inner face is approximately:
+
+```
+gap_x ≈ StripArc(S_face, a_corner) − StripArc(S, a)
+```
+
+where `(S_face, a_corner)` is the nearest GenericTrap corner. For interior (S, a) this
+gap is a few tens of µm — smaller than G4GenericTrap's tessellation boundary error
+(~18 µm at corners). As a result, without extra clearance, the gas corner points appear
+**inside** the haube shell (inside `haubeShell = haubeOuter − convOuter`), triggering
+spurious intra-cassette overlaps.
+
+**The fix:** add `haube_clr` to all four bilinear corners, expanding the cavity (and B/Al
+solids uniformly):
+
+```cpp
+const G4double haube_clr = 0.020 * mm;  // (currently being tuned)
+
+const G4double Gx_n_lo = G_n_lo + haube_clr;
+const G4double Gx_n_hi = G_n_hi + haube_clr;
+// ... etc.
+```
+
+This keeps the cavity slightly larger than the gas at every interior point, preventing
+tessellation artifacts from appearing inside the haube shell.
+
+---
+
+## 4. Current State — Unresolved Overlaps
+
+### 4.1 What `haube_clr` changes and why it's hard to tune
+
+When `haube_clr` increases:
+- All four Gx corners grow → cavity grows → convOuter (Bx) grows → haubeOuter (Alx) grows
+- The haubeOuter outer face grows by exactly `haube_clr`
+- Intra-cassette tessellation artifacts → cleared by pulling gas inside cavity
+- **Side effect:** haubeOuter outer face intrudes further into adjacent cassette space
+
+When `haube_clr` decreases:
+- Haubeoutr outer face shrinks → less inter-cassette intrusion
+- **Side effect:** gas corner positions become too close to cavity face → tessellation
+  artifacts at haube–gas boundary reappear (gas appears "inside" haube shell)
+
+The inter-cassette direction for SUMO5 cassettes is the **cassette-local x direction**.
+Adjacent SUMO5 cassettes (e.g. k=6 and k=7) are separated by ~18.7 mm in local x, while
+the haube extends ~11.5 mm on each side. The clearance from one haube outer face to the
+nearest gas of the adjacent cassette is determined by gas_side_margin and the haube_clr.
+
+### 4.2 Result with `haube_clr = 0.030 mm`
+
+- SUMO1–SUMO4: all intra-cassette overlaps at sub-nm (floating-point only). ✓
+- SUMO5 impr_1 S00, all wires: sub-nm (floating-point precision). ✓
+- SUMO5 impr_8 S15 W06 C1 vs **impr_7 Haube**: **29.9 µm, 196 cases** ✗ (inter-cassette)
+- SUMO5 impr_8 S15 W06 C0 vs **own Haube**: 1.49 µm, 2 cases ✗ (intra-cassette)
+- SUMO5 impr_8 Haube vs impr_7 Gas S00 W12 C0: small inter-cassette ✗
+- Various SUMO5 impr_8 S14–S15, high wires: mix of intra and inter-cassette sub-µm ✗
+
+The 29.9 µm inter-cassette overlap at S15 is the dominant real failure. It occurs because:
+- SUMO5 has positive `arc_bS = +0.124 mm/strip` → gas widens significantly from S=0 (narrow)
+  to S=15 (wide): ΔStripArc ≈ +1.86 mm over 15 strips.
+- The haube corner `G_f_hi = HalfSideAt(15.5, NWires) − m` is sized to S=15.5 (wider than
+  S=15), which tracks the gas growth correctly in theory.
+- But `haube_clr = 0.030` adds 30 µm outward at every corner, making the haubeOuter 0.030 mm
+  larger than G + Bthick + Althick. At S=15 the haube is already close to the adjacent
+  cassette, and the extra 30 µm causes it to enter the neighbour's gas.
+
+### 4.3 Result with `haube_clr = 0.020 mm` (current state, as of last run)
+
+**Worse overall** — the SUMO5 intra-cassette overlaps explode to every (S, W) pair:
+
+- SUMO5 impr_8, ALL strips (S00–S15), ALL wires (W00–W15), BOTH sides: overlapping with
+  own Haube or with impr_7 Haube.
+- SUMO5 impr_7 Haube vs impr_8 Gas (inter-cassette): also present.
+
+This is the opposite of what was expected. Investigation indicates the intra-cassette
+overlaps at SUMO5 are NOT pure x-direction tessellation artifacts but likely also involve
+a **y-direction gap issue**: the gas voxel top face (a=NWires-1, high wire) at the far strip
+(S=15) almost exactly touches the cavity top face (`Gy2 = EnvelopeHalfY(NStrips-0.5)`).
+The computed gap is ~3 µm, less than the ~18 µm G4GenericTrap tessellation error in y.
+`haube_clr` only expands the x corners; `Gy1` and `Gy2` are unchanged.
+
+---
+
+## 5. Key Numeric Values (SUMO5)
+
+```
+arc_bS = +0.123933 mm/strip
+arc_ba = +0.088211 mm/wire
+arc_bSa = +0.001951 mm/(strip·wire)
+strip_step = 20.254 mm
+n_strips = 16, n_wires = 16
+Bthick = 0.0011 mm (1.1 µm)
+Althick = 0.3 mm
+gas_side_margin = 0.5 mm
+
+Gz (half-length in z) = 16 × 20.254 / 2 = 162.03 mm
+Gy1 (near y half-height) = 16 × GasHeight(-0.5) / 2 = 16 × 7.686 / 2 = 61.49 mm
+Gy2 (far  y half-height) = 16 × GasHeight(15.5) / 2 = 16 × 10.452 / 2 = 83.61 mm
+
+Gas S=15 a=15 outer face (x): cathode_half_ + StripArc(15,15) - gas_side_margin
+  = 0.1511 + 11.397 - 0.5 = 11.048 mm
+
+Cavity corner G_f_hi (S_face=15.5, a=16):
+  = cathode_half_ + StripArc(15.5, 16) - m = 0.1511 + 11.592 - 0.5 = 11.243 mm
+
+Gap at that corner (before haube_clr): 11.243 - 11.048 = 0.195 mm (large, fine)
+
+Gas top at S=15, a=15 far-z face (including G4Trap tilt):
+  y_center = 7.5 × GasHeight(15) = 77.74 mm
+  y_tilt_shift = pDz × tan(pTheta) = 10.077 × 0.0641 = +0.646 mm
+  dy2 = GasHeight(15.5)/2 - gas_wire_margin = 5.221 mm
+  y_top = 77.74 + 0.646 + 5.221 = 83.607 mm
+
+Cavity top at same z:
+  EnvelopeHalfY(15.5) = 83.61 mm → interpolated at z=161.99 mm → 83.607 mm
+
+y-direction gap: 83.607 - 83.607 = ~0 µm   ← EXACT COINCIDENCE, causes tessellation overlap
+```
+
+---
+
+## 6. Open Issue — y-Direction Gap
+
+The fundamental remaining problem is that `EnvelopeHalfY(S_face)` is sized to exactly
+enclose all wire voxel centers at `S_face`, and the gas voxel top at `(S=15, a=15)` at the
+far-z face of the cassette **exactly equals** the cavity top face at that z position.
+`gas_wire_margin = 0.005 mm` creates a 5 µm gap between adjacent wire voxels but only
+indirectly creates a ~3 µm gap between the gas top and the cavity top — less than the
+G4GenericTrap tessellation error.
+
+`haube_clr` cannot fix this because it only expands the x corners of the GenericTrap
+vertices; the y faces (`Gy1`, `Gy2`) are unchanged.
+
+**Possible fix A (haube_clr_y):** Add a small `haube_clr_y` to expand `Gy1`/`Gy2` by
+~25 µm. The haube would be slightly taller. Cassettes in the same sector are adjacent in
+the **x** direction (not y), so expanding y should not cause inter-cassette overlaps.
+
+**Possible fix B (increase gas_wire_margin):** Increasing `gas_wire_margin` from 0.005 mm
+to e.g. 0.015 mm would make the gas voxel top 10 µm shorter and create a larger y gap
+(~13 µm with the current EnvelopeHalfY formula). Still marginal vs 18 µm tessellation.
+
+**Possible fix C (expand EnvelopeHalfY):** Add an explicit `haube_clr_y` to
+`EnvelopeHalfY()` by modifying `SumoVoxelGrid.hh` to return `n_wires * GasHeight(S_face) / 2
++ haube_clr_y`. This directly controls the y clearance independent of x.
+
+The cleanest path appears to be fix C combined with a properly tuned `haube_clr` for x.
+
+---
+
+## 7. Files Modified
+
+| File | Change |
+|------|--------|
+| `include/DetectorConfig.hh` | Added `gas_side_margin`, `gas_wire_margin` to `SumoConfig` |
+| `include/endcap/SumoVoxelGrid.hh` | `HalfSide()` → `HalfSideAt(S_face, a)`; added `gas_side_margin_`, `gas_wire_margin_` private members |
+| `src/endcap/SumoVoxelGrid.cc` | `Build()` applies margins to `dx1`/`dx2`/`dy1`/`dy2`; `Center()` unchanged |
+| `src/endcap/EndcapDetectorBuilder.cc` | `G4Trd` haubeOuter/convOuter/cavity → `G4GenericTrap` with bilinear corners; added `haube_clr` expansion; cathode G4Trds and placement loop unchanged |
+
+---
+
+## 8. Verification Procedure
+
+```bash
+mamba activate cxx_geant4
+# Set n_sectors=1 in DetectorConfig.hh for speed
+./scripts/compile_Powtex_cmake.sh
+./Powtex macros/check_endcap_overlaps.mac 2>&1 | grep "Overlap is detected" | wc -l
+```
+
+Target: **zero** lines of "Overlap is detected" output.
+
+Progression:
+1. n_sectors=1, intra-module clean → zero
+2. n_sectors=3, inter-sector check → zero
+3. n_sectors=24, enable_mantel=true, both endcaps → zero (production config)
+4. Reduced physics run → confirm LUT unchanged and endcap hits recorded
