@@ -344,3 +344,96 @@ Progression:
 2. n_sectors=3, inter-sector check → zero
 3. n_sectors=24, enable_mantel=true, both endcaps → zero (production config)
 4. Reduced physics run → confirm LUT unchanged and endcap hits recorded
+
+---
+
+## 9. Path to Completion — Mantel-style planar carve-out (2026-06-18 review)
+
+A design review concluded that §3.2–§4's `G4GenericTrap` + `haube_clr` approach is the wrong
+battle. The remaining overlaps in §4 are almost entirely `G4GenericTrap` **tessellation** noise
+(~18 µm triangulation error ≫ the 1.1 µm `Bthick`), not real geometry — and chasing them with a
+`haube_clr` fudge fights a problem the Mantel design simply does not have. This section supersedes
+the open issues in §4 and §6.
+
+### 9.0 Reframed objective and acceptance criterion
+
+**Build a physically *real*, buildable endcap, and accept overlaps that are no more numerous and
+no deeper than the Mantel's own** under the same `/geometry/test/run`. (This replaces §8's literal
+"target: zero", which is unattainable for tilted-`G4Trap` voxels and is not the Mantel's own state
+either.) The Mantel uses the same tilted `G4Trap` voxels but a clean nested-`G4Trd` boolean
+carve-out (`MantelDetectorBuilder.cc:182–199`, Trd1⊃Trd2⊃Trd3) and designed mm-scale clearances;
+it is the reference. **Its overlap census has never been measured — measuring it is the literal
+spec for "done" (Step A).**
+
+Two facts that reframe the work:
+- **Placement is already good.** §13 cut the world-centre residual to 0.29–0.59 mm median, and a
+  0.5 mm `gas_side_margin` already exists. The §14 census *predates* those margins, so it overstates
+  the live overlaps.
+- **`POWTEXsumo.xml` has gas pixels but no Al/B walls**, so adjacent cassettes' gas abuts with
+  ~zero gap. A buildable cassette must seat its gas slightly inside the pitch so the real walls fit;
+  the existing 0.5 mm margin **is** that physical wall room, not a fudge.
+
+### 9.1 Decisions (confirmed with the project owner)
+
+1. **Acceptance = ≤ Mantel** (count and depth), not floating-point zero.
+2. **Replace** the GenericTrap + `haube_clr` shells with a **mantel-style planar boolean
+   carve-out**; abandon `haube_clr` / `haube_clr_y` entirely (this is the "full mirror" originally
+   agreed in `fixes_plan.md`, finally realised).
+3. **Keep analytic voxel centres** in `SumoVoxelGrid::Center()` (like `JalousieVoxelGrid`) — *no*
+   per-voxel XML extraction — and **keep the per-cassette `(R,t)` placement matrices**.
+4. **Keep the existing ~0.5 mm `gas_side_margin`** as the physical wall + clearance; **do not
+   inflate it**. Preserve active volume; achieve "real" by construction, not by shrinking gas.
+
+### 9.2 Why the planar carve-out resolves it
+
+Mirror `MantelDetectorBuilder.cc:40–199` per SUMO module type — from the analytic gas envelope,
+build three **planar** nested solids and subtract:
+
+- Gas-envelope `G4Trd`: half-x at near/far **strip face** = `cathode_half + StripArc(S_face,
+  NWires)` (widest-wire bound → linear in `S_face`, hence planar); half-y = `EnvelopeHalfY(S_face)`;
+  half-z = `EnvelopeHalfZ()`. (All three accessors already exist in `SumoVoxelGrid.hh`.)
+- `convOuter = gasEnv + Bthick` and `haubeOuter = convOuter + Althick`, with the `/cos(theta_x)`,
+  `/cos(theta_y)` taper corrections used by the Mantel.
+- `Haube = haubeOuter − convOuter`; `Converter = convOuter − gasEnv − centralCut`. The gas region
+  is carved out of both shells.
+
+Consequences:
+- **Type 3 intra (haube vs own gas) and §14.6 (cathode vs gas) become impossible by construction.**
+- **Planar `G4Trd` faces are exact** → the ~18 µm `G4GenericTrap` tessellation error vanishes,
+  taking `haube_clr`, the §6 y-gap "exact coincidence", and the 29.9 µm artifacts with it.
+- A **straight-walled haube is more physically real** than a bilinearly-twisted one. The only
+  trade-off is that the wire-direction wall is widest-wire-wide everywhere (a real flat plate) —
+  this can only *worsen inter-cassette* fit, which is measured in Step E with a gated contingency.
+- The un-touched analytic voxels sit strictly inside the envelope at every interior `(S,a)`:
+  envelope x uses `StripArc(S_face, NWires)`, voxel outer face uses `StripArc(S, NWires−1) − margin`
+  — strictly smaller since `ba, bSa, margin > 0`. Same containment in y and z.
+
+### 9.3 Steps to finish
+
+**Step A — Measure the Mantel overlap baseline (the spec).** No code change. Build
+`enable_mantel=true`, both endcaps off, production `no_modulesM`; run `/geometry/test/run`. Record
+count, max depth, and types. This table is the pass/fail bar for Steps D–F.
+
+**Step B — Replace the shells with a planar mantel-style carve-out** in
+`src/endcap/EndcapDetectorBuilder.cc`. Delete the `haubeOuter/convOuter/cavity` `G4GenericTrap`,
+all `haube_clr*`, and the bilinear-corner block. Build nested `G4Trd` (gas→B→Al) per module type
+with the `/cos(theta)` corrections, mirroring `MantelDetectorBuilder.cc:40–199`; form `Haube =
+Al−B`, `Converter = B−gasEnv−centralCut`. Keep the central cathode `G4Trd`s and the placement loop
+unchanged. Preserve the `"Converter Cathode"` / `"Converter Haube"` / `GasLayer_<tag>` name
+prefixes (parsed by `SteppingAction`).
+
+**Step C — Leave the voxel model and placement alone.** No change to `SumoVoxelGrid::Center()`,
+`placement[]`, or the margins. Code-review that the (un-margined, widest-wire) envelope strictly
+contains the margin-inset voxels.
+
+**Step D — Verify intra-cassette ≤ Mantel** (`n_sectors=1`, frontal only). Expect only Mantel-level
+sub-µm artifacts, zero mm-scale, zero `haube_clr`-class overlaps. Compare to Step A.
+
+**Step E — Verify inter-cassette ≤ Mantel** (`n_sectors=3`, then full `n_sectors=24` +
+`enable_mantel=true` + both endcaps). **Gated contingency:** only if an inter-cassette overlap
+exceeds the Step A baseline, taper the haube in the wire direction as far as needed and re-measure.
+Do not pre-emptively taper.
+
+**Step F — Restore production config; confirm LUT + physics unchanged.** Restore `n_sectors=24`,
+`enable_mantel=true`. Confirm `SumoLookupTablePowtex.txt` byte-identical (centres untouched) and a
+reduced physics run records endcap hits with correct `ss_no` 8/9. Update §7 and mark resolved.
