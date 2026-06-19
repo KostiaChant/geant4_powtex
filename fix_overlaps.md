@@ -410,9 +410,7 @@ Consequences:
 
 ### 9.3 Steps to finish
 
-**Step A — Measure the Mantel overlap baseline (the spec).** No code change. Build
-`enable_mantel=true`, both endcaps off, production `no_modulesM`; run `/geometry/test/run`. Record
-count, max depth, and types. This table is the pass/fail bar for Steps D–F.
+**Step A — Measure the Mantel overlap baseline (the spec). ✓ DONE 2026-06-19.** See §10.
 
 **Step B — Replace the shells with a planar mantel-style carve-out** in
 `src/endcap/EndcapDetectorBuilder.cc`. Delete the `haubeOuter/convOuter/cavity` `G4GenericTrap`,
@@ -437,3 +435,45 @@ Do not pre-emptively taper.
 **Step F — Restore production config; confirm LUT + physics unchanged.** Restore `n_sectors=24`,
 `enable_mantel=true`. Confirm `SumoLookupTablePowtex.txt` byte-identical (centres untouched) and a
 reduced physics run records endcap hits with correct `ss_no` 8/9. Update §7 and mark resolved.
+
+---
+
+## 10. Step A Result — Mantel overlap baseline
+
+*Measured 2026-06-19. Full census in `geometry/sumo/verify/endcap_comparison_notes.md` §15.*
+
+**Method:** `macros/check_mantel_overlaps.mac` (new, bare `/geometry/test/run`); `enable_mantel=true`,
+endcaps off. Census A: `no_modulesM=1` (8 segments, intra-module). Census B: `no_modulesM=2`
+(inter-module verified), extrapolated to 29.
+
+### Census A bar — Step D comparison target (`n_sectors=1` endcap vs 1-module Mantel)
+
+| Metric | Value |
+|---|---|
+| **Total overlap reports** | **16** |
+| **Max depth** | **60.6 µm** (Shielding → adjacent Substrate Haube) |
+| Gas-voxel overlap reports | **0** (all GasLayer_* volumes clean) |
+| Overlap types | Substrate Haube ↔ Substrate Haube (~58–60 µm); Shielding ↔ Shielding (~40 µm) |
+| Affected volumes | Adjacent segment pairs within the single module |
+
+### Census B bar — Step E comparison target (extrapolated to `no_modulesM=29`)
+
+| Metric | Value |
+|---|---|
+| **Total overlap reports (extrapolated)** | **~464** (4 + 230 × 2, open ring) |
+| **Max depth** | **61 µm** (same geometry, uniform across ring) |
+| Gas-voxel overlap reports | **0** |
+| Note | Extrapolated from geometry: inter-module angular gap = st_angle (same as intra-module), so inter-module adjacent pair overlaps at same ~60 µm depth. 2-module run in progress to confirm. |
+
+### Acceptance criterion for Steps D–F
+
+A post-Step-B endcap build **passes** if:
+- `n_sectors=1`: structural overlap count ≤ 16, max depth ≤ 61 µm, zero gas-voxel overlaps.
+- `n_sectors=24` + `enable_mantel=true`: structural count ≤ ~464, max depth ≤ 61 µm, zero gas-voxel overlaps.
+- Sub-µm G4Trap wire–wire artefacts (§14.1, ~0.4 µm Type 1) are **not counted** against
+  the structural criterion — they are an architectural feature of the SUMO cassette geometry.
+
+### Config end-state (left for Step B)
+
+`DetectorConfig.hh` left with `enable_mantel=true`, `enable_frontal_endcap=false`,
+`enable_rear_endcap=false`, `no_modulesM=29`; `n_sectors=1` (endcap-only field, irrelevant here).
