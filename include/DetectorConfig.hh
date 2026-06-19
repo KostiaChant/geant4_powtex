@@ -41,7 +41,7 @@ struct MantelConfig
   G4int nM = 8;                  // segments (cassettes) per module
   // From the IDF number of modules is 29,
   // if you see less here, it is for visualisation purposes
-  G4int no_modulesM = 1;         // modules around the beam axis in mantel
+  G4int no_modulesM = 29;        // modules around the beam axis in mantel
   G4int n_stripsM = 192;         // strips per segment (mirrored around center)
   G4int n_wiresM = 16;           // wire layers per segment depth
 
@@ -215,8 +215,8 @@ struct PowtexDetectorConfig
   MantelConfig mantel;
   SumoConfig   sumo;
 
-  G4bool enable_mantel = false;
-  G4bool enable_frontal_endcap = true;
+  G4bool enable_mantel = true;
+  G4bool enable_frontal_endcap = false;
   G4bool enable_rear_endcap = false;
 };
 
