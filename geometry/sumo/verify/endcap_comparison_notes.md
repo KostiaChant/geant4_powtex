@@ -618,58 +618,73 @@ entirely regular and geometry-driven.
 
 | Report type | volume A | volume B | depth range | instances |
 |---|---|---|---|---|
-| Haube ↔ Haube | `Substrate Haube` (impr k) | `Substrate Haube` (impr k±1) | 58–60 µm | 8 |
-| Shield → Haube | `Shielding` (impr 2) | `Substrate Haube` (impr 3) | 60.6 µm | 1 |
-| Shield ↔ Shield | `Shielding` (impr k) | `Shielding` (impr k−1) | 40 µm | 7 |
+| Haube ↔ Haube | `Substrate Haube` (impr k) | `Substrate Haube` (impr k±1) | 58.1–60.6 µm | 8 |
+| Shield → Haube | `Shielding` (impr 2) | `Substrate Haube` (impr 3) | **60.6 µm (max)** | 1 |
+| Shield → Shield | `Shielding` (impr k≥3) | `Shielding` (impr k−1) | 39.1–39.9 µm | 7 |
 
 All 16 reports are between directly adjacent segment pairs. The `Converter Haube`,
 `Converter Cathode1/2`, `Substrate Cathode`, and all `GasLayer_*` volumes check clean.
 
-Full depth table (all 8 reports from impr_2–5 confirmed, remainder by pattern):
+Full depth table (all 16 reports confirmed, log `/tmp/mantel_overlap_1mod.log`):
 
 | From imprint | To imprint | volume type | depth |
 |---|---|---|---|
-| impr_2 | impr_3 | Substrate Haube | 59.6 µm |
-| impr_2 | impr_3 | Shielding → Haube | **60.6 µm** (max) |
-| impr_3 | impr_2 | Substrate Haube | 58.4 µm |
-| impr_3 | impr_2 | Shielding ↔ Shielding | 39.8 µm |
-| impr_4 | impr_3 | Substrate Haube | 59.7 µm |
-| impr_4 | impr_3 | Shielding ↔ Shielding | 39.5 µm |
-| impr_5 | impr_4 | Substrate Haube | 59.4 µm |
-| impr_5 | impr_4 | Shielding ↔ Shielding | 39.8 µm |
-| impr_6 | impr_5 | (same pattern) | ~59–40 µm |
-| impr_7 | impr_6 | (same pattern) | ~59–40 µm |
-| impr_8 | impr_7 | (same pattern) | ~59–40 µm |
-| impr_9 | impr_8 | (same pattern) | ~59–40 µm |
+| impr_2 | impr_3 | Substrate Haube | 59.61 µm |
+| impr_2 | impr_3 | Shielding → Substrate Haube | **60.59 µm** (max) |
+| impr_3 | impr_2 | Substrate Haube | 58.43 µm |
+| impr_3 | impr_2 | Shielding → Shielding | 39.83 µm |
+| impr_4 | impr_3 | Substrate Haube | 59.67 µm |
+| impr_4 | impr_3 | Shielding → Shielding | 39.54 µm |
+| impr_5 | impr_4 | Substrate Haube | 59.44 µm |
+| impr_5 | impr_4 | Shielding → Shielding | 39.82 µm |
+| impr_6 | impr_5 | Substrate Haube | 58.84 µm |
+| impr_6 | impr_5 | Shielding → Shielding | 39.88 µm |
+| impr_7 | impr_6 | Substrate Haube | 60.15 µm |
+| impr_7 | impr_6 | Shielding → Shielding | 39.17 µm |
+| impr_8 | impr_7 | Substrate Haube | 59.47 µm |
+| impr_8 | impr_7 | Shielding → Shielding | 39.50 µm |
+| impr_9 | impr_8 | Substrate Haube | 58.06 µm |
+| impr_9 | impr_8 | Shielding → Shielding | 39.11 µm |
 
 **Headline Census A bar (Step D):** ≤ 16 reports, ≤ 2 report types (Haube/Shield),
 max depth ≤ 61 µm, zero gas-voxel overlap reports.
 
 ---
 
-### §15.2 — Census B: inter-module overlap and 29-module extrapolation
+### §15.2 — Census B: inter-module overlap confirmed (`no_modulesM=2`, 2026-06-19)
 
-**`no_modulesM=2` run** was launched to verify inter-module overlaps (log:
-`/tmp/mantel_overlap_2mod.log`; still in progress at time of writing). The angular gap
-between the last segment of module 1 and the first segment of module 2 equals `st_angle`
-(same as the intra-module segment gap, derived from MantelDetectorBuilder placement code:
-`R_module = (copyMod-1) × nM × st_angle`), so inter-module adjacent pairs are predicted to
-overlap at the same depth (~60 µm). Census B (2 modules) predicts **~32 total reports** (16
-per module, with the inter-module boundary appearing as an additional adjacent pair from
-module 2's first segment perspective). Update this section with confirmed numbers once
-impr_10 is reached in the 2-module run.
+**`no_modulesM=2` run completed** (log: `/tmp/mantel_overlap_2mod.log`, 98 873 lines).
+Macro: `macros/check_mantel_overlaps.mac`. Imprints checked: impr_2..impr_9 (module 1),
+impr_11..impr_18 (module 2); impr_1 and impr_10 are module-level assembly placeholders
+(skipped by the checker).
+
+**Result: 32 total reports, max depth 60.68 µm. Zero gas-voxel overlaps.**
+
+| From imprint | To imprint | volume type | depth |
+|---|---|---|---|
+| impr_18 (mod 2 last) | impr_2 (mod 1 first) | Substrate Haube | 59.72 µm |
+| impr_18 (mod 2 last) | impr_2 (mod 1 first) | Shielding → Substrate Haube | **60.68 µm** (overall max) |
+
+The inter-module adjacent pair (last segment of module 2 at angle `70°−st_angle` adjacent to
+first segment of module 1 at `70°`) overlaps at the same depth as intra-module pairs. No
+overlap between impr_9 (module 1 last) and impr_11 (module 2 first) — they are separated by
+`nM × st_angle = 8 × st_angle` and are not physically adjacent.
+
+**Pattern established**: each module contributes exactly **16 reports** (8 adjacent intra-
+or inter-module pairs × 2 reports each). The inter-module boundary for module k is between
+its last segment and module k−1's first segment; counted in module k's 16.
 
 **Extrapolation to `no_modulesM = 29`** (IDF production):
-- Total adjacent segment pairs = 29 × 8 − 1 = 231 (open ring)
-- Pattern: first pair (4 bidirectional reports) + 230 pairs × 2 = **~464 reports**
-- Max depth unchanged: ≤ 61 µm (geometry is translationally uniform)
-- Zero gas-voxel overlaps expected (unchanged from single-module behaviour)
+- Each module: 16 reports (confirmed from 2-module run)
+- Module 1 has no inter-module report on its upper end (open ring at 29 modules)
+- Total: **29 × 16 = 464 reports**
+- Max depth: **≤ 61 µm** (uniform geometry; 60.68 µm observed at inter-module boundary)
+- Gas-voxel overlaps: **0** (no GasLayer_* volumes involved in any report)
 
 Note: `no_modulesM = 29` was not run to completion (estimated ~17 CPU-hours). The
-extrapolation is derived from the regular pattern observed in Census A and the 2-module run.
+extrapolation is anchored by the 2-module run and the regular 16-per-module pattern.
 
-**Headline Census B bar (Step E):** ≤ ~464 reports (±few for ring wrap-around),
-max depth ≤ 61 µm, zero gas-voxel overlap reports.
+**Headline Census B bar (Step E):** ≤ 464 reports, max depth ≤ 61 µm, zero gas-voxel overlaps.
 
 ---
 
