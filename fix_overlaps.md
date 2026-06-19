@@ -444,26 +444,27 @@ reduced physics run records endcap hits with correct `ss_no` 8/9. Update §7 and
 
 **Method:** `macros/check_mantel_overlaps.mac` (new, bare `/geometry/test/run`); `enable_mantel=true`,
 endcaps off. Census A: `no_modulesM=1` (8 segments, intra-module). Census B: `no_modulesM=2`
-(inter-module verified), extrapolated to 29.
+(inter-module confirmed), extrapolated to 29. Both runs completed 2026-06-19.
 
 ### Census A bar — Step D comparison target (`n_sectors=1` endcap vs 1-module Mantel)
 
 | Metric | Value |
 |---|---|
 | **Total overlap reports** | **16** |
-| **Max depth** | **60.6 µm** (Shielding → adjacent Substrate Haube) |
+| **Max depth** | **60.59 µm** (Shielding → adjacent Substrate Haube) |
 | Gas-voxel overlap reports | **0** (all GasLayer_* volumes clean) |
-| Overlap types | Substrate Haube ↔ Substrate Haube (~58–60 µm); Shielding ↔ Shielding (~40 µm) |
+| Overlap types | Substrate Haube ↔ Substrate Haube (58.1–60.2 µm); Shielding → Shielding/Haube (39.1–40.6 µm) |
 | Affected volumes | Adjacent segment pairs within the single module |
 
-### Census B bar — Step E comparison target (extrapolated to `no_modulesM=29`)
+### Census B bar — Step E comparison target (`no_modulesM=2` confirmed, extrapolated to 29)
 
 | Metric | Value |
 |---|---|
-| **Total overlap reports (extrapolated)** | **~464** (4 + 230 × 2, open ring) |
-| **Max depth** | **61 µm** (same geometry, uniform across ring) |
+| **Total overlap reports (2 modules, confirmed)** | **32** (16 per module, inter-module confirmed) |
+| **Total overlap reports (29 modules, extrapolated)** | **464** (29 × 16; 16-per-module pattern confirmed) |
+| **Max depth** | **60.68 µm** (inter-module: Shielding of last seg → Haube of adjacent first seg) |
 | Gas-voxel overlap reports | **0** |
-| Note | Extrapolated from geometry: inter-module angular gap = st_angle (same as intra-module), so inter-module adjacent pair overlaps at same ~60 µm depth. 2-module run in progress to confirm. |
+| Inter-module confirmation | impr_18 (module 2 last) → impr_2 (module 1 first): 59.72 µm Haube, 60.68 µm Shield→Haube |
 
 ### Acceptance criterion for Steps D–F
 
