@@ -324,7 +324,8 @@ The cleanest path appears to be fix C combined with a properly tuned `haube_clr`
 | `include/DetectorConfig.hh` | Added `gas_side_margin`, `gas_wire_margin` to `SumoConfig` |
 | `include/endcap/SumoVoxelGrid.hh` | `HalfSide()` → `HalfSideAt(S_face, a)`; added `gas_side_margin_`, `gas_wire_margin_` private members |
 | `src/endcap/SumoVoxelGrid.cc` | `Build()` applies margins to `dx1`/`dx2`/`dy1`/`dy2`; `Center()` unchanged |
-| `src/endcap/EndcapDetectorBuilder.cc` | `G4Trd` haubeOuter/convOuter/cavity → `G4GenericTrap` with bilinear corners; added `haube_clr` expansion; cathode G4Trds and placement loop unchanged |
+| `src/endcap/EndcapDetectorBuilder.cc` | **Final (2026-06-23, §13):** `G4GenericTrap` shells hugging the bilinear gas fan, **`haube_clr` removed** (corners `HalfSideAt(S_face,{0,NWires})−margin`). Step B's planar `G4Trd` was a dead end (1.4–5 mm overhang); the fan-hug cuts inter gas↔haube 20×. Cathode G4Trds, placement loop, `Center()`, names unchanged. |
+| `include/DetectorConfig.hh` | **Final (§13):** `gas_side_margin` 0.5 → **0.60 mm** — minimum that eliminates all gas-involved inter-cassette overlaps with the fan-hug haube (~2–2.8 % active-gas cost) |
 
 ---
 
@@ -412,12 +413,12 @@ Consequences:
 
 **Step A — Measure the Mantel overlap baseline (the spec). ✓ DONE 2026-06-19.** See §10.
 
-**Step B — Replace the shells with a planar mantel-style carve-out** in
-`src/endcap/EndcapDetectorBuilder.cc`. Delete the `haubeOuter/convOuter/cavity` `G4GenericTrap`,
-all `haube_clr*`, and the bilinear-corner block. Build nested `G4Trd` (gas→B→Al) per module type
+**Step B — Replace the shells with a planar mantel-style carve-out. ✓ DONE 2026-06-23.** See §11.
+In `src/endcap/EndcapDetectorBuilder.cc`: deleted the `haubeOuter/convOuter/cavity` `G4GenericTrap`,
+all `haube_clr*`, and the bilinear-corner block. Built nested `G4Trd` (gas→B→Al) per module type
 with the `/cos(theta)` corrections, mirroring `MantelDetectorBuilder.cc:40–199`; form `Haube =
-Al−B`, `Converter = B−gasEnv−centralCut`. Keep the central cathode `G4Trd`s and the placement loop
-unchanged. Preserve the `"Converter Cathode"` / `"Converter Haube"` / `GasLayer_<tag>` name
+Al−B`, `Converter = B−gasEnv−centralCut`. Kept the central cathode `G4Trd`s and the placement loop
+unchanged. Preserved the `"Converter Cathode"` / `"Converter Haube"` / `GasLayer_<tag>` name
 prefixes (parsed by `SteppingAction`).
 
 **Step C — Leave the voxel model and placement alone.** No change to `SumoVoxelGrid::Center()`,
@@ -478,3 +479,165 @@ A post-Step-B endcap build **passes** if:
 
 `DetectorConfig.hh` left with `enable_mantel=true`, `enable_frontal_endcap=false`,
 `enable_rear_endcap=false`, `no_modulesM=29`; `n_sectors=1` (endcap-only field, irrelevant here).
+
+---
+
+## 11. Step B Result — planar carve-out implemented
+
+*Done 2026-06-23. Code change + clean compile only; overlap-macro verification (Steps D–F) deferred.*
+
+`src/endcap/EndcapDetectorBuilder.cc`:
+
+- **Removed** the three `G4GenericTrap` solids (`haubeOuter`/`convOuter`/`cavity`), the
+  `haube_clr` constant, the four bilinear `G_*`/`Gx_*` corner sets, and the per-corner
+  `Bx_*`/`Alx_*` lists. Dropped the now-unused `#include "G4GenericTrap.hh"` and
+  `#include "G4TwoVector.hh"`.
+- **Added** scalar near/far gas-envelope x half-widths sized to the widest wire and *without*
+  `gas_side_margin` (the voxels carry it):
+  `Gx1 = HalfSideAt(-0.5, NWires)`, `Gx2 = HalfSideAt(NStrips-0.5, NWires)`.
+  Containment is exact: `StripArc` is linear in `S`, so the planar `G4Trd` x-face *is* the
+  widest-wire bound; every margin-inset voxel (`a ≤ 15`) lies strictly under it. Same in y/z.
+- **Built** nested planar `G4Trd` shells gas→B→Al with both taper corrections
+  (`theta_x` from `Gx1/Gx2`, `theta_y` from `Gy1/Gy2`; `Bx = Gx + Bthick/cos_gx`,
+  `By = Gy + Bthick/cos_gy`, `Bz = Gz + Bthick`, then the same chain for Al). Topology kept:
+  `Haube E = haubeOuter − convOuter`; `Converter Haube E = (convOuter − gasEnv) − centralCut`
+  (`cavity` renamed `gasEnv`).
+- **Unchanged:** central cathode `G4Trd`s and their placements, `lvHaube`/`lvHaubeConv` creation,
+  the cassette/sector placement loop, the lookup-table records (`grid.Center()` untouched), and all
+  `SteppingAction`-parsed name prefixes.
+
+**Build:** `./scripts/compile_Powtex_cmake.sh` → clean compile, `Powtex` binary produced; no
+unused-variable or missing-symbol errors. `DetectorConfig.hh` unchanged (still §10 end-state).
+
+**Next:** Steps D–F (intra-cassette, inter-cassette, full-config overlap verification against the §10
+Mantel baseline) remain pending. §3.2/§3.3/§4/§6 are historical (the `G4GenericTrap` + `haube_clr`
+approach, superseded by §9 and now realised in this step).
+
+---
+
+## 12. Step D/E Result — endcap overlap census (measure-first diagnosis)
+
+*Measured 2026-06-23, post-Step-B. `macros/check_endcap_overlaps.mac` (`enable_frontal_endcap=true`,
+`enable_mantel=false`). Owner saw overlaps in the GUI and asked to classify haube-vs-gas before any
+geometry change. Goal: cassettes **physically separate as in the real detector**, **trapezoid shape**.*
+
+### Geometry framing (SUMO5, worst case)
+
+Cassettes stack along cassette-local *x* (blade normal) at **18.93 mm pitch → 9.47 mm half-pitch**.
+The Step-B planar `G4Trd` haube fixes its *x* half-width to the **widest wire** at every wire row
+(~12.05 mm incl. walls), but the gas fans from ~7.4 mm (low wire) to ~11.05 mm (far/high wire, after
+the 0.5 mm margin). So the haube is a flat slab that overhangs the gas — and the neighbour — by up to
+~2.6 mm. The active gas itself only reaches ~11.05 mm; whether that overflowed the half-pitch in 3-D
+was the open question.
+
+### Step C — containment (no-op review). ✓
+
+Un-margined widest-wire envelope strictly contains every margin-inset voxel, all 5 module types:
+min clearance x ≥ 0.63 mm, y ≥ 0.49 mm, z = 0.05 mm. No intra-cassette structural overlap by
+construction.
+
+### Census results
+
+| Config | Total reports | **Gas ↔ Gas** | Dominant category | Max depth |
+|---|---|---|---|---|
+| Step D `n_sectors=1` | 9 286 | **0** | inter Gas ↔ neighbour Haube (9 257) | 2 917 µm |
+| Step E `n_sectors=3` | 27 916 | **0** | inter Gas ↔ neighbour Haube (27 823) | 3 104 µm |
+
+Full Step E breakdown (all inter-cassette): Gas↔Haube 27 823 (≤3 039 µm); ConvHaube↔Gas 65
+(≤3 104 µm); Cathode/ConvCathode↔Haube 18 (≤158 µm); Haube↔Haube 6 (≤155 µm, sector-boundary only);
+ConvHaube↔Haube 4. Count scales with cassette count (M5 worst).
+
+### Verdict — clean-win path available
+
+- **Zero gas–gas overlaps** at both scales → the gas voxel model and the XML `placement[]` are
+  mutually consistent; the **active volume does not self-overlap**. The deeper "shrink the gas" fear
+  (§9.2 item 2) is **not realised** — the 1-D projection overstated it (tilted/fanned neighbours).
+- **Every overlap is the haube flat-plate punching into a neighbour's gas** (≈ the ~2.6 mm estimate;
+  the plate does not taper in the wire direction, so the fan/tilt does not save it). A few ~155 µm
+  haube↔haube contacts appear only at sector boundaries.
+- ⇒ **Fixable by tapering the haube to hug the gas fan, with full active volume retained** — no
+  `gas_side_margin` increase, no placement change. This matches the owner's goal (separate +
+  trapezoid).
+
+### Recommended fix (deferred to next session)
+
+Rebuild the haube/converter shells in `EndcapDetectorBuilder.cc` as planar **`G4Trap`** (general
+trapezoid, exact faces — *not* `G4GenericTrap`) that **tapers in the wire direction too**, following
+`HalfSideAt(S_face, a_row)` at the low/high wire edges, **dropping the negligible `arc_bSa`
+cross-term** (≈0.002 mm/strip·wire) so the four side faces stay planar. Keep `gas→B→Al` nesting,
+`/cos(theta)` corrections, the `Haube = Al−B` / `Converter = B−gasEnv−centralCut` topology, the
+central cathodes, `placement[]`, `Center()`, and all `SteppingAction` name prefixes. Re-run Step D/E;
+expect inter-cassette overlaps to collapse toward the §10 Mantel baseline (≤61 µm structural, zero
+gas-voxel). Then Step F production verification (`n_sectors=24` + `enable_mantel=true`, LUT
+byte-identical, reduced physics run).
+
+### Config end-state
+
+Restored to the pre-session state: `n_sectors=1`, `enable_frontal_endcap=true`, `enable_mantel=false`,
+`enable_rear_endcap=false`; recompiled so the binary matches.
+
+---
+
+## 13. Fan-hugging G4GenericTrap prototype — measured (2026-06-23)
+
+The §12 "planar `G4Trap`" recommendation was **disproven analytically**: a solid hugging the bilinear
+fan tapers x-with-wire *and* wire-extent-with-strip, so its side faces are non-planar (triple product
+`= −64·arc_ba·dz·(dy2−dy1) ≠ 0`); dropping `arc_bSa` alone does not fix it. A planar `G4Trap` (drop
+`arc_bSa`, flatten wire-extent) would leave a 125–442 µm residual (the dropped cross-term), failing
+≤61 µm for SUMO1–3. Only `G4GenericTrap` captures the full bilinear. Owner chose to prototype it.
+
+**Prototype:** `EndcapDetectorBuilder.cc` shells rebuilt as `G4GenericTrap` hugging the fan
+(corners `HalfSideAt(S_face, {0,NWires}) − margin`, placed at the `y=∓Gy` extremes → built-in
+~`arc_ba`/2 staircase clearance), **`haube_clr` removed**. Central cathodes, placement, names, voxel
+model unchanged.
+
+### Census (per-module max gas-involved depth; gas↔gas = 0 in every case)
+
+| Variant | inter gas↔haube | intra gas↔haube | inter haube↔haube | active-vol cost |
+|---|---|---|---|---|
+| Step-B `G4Trd` (flat plate) | **2917 µm** | 0 (over-contained) | — | 0 |
+| `G4GenericTrap`, margin 0.50 | **≤148 µm** (SUMO5) | ≤38 µm (tessellation) | ≤154 µm (sector bdy) | 0 |
+| **`G4GenericTrap`, margin 0.65** | **0 (eliminated)** | ≤38 µm (tessellation) | **6 cases ≤139 µm** | ~3–4 % |
+
+(n_sectors=1 and 3 both measured; pattern scales ~×3 with no new failure modes.)
+
+### Findings
+
+- The fan-hug cuts the inter gas↔haube overhang **20×** (2917 → 148 µm) at zero volume cost.
+- The **intra gas↔own-haube ≤38 µm** is a `G4GenericTrap` triangulation artifact — the gas voxel
+  sits inside the *smooth* cavity; only the tessellated surface nicks its corner. Under 61 µm.
+- A **+0.15 mm `gas_side_margin` (0.50→0.65)** pulls every haube inward and **eliminates all
+  gas-involved inter overlaps** — the active gas of each cassette is then physically clear of every
+  neighbour wall (the owner's core goal). Cost: ~3–4 % active gas (4.2 % worst, SUMO1).
+- Residual at margin 0.65: only **6 inert Al-wall↔Al-wall contacts ≤139 µm** (no gas, no converter).
+- Two owner directives are in tension: this reverses §9.1.2 ("go planar, abandon `G4GenericTrap`")
+  and the "0.5 mm margin = physical wall, don't inflate" note. Both were set before this measurement.
+
+### Margin sweep — minimum bump for full gas separation (n_sectors=1)
+
+| `gas_side_margin` | inter gas↔haube | wall↔wall (inert) | active-vol cost |
+|---|---|---|---|
+| 0.50 mm | ≤148 µm (368) | ≤154 µm | 0 |
+| 0.55 mm | ≤62 µm (25) | ≤154 µm | ~1.4 % |
+| 0.575 mm | ≤13 µm (2) | ≤149 µm | ~1.7 % |
+| **0.60 mm** | **0 (eliminated)** | ≤149 µm | **2.0–2.8 %** |
+| 0.65 mm | 0 | ≤148 µm | 3.1–4.2 % |
+
+### Decision (owner, 2026-06-23) — ADOPTED
+
+`G4GenericTrap` fan-hug + **`gas_side_margin = 0.60 mm`** (the measured minimum that zeroes all
+gas-involved inter-cassette overlaps). Confirmed at **n_sectors=1 and 3**: gas↔gas = 0, inter
+gas↔neighbour-haube = 0, intra gas↔own-haube ≤38 µm (G4GenericTrap tessellation artifact, gas sits
+inside the smooth cavity), inter Al-wall↔Al-wall ≤150 µm (inert, no gas/converter). Active-gas cost
+~2.0–2.8 % (worst SUMO1). Lookup-table centres unchanged (margin affects voxel size, not `Center()`).
+This **knowingly reverses §9.1.2** ("go planar") and the "0.5 mm margin, don't inflate" note — both
+predated the §12–§13 measurements; the fan-hug + 0.60 mm is the only combination that makes the
+active gas physically separate from every neighbour, which was the owner's stated goal.
+
+**Remaining (Step F, not yet run):** full `n_sectors=24` + `enable_mantel=true` + both endcaps
+overlap check, and a reduced physics run confirming endcap hits + byte-identical `SumoLookupTablePowtex.txt`.
+
+### Config end-state
+
+`gas_side_margin = 0.60 mm` (permanent); `n_sectors = 1`, `enable_frontal_endcap = true`,
+`enable_mantel = false`, `enable_rear_endcap = false` (pre-session viz state); recompiled.
