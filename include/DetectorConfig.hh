@@ -41,7 +41,7 @@ struct MantelConfig
   G4int nM = 8;                  // segments (cassettes) per module
   // From the IDF number of modules is 29,
   // if you see less here, it is for visualisation purposes
-  G4int no_modulesM = 29;        // modules around the beam axis in mantel
+  G4int no_modulesM = 1;        // modules around the beam axis in mantel
   G4int n_stripsM = 192;         // strips per segment (mirrored around center)
   G4int n_wiresM = 16;           // wire layers per segment depth
 
@@ -137,12 +137,14 @@ struct SumoConfig
   // Promote to SumoModuleConfig if per-module tuning is needed.
 
   /// Side-direction (x_c) half-width reduction applied symmetrically to each gas
-  /// voxel, keeping its centre fixed. Opens clearance toward adjacent cassettes
-  /// (eliminates Type 2 and Type 3 inter-cassette overlaps, §14.2 and §14.3) and
-  /// retracts the gas inner face from the cathode (eliminates §14.6 intra-cassette
-  /// cathode-gas overlaps). Start value ≈ wall thickness; tune via
-  /// macros/check_endcap_overlaps.mac until /geometry/test/run is clean.
-  G4double gas_side_margin = 0.5 * mm;
+  /// voxel, keeping its centre fixed (so the lookup-table centres are unchanged).
+  /// Opens clearance toward adjacent cassettes. With the fan-hugging G4GenericTrap
+  /// haube (fix_overlaps.md §13), 0.60 mm is the measured minimum that pulls every
+  /// haube far enough inward to eliminate ALL gas-involved inter-cassette overlaps
+  /// (gas↔neighbour-haube → 0 at n_sectors=1 and 3); 0.50 mm leaves ≤148 µm.
+  /// Cost ~2.0–2.8 % active gas. Re-tune via macros/check_endcap_overlaps.mac if the
+  /// cassette geometry or placement changes.
+  G4double gas_side_margin = 0.60 * mm;
 
   /// Wire-direction (y_c) half-height reduction applied symmetrically to each gas
   /// voxel. Converts the exact (floating-point-noisy) face-to-face contact between
@@ -215,8 +217,8 @@ struct PowtexDetectorConfig
   MantelConfig mantel;
   SumoConfig   sumo;
 
-  G4bool enable_mantel = true;
-  G4bool enable_frontal_endcap = false;
+  G4bool enable_mantel = false;
+  G4bool enable_frontal_endcap = true;
   G4bool enable_rear_endcap = false;
 };
 
