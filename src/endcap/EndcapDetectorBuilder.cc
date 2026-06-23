@@ -97,25 +97,17 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     const G4double Althick = config_.Althick;
     const G4double Bthick  = config_.Bthick;
 
-    // Gas-envelope corners at the cassette strip faces (a=0/NWires so cavity x
-    // equals gas outer face at every inter-wire boundary).
-    const G4double G_n_lo = grid.HalfSideAt(-0.5,                 0             ) - m;
-    const G4double G_n_hi = grid.HalfSideAt(-0.5,                 grid.NWires() ) - m;
-    const G4double G_f_lo = grid.HalfSideAt(grid.NStrips() - 0.5, 0             ) - m;
-    const G4double G_f_hi = grid.HalfSideAt(grid.NStrips() - 0.5, grid.NWires() ) - m;
+    // Gas-envelope corners at the cassette strip faces. Evaluating HalfSideAt at
+    // a=0 / a=NWires but placing them at the y=∓Gy extremes (a=-0.5 / NWires-0.5)
+    // builds in a ~arc_ba/2 outward clearance, which contains the discrete-wire
+    // staircase WITHOUT an explicit haube_clr fudge (verified by overlap census).
+    const G4double Gx_n_lo = grid.HalfSideAt(-0.5,                 0             ) - m;
+    const G4double Gx_n_hi = grid.HalfSideAt(-0.5,                 grid.NWires() ) - m;
+    const G4double Gx_f_lo = grid.HalfSideAt(grid.NStrips() - 0.5, 0             ) - m;
+    const G4double Gx_f_hi = grid.HalfSideAt(grid.NStrips() - 0.5, grid.NWires() ) - m;
 
-    // haube_clr: explicit gap added to both cavity and B/Al corners so the gas
-    // outer face sits ≥20 µm inside the cavity and ≥20 µm inside the Al shell.
-    // Needed because Bthick (1.1 µm) < G4GenericTrap tessellation error (~18 µm),
-    // so without haube_clr the gas corner points appear inside the haube shell.
-    const G4double haube_clr = 0.030 * mm;
-
-    // Cavity corners (= cavity inner face of haube shell).
-    const G4double Gx_n_lo = G_n_lo + haube_clr;
-    const G4double Gx_n_hi = G_n_hi + haube_clr;
-    const G4double Gx_f_lo = G_f_lo + haube_clr;
-    const G4double Gx_f_hi = G_f_hi + haube_clr;
-
+    // No haube_clr: the cavity hugs the bilinear gas fan exactly. The B4C and Al
+    // shells grow outward by Bthick / Althick (cos_gy correction on the y-taper walls).
     const G4double theta_y = std::atan((Gy2 - Gy1) / 2.0 / Gz);
     const G4double cos_gy  = std::cos(theta_y);
 
@@ -163,7 +155,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     // Built as G4GenericTrap (triangulated side faces) so the x half-width tapers
     // bilinearly in both the strip (z) and wire (y) directions — the cross-term
     // arc_bSa in StripArc(S,a) makes the x-gradient-per-unit-y change along z,
-    // violating G4Trap's planarity requirement, so G4GenericTrap is used instead.
+    // violating G4Trd/G4Trap planarity, so G4GenericTrap is used to hug the fan.
     //
     // Vertex ordering: [0..3] at z=-halfZ (near strip face),
     //                  [4..7] at z=+halfZ (far strip face).
