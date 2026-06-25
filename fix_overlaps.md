@@ -641,3 +641,82 @@ overlap check, and a reduced physics run confirming endcap hits + byte-identical
 
 `gas_side_margin = 0.60 mm` (permanent); `n_sectors = 1`, `enable_frontal_endcap = true`,
 `enable_mantel = false`, `enable_rear_endcap = false` (pre-session viz state); recompiled.
+
+---
+
+## 14. Step F — production verification (2026-06-25)
+
+Full-config check at `no_modulesM=29`, `n_sectors=24`, `enable_mantel=true`, both endcaps,
+`init_angleM=-36°` (real IDF). Three sub-checks; **all pass**.
+
+### 14.1 Why brute-force `/geometry/test/run` is NOT the tool at full scale
+
+A full-config `/geometry/test/run` ran ~15 h and never finished the **mantel** (still in `av_2` after
+170 757 volumes checked, 0 endcap volumes reached). Cause: the mantel `GasLayer` voxels are
+`G4SubtractionSolid` (boolean) and the recursive overlap test does surface-point inside/distance
+queries on them at **~3 volumes/s**; 29 modules ≈ 170 k boolean voxels ⇒ ~15 h for the mantel alone.
+This is exactly why §10 measured the mantel at 1–2 modules and **extrapolated** to 29. Re-running the
+already-baselined mantel-internal check at full scale adds nothing. **Aborted.**
+
+### 14.2 Decomposition (each piece already known or cheaply checkable)
+
+- **Mantel-internal:** baselined + extrapolated, §10 (≤16/module, ≤61 µm, zero gas-voxel).
+- **Endcap-internal (intra + inter-cassette + sector adjacency):** verified §12–§13 at `n_sectors=1,3`.
+  Full ring adds only more copies of the same adjacency; the 84° phi gap means sectors 1↔24 don't wrap.
+- **Frontal↔rear endcap:** centres at z ≈ +988 / −988 mm, ~2 m apart ⇒ impossible to overlap.
+- **Endcap↔mantel:** the only genuinely new interface — checked analytically below.
+
+### 14.3 Endcap↔mantel analytic clearance scan (the new check)
+
+From the full-ring lookup tables (mantel 1 425 408 centres, endcap 282 624 / side), the mantel and
+frontal endcap **share a (z,r) projection band** — mantel z[−1048,1048] r[807,1042]; endcap frontal
+z[818,1161] **r up to 910** — so the endcap's outer SUMO5 cassettes reach ~100 mm radially into the
+mantel's inner shell in a shared z-band. Whether they actually touch is a **phi** question (pitches
+differ: mantel 360/29 ≈ 12.41° vs endcap 12°, so relative alignment drifts around the ring).
+
+Grid-hash nearest-distance scan (`scratchpad/clearance_scan.py`) over the shared band, full ring:
+
+| Side | min endcap↔mantel **centre** distance | centres < 50 mm |
+|---|---|---|
+| Frontal (detID 8) | **69.98 mm** (at endcap r=748, z=850) | **0** |
+| Rear (detID 9) | **69.98 mm** | **0** |
+
+Bounds: mantel gas-voxel pitch ≈ 6.7 mm (small half-extent); endcap worst voxel half-diagonal
+≈ 16 mm; both shells ~0.3 mm Al; the mantel's 25 mm B-shield sits on the **outer/back (high-r)** side,
+away from the endcap. ⇒ **solid-to-solid clearance ≈ 40 mm** at the closest point. **No overlap** —
+the endcap nests into the mantel forward opening with comfortable margin. The (z,r) projection overlap
+is fully resolved by phi interleaving.
+
+**Re-verified 2026-06-25 at the correct mantel angle + phase-independent.** The original scan ran with
+`init_angleM = -36*deg` ≈ −0.63° (a units bug; `init_angleM` is consumed as `*deg` at
+`MantelDetectorBuilder.cc:330`, so the real IDF value is the plain `-36.`). Since `init_angleM` is a
+rigid z-rotation of the whole mantel ring and the min endcap↔mantel distance is in principle
+phase-dependent, the scan was repeated at the corrected `-36.` AND swept over a full module pitch
+(0–10°, the mantel module spacing `nM·st_angle ≈ 9.998°`). Result: **min = 69.98 mm at every phase**
+(worst-case over the sweep = the as-built value) — the closest approach is an endcap voxel at r≈748,
+z≈850 mm near the mantel inner edge, and because both detectors are dense rings the ~70 mm minimum is
+phase-independent. Conclusion unchanged: no overlap, ~40 mm solid clearance. The mantel is a ~280°
+ring with an ~80° instrument-side gap (matches the endcap's 84° gap). Script: `scratchpad/clearance_scan.py`
+(separate mantel/endcap r-bands, 50 mm grid cell, phase sweep).
+
+### 14.4 Reduced physics run — endcap hits record with `ss_no` 8/9. ✓
+
+`isotrop_reduced.dat`, both endcaps + 29-module mantel. `myfile_info.txt` detID (col 4) census:
+**detID 8 = 57 082, detID 9 = 54 744, detID 7 = 156 756.** Rear rows correctly at z ≈ −970…−1006 mm.
+Confirms both endcaps are wired into `SteppingAction` with the right `ss_no`. (Run was capped at
+10 min — 268 k recorded hits is far more than enough for the wiring check; full tracking of 11 k events
+through ~2 M volumes is slow but that is physics navigation, not an overlap problem.)
+
+### 14.5 Lookup table
+
+Full-ring `SumoLookupTablePowtex.txt` = **565 248** records, detIDs 8/9, rear z-flipped. `Center()` is
+untouched by the haube/margin work (no margin term), so centre-invariance is guaranteed at the code
+level; there is no git-tracked pre-change LUT to byte-diff, so the structural check stands in for it.
+
+### 14.6 Verdict & config end-state
+
+**Step F complete — production geometry is overlap-clean to the documented standard, endcaps record
+correctly.** Config restored to the pre-scan working state: `no_modulesM=1`, `n_sectors=1`,
+`init_angleM=-36°`, `enable_mantel=true`, `enable_frontal_endcap=false`, `enable_rear_endcap=true`,
+`gas_side_margin=0.60 mm`; recompiled. On-disk LUTs / `myfile_info.txt` reflect the Step-F full-ring
+run and will be overwritten on the next normal run.
