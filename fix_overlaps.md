@@ -623,6 +623,15 @@ model unchanged.
 | **0.60 mm** | **0 (eliminated)** | ≤149 µm | **2.0–2.8 %** |
 | 0.65 mm | 0 | ≤148 µm | 3.1–4.2 % |
 
+> **Cost-column caveat (verified 2026-06-25).** The "active-vol cost" above is **incremental
+> relative to the 0.50 mm baseline** (the sweep starts at `0.50 mm → 0`). The 0.50 mm baseline is
+> *not* free: it already removes ~9–12 % of active gas. The **total** active-gas removed by the full
+> 0.60 mm side margin (vs the nominal/XML gas) is **~11–15 % per module** (SUMO1 14.9 %, worst), because
+> the side gas voxel is `bilinear StripArc(S,a) − 2·gas_side_margin` and `StripArc` is only ~5–11 mm
+> wide. Reproduce with `asbuilt_side_width()` in `geometry/sumo/verify/sumo_compare.py`. The 0.60 mm
+> value is still the minimum that zeroes gas-involved overlaps; this note only corrects the *magnitude*
+> of the gas cost, which the incremental column understates.
+
 ### Decision (owner, 2026-06-23) — ADOPTED
 
 `G4GenericTrap` fan-hug + **`gas_side_margin = 0.60 mm`** (the measured minimum that zeroes all
