@@ -5,8 +5,8 @@ Reader for SumoLookupTablePowtex.txt, the Geant4 C++ output lookup table for
 the SUMO endcap detectors.
 
 The file is produced by src/endcap/EndcapDetectorBuilder.cc (records pushed
-at line ~197) and written by include/endcap/SumoLookupTableWriter.hh using
-the format string
+in the per-cassette placement loop) and written by
+include/endcap/SumoLookupTableWriter.hh using the format string
 
     "%4d  %4d  %4d  %4d  %4d  %4d  %4d   %9.3f  %9.3f  %9.3f\n"
 
@@ -26,9 +26,8 @@ i.e. 10 whitespace-delimited columns, no header:
   x, y, z  : world-frame voxel centre, mm
 
 Both endcaps are appended into the same file (detID distinguishes them).
-The file may have been generated with SumoConfig::n_sectors = 1 (the current
-TEMP debug default in include/DetectorConfig.hh) or with the full 24; the
-helpers here are sector-count agnostic.
+The file may have been generated with any SumoConfig::n_sectors value
+(include/DetectorConfig.hh); the helpers here are sector-count agnostic.
 """
 
 from __future__ import annotations

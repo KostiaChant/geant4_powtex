@@ -13,13 +13,16 @@ focuses on what is NOT already covered by the existing Step-1/2 tooling:
     forward model in the CASSETTE-LOCAL frame (shape_comparison,
     pitch_comparison) -- reused here unchanged, not reimplemented.
   - This module adds the WORLD-FRAME placement comparison (LUT vs to_world),
-    which is new: it tests the EndcapDetectorBuilder's analytic per-cassette
-    transform R_cass = Rz(phi_k)*Ry(strip_tilt)*Rz(-90deg) plus the per-sector
-    Rz(-phi_i) (and the rear-endcap Ry(180deg) flip) -- not just the
+    which is new: it tests the EndcapDetectorBuilder's per-cassette (R, t)
+    placement -- read directly from POWTEXsumo.xml via Kabsch SVD into
+    SumoModuleConfig::placement[] (Steps 6-8; this replaced the earlier analytic
+    R_cass = Rz(phi_k)*Ry(strip_tilt)*Rz(-90deg) reconstruction) -- plus the
+    per-sector Rz(-phi_i) (and the rear-endcap Ry(180deg) flip), not just the
     cassette's internal voxel grid.
-  - It also adds an AS-BUILT shape check (asbuilt_side_width) that replicates
-    SumoVoxelGrid's side-direction clamp, which sumo_cassette.py's
-    shape_comparison does not model.
+  - It also adds an AS-BUILT shape check (asbuilt_side_width) that models the
+    side-direction gas width SumoVoxelGrid actually builds: the bilinear
+    StripArc(S,a) reduced by gas_side_margin. (The Step-7 build removed the old
+    central-cathode clamp; sumo_cassette.py's shape_comparison models neither.)
 
 Key simplification vs the Mantel comparison: the C++ LUT and
 sumo_placement.to_world(XML) are BOTH already expressed in the same world
@@ -53,8 +56,6 @@ if str(_EXTRACT_DIR) not in sys.path:
 from sumo_xml import SumoXML  # noqa: E402
 from sumo_placement import to_world, phi_angles  # noqa: E402
 from sumo_cassette import (  # noqa: E402
-    _ALTHICK as ALTHICK,
-    _BTHICK as BTHICK,
     extract_all_params,
     pitch_comparison,
     shape_comparison,
@@ -219,8 +220,8 @@ def compare_all_mappings(
     Empirically (see endcap_comparison_notes.md §4): e_split="2k+(1-counter)"
     with no flips wins decisively. Unlike the Mantel fold test, the flip
     hypotheses here are NOT weakly discriminating -- a wrong strip_flip or
-    wire_flip raises the median residual from ~12 mm to 60-150 mm -- only
-    the counter/e-parity choice is genuinely close (~11.7 vs ~12.3 mm).
+    wire_flip raises the median residual from sub-mm to 60-150 mm -- only
+    the counter/e-parity choice is genuinely close (~0.5 vs ~9.8 mm).
 
     Returns a DataFrame sorted by median_d ascending (row 0 = best mapping),
     columns: endcap, e_split, strip_flip, wire_flip, n_matched, n_expected,
@@ -285,9 +286,11 @@ def aggregate_by_sector(res: pd.DataFrame) -> pd.DataFrame:
 
 def aggregate_by_strip(res: pd.DataFrame) -> pd.DataFrame:
     """
-    Median residual grouped by (module, strip index), surfacing the
-    strip-tilt fan signature: large at the cassette ends (S=0, S=15), small
-    at the centre (S=7/8) -- see endcap_comparison_notes.md §7.
+    Median residual grouped by (module, strip index). With the per-cassette
+    (R, t) table the former strip-tilt fan signature (large at S=0/15, small at
+    the centre) is gone; what remains is the sub-mm per-voxel floor of the
+    bilinear StripArc + linear GasHeight voxel model -- see
+    endcap_comparison_notes.md §12-§13.
     """
     return res.groupby(["module", "strip"]).agg(
         n=("d", "size"),
@@ -304,7 +307,8 @@ def radial_quantification(res: pd.DataFrame) -> pd.DataFrame:
     This is the metric that replaces PLAN.md's unverified risk-table entry
     "outer radii ~7% short" with measured numbers: the measured ratio is
     0.99-1.00 for all modules (see endcap_comparison_notes.md §7) -- radii
-    are NOT the dominant discrepancy; the real defect is in by_strip/d.
+    were never the dominant discrepancy, and the placement residual itself is
+    now sub-mm (§12-§13).
     """
     rows = []
     for N, g in res.groupby("module"):
@@ -325,7 +329,7 @@ def radial_quantification(res: pd.DataFrame) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------
-# As-built side-width / clamp check (the second as-built finding)
+# As-built side-width check (current build: bilinear StripArc minus gas_side_margin)
 # ---------------------------------------------------------------------------
 
 def _strip_arc_bilinear(S, a, coeffs: dict) -> float:
@@ -339,30 +343,41 @@ def _load_default_params_json() -> dict:
 
 
 def asbuilt_side_width(
-    xml: SumoXML, cassette_params_json: dict | None = None
+    xml: SumoXML,
+    cassette_params_json: dict | None = None,
+    gas_side_margin: float = 0.60,
 ) -> pd.DataFrame:
     """
     Compare the XML hexahedron strip_arc (side-direction extent) to (a) the
-    bilinear model fitted in Step 1, and (b) the AS-BUILT value the C++
-    SumoVoxelGrid actually constructs, i.e. the bilinear model clamped to
-    fit within the cassette's central-cathode cavity (mirrors
-    SumoVoxelGrid::StripArc and the dx1/dx2 clamp in SumoVoxelGrid.cc):
+    bilinear model fitted in Step 1, and (b) the AS-BUILT value the current
+    C++ SumoVoxelGrid constructs.
 
-        max_side_half = side_step/2 - (Althick/2 + Bthick)
-        as_built_full = min(bilinear(S,a)/2, max_side_half) * 2
+    Since the Step-7 shape fix, SumoVoxelGrid no longer clamps the side width
+    against the central cathode; it builds (see the dx1/dx2 lines in
+    SumoVoxelGrid::Build):
 
-    This isolates a SECOND, independent discrepancy from the placement
-    residual (world_residuals): the bilinear PARAMETERS match the XML almost
-    exactly (ratio_xml_over_bilinear ~ 1.000 for all modules), but the clamp
-    the builder applies to avoid overlapping the central cathode stack is,
-    for every sampled voxel, tighter than the XML's true strip_arc -- so the
-    as-built gas voxel is narrower than POWTEXsumo.xml by tens of percent
-    (see endcap_comparison_notes.md §7).
+        as_built_full = bilinear(S, a) - 2 * gas_side_margin
+
+    i.e. the full bilinear StripArc reduced only by the symmetric
+    gas_side_margin wall clearance (SumoConfig::gas_side_margin, 0.60 mm by
+    default). The margin is an intended physical wall, not a defect: it trims a
+    few percent of active gas so neighbouring cassettes do not interpenetrate
+    (see fix_overlaps.md / endcap_comparison_notes.md §14).
+
+    This isolates the side-width shape from the placement residual
+    (world_residuals): the bilinear PARAMETERS match the XML almost exactly
+    (ratio_xml_over_bilinear ~ 1.000 for all modules), and the as-built gas is
+    that same width minus the wall margin (ratio_xml_over_asbuilt slightly > 1).
+
+    Parameters
+    ----------
+    gas_side_margin : float
+        Must match include/DetectorConfig.hh SumoConfig::gas_side_margin (mm).
 
     Returns a DataFrame with one row per (module, strip, wire), columns:
         module, strip, wire, xml_strip_arc, bilinear_strip_arc,
         asbuilt_strip_arc, ratio_xml_over_bilinear, ratio_xml_over_asbuilt,
-        clamp_binds.
+        margin_loss_frac.
     """
     if cassette_params_json is None:
         cassette_params_json = _load_default_params_json()
@@ -371,21 +386,19 @@ def asbuilt_side_width(
     for N in range(1, 6):
         key = f"SUMO{N}"
         coeffs = cassette_params_json[key]["strip_arc_bilinear"]
-        side_step = cassette_params_json[key]["side_step_mm"]
-        max_side_half = side_step / 2.0 - (ALTHICK / 2.0 + BTHICK)
         for S in range(16):
             for a in range(16):
                 xml_arc = hexahedron_dims(xml.corners_array(N, S, a, 0))["strip_arc"]
                 bilinear_full = _strip_arc_bilinear(S, a, coeffs)
-                clamped_full = min(bilinear_full / 2.0, max_side_half) * 2.0
+                asbuilt_full = bilinear_full - 2.0 * gas_side_margin
                 rows.append({
                     "module": N, "strip": S, "wire": a,
                     "xml_strip_arc": xml_arc,
                     "bilinear_strip_arc": bilinear_full,
-                    "asbuilt_strip_arc": clamped_full,
+                    "asbuilt_strip_arc": asbuilt_full,
                     "ratio_xml_over_bilinear": xml_arc / bilinear_full if bilinear_full else float("nan"),
-                    "ratio_xml_over_asbuilt": xml_arc / clamped_full if clamped_full else float("nan"),
-                    "clamp_binds": bool(bilinear_full / 2.0 > max_side_half),
+                    "ratio_xml_over_asbuilt": xml_arc / asbuilt_full if asbuilt_full else float("nan"),
+                    "margin_loss_frac": (2.0 * gas_side_margin / bilinear_full) if bilinear_full else float("nan"),
                 })
     return pd.DataFrame(rows)
 
@@ -402,9 +415,10 @@ def kabsch_sanity(res: pd.DataFrame) -> dict:
     Unlike the Mantel (different frames; see
     geometry/surface/comparison_notes.md §6), the LUT and to_world(XML) here
     are BOTH already in the world frame, so R ~ I and |t| ~ 0 are EXPECTED.
-    A rigid fit that still leaves a large residual confirms the discrepancy
-    is a genuine per-voxel shape/orientation error (the strip-tilt fan), not
-    a frame offset.
+    A rigid fit that still leaves a residual confirms the discrepancy is a
+    genuine per-voxel shape error (the sub-mm voxel-model floor), not a frame
+    offset or a residual bulk rotation -- with the per-cassette (R, t) table
+    the fit is now essentially the identity (R ~ I, |t| ~ 0).
     """
     A = res[["x_lut", "y_lut", "z_lut"]].to_numpy()
     B = res[["x_xml", "y_xml", "z_xml"]].to_numpy()
@@ -440,9 +454,10 @@ def _summarize_pass_fail(
       cassette depth / gas_height ratio     within 2%  (reused, cassette-local)
       strip_arc bilinear-vs-XML ratio       within 2%  (parameter fidelity)
       strip/wire/side pitch ratio           within 1%
-    The as-built (clamped) side-width ratio is reported as an informational
-    finding, not gated against a threshold: the clamp is known/expected to
-    bind for every voxel (see endcap_comparison_notes.md §7).
+    The as-built side-width ratio is reported as an informational finding, not
+    gated against a threshold: the gas_side_margin intentionally trims a few
+    percent of active gas as a physical wall clearance (see
+    endcap_comparison_notes.md §14).
     """
     rows: list[dict] = []
 
@@ -478,7 +493,7 @@ def _summarize_pass_fail(
 
     asbuilt_ratio = asbuilt_side.groupby("module")["ratio_xml_over_asbuilt"].median()
     for N, v in asbuilt_ratio.items():
-        add("n/a", int(N), "strip_arc_asbuilt_clamped_ratio (informational)",
+        add("n/a", int(N), "strip_arc_asbuilt_ratio (informational)",
             float(v), float("nan"), None)
 
     return pd.DataFrame(rows)
