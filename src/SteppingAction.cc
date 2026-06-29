@@ -122,14 +122,13 @@ void SteppingAction::UserSteppingAction(const G4Step* fStep)
 
 		         // Parse module/strip/wire/side from the gas-voxel logical name:
 		         //   GasLayer_<EF|ER>_M<N>_S<ss>_W<aa>_C<c>
-		         G4int pM = str_vol.find("_M");
-		         G4int N    = atoi(str_vol.substr(pM + 2, 1).c_str());
-		         G4int pS = str_vol.find("_S");
-		         G4int S    = atoi(str_vol.substr(pS + 2, 2).c_str());
-		         G4int pW = str_vol.find("_W");
-		         G4int aa   = atoi(str_vol.substr(pW + 2, 2).c_str());
-		         G4int pC = str_vol.find("_C");
-		         G4int side = atoi(str_vol.substr(pC + 2, 1).c_str());
+		         auto field = [&](const char* key, int w) {
+		           return atoi(str_vol.substr(str_vol.find(key) + 2, w).c_str());
+		         };
+		         G4int N    = field("_M", 1);
+		         G4int S    = field("_S", 2);
+		         G4int aa   = field("_W", 2);
+		         G4int side = field("_C", 1);
 
 		         // Cassette assembly imprint counter: imp_no = cassette*fn_sectors + (sector-1) + 1.
 		         mod_no = N;                           // SUMO module type 1..5

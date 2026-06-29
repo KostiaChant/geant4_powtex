@@ -45,7 +45,8 @@ class SumoVoxelGrid
     /// @param nWires   number of wire voxels  (from SumoConfig::n_wires)
     SumoVoxelGrid(const SumoModuleConfig& module, G4int moduleN, const G4String& tag,
                   G4double Althick, G4double Bthick, G4int nStrips, G4int nWires,
-                  G4double gas_side_margin, G4double gas_wire_margin);
+                  G4double gas_side_margin_outer, G4double gas_side_margin_inner,
+                  G4double gas_wire_margin);
 
     /// Create the gas voxel logical volumes.
     void Build(G4Material* gas_mat,
@@ -63,12 +64,14 @@ class SumoVoxelGrid
 
     // Envelope half-extents derived from the voxel lattice (for the haube).
 
-    /// Side-direction (x_c) outer gas-face position at strip face S_face and wire
-    /// index a (bilinear in both). Linear extrapolation to a = -0.5 and
-    /// NWires()-0.5 gives the four envelope corners used to build the haube G4Trap.
-    G4double HalfSideAt(G4double S_face, G4double a) const
+    /// Side-direction (x_c) |x| of the OUTER (neighbour-facing) gas face at strip face
+    /// S_face and wire index a (bilinear in both, margin-included). Single source of
+    /// truth for the gas outer face: the haube cavity corners are built directly from
+    /// this so they cannot drift from the gas voxels. Linear extrapolation to a = -0.5
+    /// and NWires()-0.5 gives the four envelope corners used to build the haube G4Trap.
+    G4double GasOuterFaceX(G4double S_face, G4double a) const
     {
-      return cathode_half_ + StripArc(S_face, a);
+      return cathode_half_ + StripArc(S_face, a) - gas_side_margin_outer_;
     }
 
     /// Wire-direction (y_c) envelope half-extent at strip face S_face
@@ -85,6 +88,20 @@ class SumoVoxelGrid
     G4double GasHeight(G4double S) const;       ///< wire-direction voxel extent
     G4double StripArc(G4double S, G4double a) const; ///< side-direction voxel extent
 
+    // Gas face-x single source of truth. GasOuterFaceX() (public, above) gives the outer
+    // face; these give the flat inner face and the derived half-width / face centre, so
+    // Build() (half-widths + side tilt) and Center() (centroid) cannot algebraically
+    // drift from one another regardless of the StripArc(S,a) model.
+
+    /// |x| of the INNER (cathode-facing) gas face — pinned flat, independent of S.
+    G4double InnerFaceX() const { return cathode_half_ + gas_side_margin_inner_; }
+    /// Gas voxel half-width (x_c) at strip face S_face, wire a.
+    G4double HalfWidthAt(G4double S_face, G4double a) const
+    { return (GasOuterFaceX(S_face, a) - InnerFaceX()) / 2.0; }
+    /// |x| of the gas voxel face centre at strip face S_face, wire a.
+    G4double FaceCentreX(G4double S_face, G4double a) const
+    { return (GasOuterFaceX(S_face, a) + InnerFaceX()) / 2.0; }
+
     SumoModuleConfig module_;
     G4int moduleN_;
     G4String tag_;
@@ -93,9 +110,10 @@ class SumoVoxelGrid
     G4int n_wires_;
 
     // Derived once in the constructor (valid before Build()).
-    G4double cathode_half_    = 0.;  ///< half-thickness of the central cathode (x_c)
-    G4double gas_side_margin_ = 0.;  ///< symmetric x half-width reduction per voxel
-    G4double gas_wire_margin_ = 0.;  ///< symmetric y half-height reduction per voxel
+    G4double cathode_half_          = 0.;  ///< half-thickness of the central cathode (x_c)
+    G4double gas_side_margin_outer_ = 0.;  ///< x reduction on the outer (neighbour) face
+    G4double gas_side_margin_inner_ = 0.;  ///< x reduction on the inner (cathode) face
+    G4double gas_wire_margin_       = 0.;  ///< symmetric y half-height reduction per voxel
 
     // [S][a][side] -> logical volume.
     std::vector<std::vector<std::vector<G4LogicalVolume*>>> logical_;

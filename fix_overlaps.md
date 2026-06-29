@@ -729,3 +729,27 @@ correctly.** Config restored to the pre-scan working state: `no_modulesM=1`, `n_
 `init_angleM=-36°`, `enable_mantel=true`, `enable_frontal_endcap=false`, `enable_rear_endcap=true`,
 `gas_side_margin=0.60 mm`; recompiled. On-disk LUTs / `myfile_info.txt` reflect the Step-F full-ring
 run and will be overwritten on the next normal run.
+
+
+## 15. Stage 1 inner-gas recovery (`plan_gas_recovery.md`, 2026-06-26)
+
+Recovers the inner (cathode-facing) gas margin so the gas abuts its own B4C converter. The §13
+fan-hug haube, the cassette placement, and the **outer** margin are all unchanged — only the gas
+voxels in `SumoVoxelGrid` change.
+
+- **Config:** `gas_side_margin` → `gas_side_margin_outer` (0.60 mm, unchanged role); new
+  `gas_side_margin_inner = 0.01 mm`. Side carve is now asymmetric:
+  `dx = (StripArc − m_inner − m_outer)/2`.
+- **`Center()` now has a margin term** (supersedes the §14.5 "no margin term" note): the centroid
+  shifts **0.295 mm inward** (`(m_outer−m_inner)/2`). The LUT follows it. World residual *improved*
+  to 0.28–0.57 mm median (was ~1.2 mm), all < 2 mm.
+- **Flat-inner-face fix:** a naive small `m_inner` tilts the inner face ~0.25·(arc_bS+arc_bSa·a)
+  (≤40 µm) into the central cathode, because `Build()` uses strip-face arcs while `Center()` uses
+  the strip-centre arc. Pinned flat via a per-side `G4Trap` x-tilt `Tx=(dx2−dx1)/2` folded into
+  `pTheta/pPhi`; outer faces unchanged.
+- **Strict census correction:** §13/§14 used the *default* `/geometry/test/run`, which under-reports
+  (tolerance 0, 1 report/volume, stochastic). Under `macros/check_endcap_overlaps_census.mac`
+  (tol 1 µm, res 5000, cap lifted) the symmetric-0.60 baseline actually showed ~37 µm gas↔haube
+  pokes; after the flat-inner fix **gas-involved overlaps = 0 at n_sectors=1 and 3**. The inert
+  `Haube↔Haube` ~148 µm remains (generic-trap checker artefact, pre-existing, out of scope).
+- **Out of scope (Stage 2):** the outer-face recovery (0.60 → ~0.30 mm) needs a per-wire-band haube.

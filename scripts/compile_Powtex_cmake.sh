@@ -10,7 +10,7 @@ cmake -DGeant4_DIR=~/g4new/geant4-11.0.2-install/lib/Geant4-11.0.2 ../
 echo "   "
 echo "compiling Powtex.cc........"
 echo "   "
-make -j4
+make -j6
 echo "  "
 
 if [ -e Powtex ]
