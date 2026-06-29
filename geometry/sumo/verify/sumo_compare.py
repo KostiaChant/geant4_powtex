@@ -345,34 +345,39 @@ def _load_default_params_json() -> dict:
 def asbuilt_side_width(
     xml: SumoXML,
     cassette_params_json: dict | None = None,
-    gas_side_margin: float = 0.60,
+    gas_side_margin_outer: float = 0.60,
+    gas_side_margin_inner: float = 0.01,
 ) -> pd.DataFrame:
     """
     Compare the XML hexahedron strip_arc (side-direction extent) to (a) the
     bilinear model fitted in Step 1, and (b) the AS-BUILT value the current
     C++ SumoVoxelGrid constructs.
 
-    Since the Step-7 shape fix, SumoVoxelGrid no longer clamps the side width
-    against the central cathode; it builds (see the dx1/dx2 lines in
-    SumoVoxelGrid::Build):
+    Since the Stage-1 gas-recovery change (plan_gas_recovery.md) the side carve
+    is ASYMMETRIC: the inner (cathode-facing) face abuts its own B4C converter
+    (recovered) and only the outer (neighbour-facing) face keeps the
+    overlap-limited wall margin. SumoVoxelGrid::Build constructs (see the
+    dx1/dx2 lines, the inner face is held flat by the per-side trap x-tilt):
 
-        as_built_full = bilinear(S, a) - 2 * gas_side_margin
+        as_built_full = bilinear(S, a) - gas_side_margin_inner - gas_side_margin_outer
 
-    i.e. the full bilinear StripArc reduced only by the symmetric
-    gas_side_margin wall clearance (SumoConfig::gas_side_margin, 0.60 mm by
-    default). The margin is an intended physical wall, not a defect: it trims a
-    few percent of active gas so neighbouring cassettes do not interpenetrate
-    (see fix_overlaps.md / endcap_comparison_notes.md §14).
+    with gas_side_margin_outer = SumoConfig::gas_side_margin_outer (0.60 mm,
+    neighbour/haube clearance) and gas_side_margin_inner =
+    SumoConfig::gas_side_margin_inner (0.01 mm, cathode clearance epsilon). The
+    inner recovery roughly halves the as-built gas loss vs the previous
+    symmetric 2*0.60 mm carve (see endcap_comparison_notes.md §15).
 
     This isolates the side-width shape from the placement residual
     (world_residuals): the bilinear PARAMETERS match the XML almost exactly
     (ratio_xml_over_bilinear ~ 1.000 for all modules), and the as-built gas is
-    that same width minus the wall margin (ratio_xml_over_asbuilt slightly > 1).
+    that same width minus the asymmetric margins (ratio_xml_over_asbuilt slightly
+    > 1).
 
     Parameters
     ----------
-    gas_side_margin : float
-        Must match include/DetectorConfig.hh SumoConfig::gas_side_margin (mm).
+    gas_side_margin_outer, gas_side_margin_inner : float
+        Must match include/DetectorConfig.hh SumoConfig::gas_side_margin_outer /
+        gas_side_margin_inner (mm).
 
     Returns a DataFrame with one row per (module, strip, wire), columns:
         module, strip, wire, xml_strip_arc, bilinear_strip_arc,
@@ -382,6 +387,7 @@ def asbuilt_side_width(
     if cassette_params_json is None:
         cassette_params_json = _load_default_params_json()
 
+    margin_total = gas_side_margin_inner + gas_side_margin_outer
     rows = []
     for N in range(1, 6):
         key = f"SUMO{N}"
@@ -390,7 +396,7 @@ def asbuilt_side_width(
             for a in range(16):
                 xml_arc = hexahedron_dims(xml.corners_array(N, S, a, 0))["strip_arc"]
                 bilinear_full = _strip_arc_bilinear(S, a, coeffs)
-                asbuilt_full = bilinear_full - 2.0 * gas_side_margin
+                asbuilt_full = bilinear_full - margin_total
                 rows.append({
                     "module": N, "strip": S, "wire": a,
                     "xml_strip_arc": xml_arc,
@@ -398,7 +404,7 @@ def asbuilt_side_width(
                     "asbuilt_strip_arc": asbuilt_full,
                     "ratio_xml_over_bilinear": xml_arc / bilinear_full if bilinear_full else float("nan"),
                     "ratio_xml_over_asbuilt": xml_arc / asbuilt_full if asbuilt_full else float("nan"),
-                    "margin_loss_frac": (2.0 * gas_side_margin / bilinear_full) if bilinear_full else float("nan"),
+                    "margin_loss_frac": (margin_total / bilinear_full) if bilinear_full else float("nan"),
                 })
     return pd.DataFrame(rows)
 

@@ -49,7 +49,7 @@ struct MantelConfig
   G4double dist_det = 800. * mm; // sample-to-segment reference distance
   // From the IDF, the initial placement angle should be -36 degrees
   // if you see a different value here, it is for visualisation purposes
-  G4double init_angleM = 70.;    // module ring start angle (degrees)
+  G4double init_angleM = -36.;    // module ring start angle (degrees)
   G4double dthetaM = 0.469 * deg; // angular pitch between neighboring strips
 
   // Clearances.
@@ -136,15 +136,22 @@ struct SumoConfig
   // Gas-voxel clearance margins (shared across all five SUMO module types).
   // Promote to SumoModuleConfig if per-module tuning is needed.
 
-  /// Side-direction (x_c) half-width reduction applied symmetrically to each gas
-  /// voxel, keeping its centre fixed (so the lookup-table centres are unchanged).
-  /// Opens clearance toward adjacent cassettes. With the fan-hugging G4GenericTrap
-  /// haube (fix_overlaps.md §13), 0.60 mm is the measured minimum that pulls every
-  /// haube far enough inward to eliminate ALL gas-involved inter-cassette overlaps
-  /// (gas↔neighbour-haube → 0 at n_sectors=1 and 3); 0.50 mm leaves ≤148 µm.
-  /// Cost ~2.0–2.8 % active gas. Re-tune via macros/check_endcap_overlaps.mac if the
-  /// cassette geometry or placement changes.
-  G4double gas_side_margin = 0.60 * mm;
+  /// Side-direction (x_c) half-width reduction applied to the OUTER (neighbour-
+  /// facing) gas face only. This is the overlap-limited face: with the fan-hugging
+  /// G4GenericTrap haube (fix_overlaps.md §13), 0.60 mm is the measured minimum that
+  /// pulls every haube far enough inward to eliminate ALL gas-involved inter-cassette
+  /// overlaps (gas↔neighbour-haube → 0 at n_sectors=1 and 3); 0.50 mm leaves ≤148 µm.
+  /// Re-tune via macros/check_endcap_overlaps.mac if the cassette geometry or
+  /// placement changes. The inner (cathode-facing) face uses gas_side_margin_inner.
+  G4double gas_side_margin_outer = 0.60 * mm;
+
+  /// Side-direction (x_c) half-width reduction applied to the INNER (cathode-facing)
+  /// gas face. Unlike the outer face this has no neighbour and no overlap role: the
+  /// gas physically abuts its own B4C converter (as on the Mantel), so this is just a
+  /// small clearance epsilon (10 µm) — > 0 to avoid a touching-surface contact with
+  /// the central converter, ≪ the ~61 µm Mantel structural baseline, comparable to
+  /// the 5 µm gas_wire_margin. See plan_gas_recovery.md.
+  G4double gas_side_margin_inner = 0.01 * mm;
 
   /// Wire-direction (y_c) half-height reduction applied symmetrically to each gas
   /// voxel. Converts the exact (floating-point-noisy) face-to-face contact between
@@ -155,7 +162,7 @@ struct SumoConfig
   // Phi tiling about the world −z axis (geometry/sumo/extract/endcap_geometry.md §3–4).
   // 24 copies × 12° = 288° centre-to-centre span (276° first-to-last); 84° gap
   // on the far side of the instrument housing (no cassettes there by design).
-  G4int    n_sectors     = 1; // TEMP: 1 sector for intra-module overlap check
+  G4int    n_sectors     = 1; // sectors built; 1 for intra-cassette checks, 24 for production
   G4double phi_start = -60. * deg;  ///< first phi copy angle
   G4double phi_step  =  12. * deg;  ///< step between copies
 

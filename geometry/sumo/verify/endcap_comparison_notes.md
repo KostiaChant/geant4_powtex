@@ -707,3 +707,52 @@ SUMO endcap's wire-wire overlaps (§14.1). The "≤ Mantel" criterion therefore 
 **Step A is complete.** Steps D and E can now use Census A and extrapolated Census B as
 their concrete pass/fail tables.
 
+
+## §16 — Stage 1 inner-gas recovery (`plan_gas_recovery.md`, 2026-06-26)
+
+Recovered the inner (cathode-facing) side margin so the gas abuts its own B4C
+converter, mirroring the Mantel. The cassette placement and the **outer**
+(neighbour-facing) margin are unchanged; only `SumoVoxelGrid`'s gas voxels change.
+
+**Config:** `SumoConfig::gas_side_margin` → renamed `gas_side_margin_outer` (0.60 mm,
+unchanged meaning); new `gas_side_margin_inner = 0.01 mm`. As-built side width is now
+`bilinear(S,a) − gas_side_margin_inner − gas_side_margin_outer` (was `− 2·0.60`). This
+**roughly halves** the as-built gas loss: per `asbuilt_side_width()` the side-width loss
+is now **5.7 – 7.9 %/module** (SUMO1 7.9, SUMO2 6.4, SUMO3 5.7, SUMO4 6.3, SUMO5 6.5),
+down from ~11–15 %; `ratio_xml_over_asbuilt` ≈ 1.06–1.08.
+
+**Why the naive epsilon failed (and the fix).** `Build()` sizes voxel half-widths from
+the strip-**face** arcs `StripArc(S±0.5,a)`, while `Center()` uses the strip-**centre**
+arc `StripArc(S,a)`. With a tiny `m_inner` the inner face *tilts* `~0.25·(arc_bS+arc_bSa·a)`
+(up to ~40 µm, SUMO3) **into the central cathode** at the far strip face — the old 0.60 mm
+symmetric margin had masked this. Fix: pin the inner face flat by giving the `G4Trap` a
+per-side x-direction face-centre shift `Tx=(dx2−dx1)/2`, folded into `pTheta/pPhi` next to
+the existing y-taper (reduces to the old taper when `dx2==dx1`). This also rebuilds the
+**outer** face from the strip-*face* arcs — matching how the haube cavity corners are
+defined (`HalfSideAt` at the faces) — so it incidentally removed a *pre-existing* gas↔haube
+poke too.
+
+**Strict overlap census (supersedes the §14 default-resolution numbers).** The default
+`/geometry/test/run` (tolerance 0, capped 1 report/volume, stochastic) **under-reports** —
+this is why earlier sections believed the endcap was overlap-clean. Use
+`macros/check_endcap_overlaps_census.mac` (tolerance 0.001 mm, resolution 5000,
+`maximum_errors` lifted). Findings, frontal endcap, `enable_mantel=false`:
+
+| build | n_sectors | gas-involved overlaps | inert Haube↔Haube |
+|---|---|---|---|
+| baseline (sym 0.60) | 1 | ~37 µm gas↔haube, ~35 µm gas↔conv-haube (boolean/generic-trap checker artefacts) | 148.7 µm |
+| **Stage 1 (flat inner)** | **1** | **0** | 145–149 µm (unchanged) |
+| **Stage 1 (flat inner)** | **3** | **0** | 145–149 µm (unchanged) |
+
+Gas-involved overlaps are **0** at both sector scales. The remaining inert `Haube↔Haube`
+~148 µm (generic-trap boolean checker artefact, above the §15 ~61 µm Mantel baseline) is
+**pre-existing and unchanged by this work** — a separate, still-open item.
+
+**World residual (re-checked, full 24-sector ring, both endcaps):** median per module
+0.28–0.57 mm, all `< 2 mm`. The 0.295 mm inward centroid shift *improved* the residual vs
+the prior ~1.2 mm floor (LUT centre now sits closer to the XML cell centre). `pass_fail`
+table: 0 failures.
+
+**Out of scope (Stage 2):** recovering the **outer** face (drop 0.60 → wall-limited
+~0.30 mm) needs a tighter per-wire-band haube — deferred.
+
