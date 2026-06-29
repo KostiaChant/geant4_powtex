@@ -9,7 +9,6 @@
 #include "G4AssemblyVolume.hh"
 #include "G4Box.hh"
 #include "G4LogicalVolume.hh"
-#include "G4PhysicalVolumeStore.hh"
 #include "G4RotationMatrix.hh"
 #include "G4SubtractionSolid.hh"
 #include "G4SystemOfUnits.hh"
@@ -68,16 +67,31 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     // Cassette template (built once) and its voxel grid.
     SumoVoxelGrid grid(module, moduleN, tag_, config_.Althick, config_.Bthick,
                        config_.n_strips, config_.n_wires,
-                       config_.gas_side_margin, config_.gas_wire_margin);
+                       config_.gas_side_margin_outer, config_.gas_side_margin_inner,
+                       config_.gas_wire_margin);
     grid.Build(materials_.Gas(), vis_.gas_side0, vis_.gas_side1);
+
+    // Cassette-local voxel centres are invariant across all (cassette, phi sector)
+    // copies, so compute them once per module and reuse them in both the assembly loop
+    // and the per-copy lookup-table loop below (avoids re-running StripArc/GasHeight for
+    // every phi copy).
+    const G4int nS = grid.NStrips();
+    const G4int nW = grid.NWires();
+    auto centreIndex = [nW](G4int S, G4int a, G4int side) { return (S * nW + a) * 2 + side; };
+    std::vector<G4ThreeVector> local_centres;
+    local_centres.reserve(static_cast<std::size_t>(nS) * nW * 2);
+    for (G4int S = 0; S < nS; ++S)
+      for (G4int a = 0; a < nW; ++a)
+        for (G4int side = 0; side < 2; ++side)
+          local_centres.push_back(grid.Center(S, a, side));
 
     G4AssemblyVolume* cassetteAssembly = new G4AssemblyVolume();
 
     // Gas voxels.
-    for (G4int S = 0; S < grid.NStrips(); ++S) {
-      for (G4int a = 0; a < grid.NWires(); ++a) {
+    for (G4int S = 0; S < nS; ++S) {
+      for (G4int a = 0; a < nW; ++a) {
         for (G4int side = 0; side < 2; ++side) {
-          G4Transform3D tv(identity, grid.Center(S, a, side));
+          G4Transform3D tv(identity, local_centres[centreIndex(S, a, side)]);
           cassetteAssembly->AddPlacedVolume(grid.Logical(S, a, side), tv);
         }
       }
@@ -92,19 +106,20 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     // Side direction (X): four bilinear corners of the shrunk gas fan.
     // a = -0.5 is the outer edge of the lowest wire row (y = -Gy at that face);
     // a = NWires()-0.5 is the outer edge of the highest wire row (y = +Gy).
-    // Subtracting gas_side_margin makes the cavity track the shrunk gas voxels.
-    const G4double m      = config_.gas_side_margin;
     const G4double Althick = config_.Althick;
     const G4double Bthick  = config_.Bthick;
 
-    // Gas-envelope corners at the cassette strip faces. Evaluating HalfSideAt at
-    // a=0 / a=NWires but placing them at the y=∓Gy extremes (a=-0.5 / NWires-0.5)
-    // builds in a ~arc_ba/2 outward clearance, which contains the discrete-wire
-    // staircase WITHOUT an explicit haube_clr fudge (verified by overlap census).
-    const G4double Gx_n_lo = grid.HalfSideAt(-0.5,                 0             ) - m;
-    const G4double Gx_n_hi = grid.HalfSideAt(-0.5,                 grid.NWires() ) - m;
-    const G4double Gx_f_lo = grid.HalfSideAt(grid.NStrips() - 0.5, 0             ) - m;
-    const G4double Gx_f_hi = grid.HalfSideAt(grid.NStrips() - 0.5, grid.NWires() ) - m;
+    // Gas-envelope corners taken straight from the grid's outer gas face
+    // (GasOuterFaceX already includes the outer margin), so the cavity tracks the gas
+    // voxels' neighbour-facing face by construction. Evaluating at a=0 / a=NWires but
+    // placing them at the y=∓Gy extremes (a=-0.5 / NWires-0.5) builds in a ~arc_ba/2
+    // outward clearance, which contains the discrete-wire staircase WITHOUT an explicit
+    // haube_clr fudge (verified by overlap census). The inner-face recovery
+    // (gas_side_margin_inner) grows gas toward x=0 only, leaving this envelope fixed.
+    const G4double Gx_n_lo = grid.GasOuterFaceX(-0.5,                 0             );
+    const G4double Gx_n_hi = grid.GasOuterFaceX(-0.5,                 grid.NWires() );
+    const G4double Gx_f_lo = grid.GasOuterFaceX(grid.NStrips() - 0.5, 0             );
+    const G4double Gx_f_hi = grid.GasOuterFaceX(grid.NStrips() - 0.5, grid.NWires() );
 
     // No haube_clr: the cavity hugs the bilinear gas fan exactly. The B4C and Al
     // shells grow outward by Bthick / Althick (cos_gy correction on the y-taper walls).
@@ -222,31 +237,17 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
         G4Transform3D t3(Rfull, trans);
         cassetteAssembly->MakeImprint(world, t3, 0, false);
 
-        // Lookup-table records (world voxel centres) for this copy.
-        for (G4int S = 0; S < grid.NStrips(); ++S) {
-          for (G4int a = 0; a < grid.NWires(); ++a) {
+        // Lookup-table records (world voxel centres) for this copy. Reuse the
+        // precomputed cassette-local centres; only the rigid copy transform varies.
+        for (G4int S = 0; S < nS; ++S) {
+          for (G4int a = 0; a < nW; ++a) {
             for (G4int side = 0; side < 2; ++side) {
-              const G4ThreeVector w = Rfull * grid.Center(S, a, side) + trans;
+              const G4ThreeVector w = Rfull * local_centres[centreIndex(S, a, side)] + trans;
               records.push_back({det_id_, i + 1, moduleN, k, a, S, side,
                                  w.x() / mm, w.y() / mm, w.z() / mm});
             }
           }
         }
-      }
-    }
-  }
-
-  // Print a few generated physical-volume names to confirm the imprint decode.
-  {
-    G4PhysicalVolumeStore* store = G4PhysicalVolumeStore::GetInstance();
-    const G4String needle = "GasLayer_" + tag_;
-    G4int printed = 0;
-    for (auto* pv : *store) {
-      if (printed >= 4) break;
-      const G4String& nm = pv->GetName();
-      if (nm.find(needle) != std::string::npos) {
-        G4cout << "  [endcap PV name] " << nm << G4endl;
-        ++printed;
       }
     }
   }
