@@ -51,7 +51,7 @@ import pandas as pd
 # ── shared helpers from the surface comparison engine ─────────────────────────
 # Import only the geometry-agnostic helpers; surface/ scripts are left untouched.
 # (this file lives in geometry/sumo/extract/, so surface/ is two levels up)
-_SURFACE_DIR = Path(__file__).parent.parent.parent / "surface"
+_SURFACE_DIR = Path(__file__).parent.parent.parent.parent / "surface"
 if str(_SURFACE_DIR) not in sys.path:
     sys.path.insert(0, str(_SURFACE_DIR))
 from grid_compare import hexahedron_dims  # noqa: E402
@@ -443,12 +443,15 @@ def extract_all_params(xml: "SumoXML") -> dict[int, SumoCassetteParams]:
 
 # ── Self-test / usage demo ────────────────────────────────────────────────────
 if __name__ == "__main__":
-    _xml_path = Path(__file__).parent / "POWTEXsumo.xml"
+    # POWTEXsumo.xml / sumo_xml.py live in extract/ (this file was archived one
+    # level deeper, into extract/legacy/, when extract/ was reworked — see
+    # ../endcap_geometry.md and legacy/README.md).
+    _xml_path = Path(__file__).parent.parent / "POWTEXsumo.xml"
     print(f"Loading {_xml_path} …")
 
     import importlib.util
     spec = importlib.util.spec_from_file_location(
-        "sumo_xml", Path(__file__).parent / "sumo_xml.py"
+        "sumo_xml", Path(__file__).parent.parent / "sumo_xml.py"
     )
     sumo_xml_mod = importlib.util.load_from_spec(spec)
     spec.loader.exec_module(sumo_xml_mod)  # type: ignore[union-attr]
