@@ -494,15 +494,20 @@ def _self_test(xml_path: Path, params_json_path: Path) -> None:
 
 
 if __name__ == "__main__":
+    # This file was archived one level deeper, into extract/legacy/, when extract/
+    # was reworked (see ../endcap_geometry.md and legacy/README.md). POWTEXsumo.xml
+    # and sumo_xml.py live in extract/; sumo_cassette_params.json moved here with us.
     _dir = Path(__file__).parent
+    import sys
+    sys.path.insert(0, str(_dir.parent))
     _self_test(
-        xml_path       = _dir / "POWTEXsumo.xml",
+        xml_path       = _dir.parent / "POWTEXsumo.xml",
         params_json_path = _dir / "sumo_cassette_params.json",
     )
 
     # Generate endcap_placement.json
     params = extract_endcap_params(
-        xml_path       = _dir / "POWTEXsumo.xml",
+        xml_path       = _dir.parent / "POWTEXsumo.xml",
         params_json_path = _dir / "sumo_cassette_params.json",
     )
     out_path = _dir / "endcap_placement.json"
