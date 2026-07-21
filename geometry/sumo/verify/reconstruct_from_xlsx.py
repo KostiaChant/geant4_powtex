@@ -1,31 +1,34 @@
-"""Reconstruct the POWTEXsumo.xml voxel-CENTER map from the CDT xlsx alone.
+"""Reconstruct the POWTEXsumo.xml voxel-center map from the CDT xlsx alone.
 
-The workbook ``POWTEX SUMOx - Voxelpositionen`` stores, per SUMO type, only the
+The Excel workbook POWTEX SUMOx - Voxelpositionen stores, per SUMO type, only the
 8 outer corners of the module's sensitive volume ("Eckpunkte") plus the
-``Nc x 16 x 16`` voxel count -- it does NOT tabulate the interior voxels.  This
-module reconstructs every voxel *center* by **trilinear subdivision** of those 8
-corners (no external fit, no ``sumo_cassette_params.json``), and cross-checks the
-result against the explicit ``<location>`` values in ``POWTEXsumo.xml``.
+Nc x 16 x 16 voxel count; it does not tabulate the interior voxels. This
+module reconstructs every voxel center by trilinear subdivision of those 8
+corners (no external fit, no sumo_cassette_params.json), and cross-checks the
+result against the explicit <location> values in POWTEXsumo.xml.
 
-Result (see ``reconstruct_voxelmap_from_xlsx.ipynb`` for the derivation): the XML
-voxel centers -- AND the voxel shapes (hexahedron corners) -- are an *exact*
+Result (see reconstruct_voxelmap_from_xlsx.ipynb for the derivation): the XML
+voxel centers, and the voxel shapes (hexahedron corners), are an exact
 trilinear lattice of the 8 envelope corners for all five types. There are two
 independent sources for those 8 corners in the workbook, and they should not be
 mixed within one reconstruction:
 
-* ``read_envelope()`` -- each ``Sumo{t}`` sheet's own hand-typed Eckpunkte table
-  (rows 24-31, global mm). SUMO1-3 match the XML exactly; SUMO4 carries a uniform
-  ~0.44 mm transcription offset (no in-place fix available); SUMO5 has its VIR/VAL
-  cells transposed, swapped back by default (``correct_SUMO5=True``).
-* ``read_envelope_main()`` -- the ``Main`` sheet's local corner block, transformed
-  by that sheet's own live rotation-matrix formulas. Matches the XML exactly for
-  all five types, including SUMO4 -- the one defect ``read_envelope()`` cannot fix
-  in place.
+- read_envelope() reads each Sumo{t} sheet's own hand-typed Eckpunkte table
+  (rows 24-31, global mm). SUMO1-3 match the XML exactly; SUMO4 carries a
+  uniform ~0.44 mm transcription offset (no in-place fix available); SUMO5 has
+  its VIR/VAL cells transposed, swapped back by default (correct_SUMO5=True).
+- read_envelope_main() reads the Main sheet's local corner block, transformed
+  by that sheet's own live rotation-matrix formulas. Matches the XML exactly
+  for all five types, including SUMO4, the one defect read_envelope() cannot
+  fix in place. 
 
-``residuals()`` and ``shape_residuals()`` take a ``source_from_main`` flag to pick
-one source or the other, uniformly across all 5 types -- never a per-type mix.
+SUMO4 offset when read from Eckpunkte probably stems from some error either
+in the Python script used to calculate the global coordinates or in the copy-pasting
 
-Run ``python reconstruct_from_xlsx.py`` to print the residual table.
+residuals() and shape_residuals() take a source_from_main flag to pick one
+source or the other, uniformly across all 5 types, never a per-type mix.
+
+Run python reconstruct_from_xlsx.py to print the residual table.
 """
 
 import re
@@ -34,6 +37,7 @@ from pathlib import Path
 import numpy as np
 import openpyxl
 
+# Path to where I have the xlsx from CDT and the xml from Andreas Houben
 HERE = Path(__file__).resolve().parent
 XLSX = HERE.parent / "SUMO files" / "POWTEX SUMOx - Voxelpositionen Rev 04.12.2018.xlsx"
 XML = HERE.parent / "extract" / "POWTEXsumo.xml"
@@ -45,15 +49,15 @@ N_WIRE = 16
 
 # XML sector whose <hexahedron>/<location> blocks carry the un-rotated reference
 # geometry for each type (every phi copy and the opposite endcap are rotations of
-# these).  The xlsx global frame coincides with this sector's frame.
+# these). The xlsx global frame coincides with this sector's frame.
 REF_SECTOR = {1: "C0N000", 2: "C0N005", 3: "C0N005", 4: "C0N005", 5: "C0N005"}
 
-# The 8 envelope corners are named in German by octant.  They map onto the corners
+# The 8 envelope corners are named in German by octant. They map onto the corners
 # of the (strip, wire, plane) index cube as follows:
 #   V/H  Vorne/Hinten  (front/back)  -> strip axis   V = strip 0,   H = strip 15
 #   I/A  Innen/Aussen  (inner/outer) -> wire axis    I = wire 0,    A = wire 15
 #   L/R  Links/Rechts  (left/right)  -> plane axis   L = plane 0,   R = plane Nc-1
-# Values are (i_strip, i_wire, i_plane) each in {0, 1}.  Nc counts anode PLANES
+# Values are (i_strip, i_wire, i_plane) each in {0, 1}. Nc counts anode planes
 # (2 per physical cassette; cassette k = planes {2k, 2k+1} -- see SUMO_files_review.md §7).
 CORNER_INDEX = {
     "VIL": (0, 0, 0), "VIR": (0, 0, 1), "VAL": (0, 1, 0), "VAR": (0, 1, 1),
@@ -70,16 +74,16 @@ def load_xml_text():
 
 
 def read_envelope(t, wb=None, correct_SUMO5=True):
-    """Return {corner_name: xyz(mm)} for the 8 sensitive-volume corners of SUMO t.
+    """Return the 8 sensitive-volume corners of SUMO t as {corner_name: xyz(mm)}.
 
-    Read from the ``Sumo{t}`` sheet, rows 24-31, columns G/H/I (global mm); the
+    Read from the Sumo{t} sheet, rows 24-31, columns G/H/I (global mm); the
     corner name (VIL..HAR) is the first token of the label in column J.
 
-    This table is hand-populated (not a live formula). SUMO4 carries a ~0.44 mm
-    transcription offset not present in the ``Main`` sheet's local corner block --
-    see ``read_envelope_main()`` (no in-place fix for this one). SUMO5 has its VIR
-    and VAL cells transposed; if ``correct_SUMO5`` (default True), they are swapped
-    back before returning -- a within-sheet fix, not a substitution from ``Main``.
+    This table is hand-populated, not a live formula. SUMO4 carries a ~0.44 mm
+    transcription offset not present in the Main sheet's local corner block --
+    see read_envelope_main() (no in-place fix for this one). SUMO5 has its VIR
+    and VAL cells transposed; if correct_SUMO5 (default True), they are swapped
+    back before returning: a within-sheet fix, not a substitution from Main.
     """
     wb = wb or load_workbook()
     ws = wb[f"Sumo{t}"]
@@ -97,7 +101,7 @@ def read_envelope(t, wb=None, correct_SUMO5=True):
     return env
 
 
-# Main sheet, per SUMO type: the "Ortsvektor" row (module origin, col O = "Punkt:
+# Main sheet, per SUMO type: the Ortsvektor row (module origin, col O = "Punkt:
 # (x;y;z)") and the first row of the 8-row local-corner block (col A == t).
 MAIN_ORIGIN_ROW = {1: 74, 2: 75, 3: 76, 4: 77, 5: 78}
 MAIN_BLOCK_START = {1: 81, 2: 90, 3: 99, 4: 108, 5: 117}
@@ -108,7 +112,7 @@ MAIN_CORNER_ROW_ORDER = ["VIL", "HIL", "VAL", "HAL", "VIR", "HIR", "VAR", "HAR"]
 
 
 def _parse_point(label):
-    """'Punkt: (x;y;z)' (German-locale decimal commas) -> np.array([x, y, z])."""
+    """Parse a 'Punkt: (x;y;z)' label (German-locale decimal commas) into an xyz array."""
     inside = str(label).split("(")[1].split(")")[0]
     return np.array([float(v.replace(",", ".")) for v in inside.split(";")])
 
@@ -117,9 +121,9 @@ def read_local_frame(t, wb=None):
     """Return (R, origin, corners_loc) for SUMO t, from the Main sheet alone.
 
     R (3x3) and origin (3,) are the module's rotation matrix and translation, built
-    from Main's live ``MID``/``FIND`` axis-reference formulas (Sec 11.2-11.3 of the
-    notebook). ``corners_loc`` is Main's 8 hardcoded local hexahedron corners
-    (keyed like ``CORNER_INDEX``) for the module's two extreme planes.
+    from Main's live MID/FIND axis-reference formulas (Sec 11.2-11.3 of the
+    notebook). corners_loc is Main's 8 hardcoded local hexahedron corners
+    (keyed like CORNER_INDEX) for the module's two extreme planes.
     """
     wb = wb or load_workbook()
     main_ws = wb["Main"]
@@ -149,18 +153,18 @@ def read_envelope_main(t, wb=None):
     Sumo{t} sheet's Eckpunkte table.
 
     Verified (reconstruct_voxelmap_from_xlsx.ipynb Sec 12) to match the XML exactly
-    for all 5 types, including SUMO4 and SUMO5 -- where the Sumo{t} sheets' own
-    Eckpunkte tables carry the transcription defects noted in ``read_envelope()``.
+    for all 5 types, including SUMO4 and SUMO5, where the Sumo{t} sheets' own
+    Eckpunkte tables carry the transcription defects noted in read_envelope().
     """
     R, origin, corners_loc = read_local_frame(t, wb)
     return {name: R @ corners_loc[idx] + origin for name, idx in CORNER_INDEX.items()}
 
 
 def read_xml_centers(t, xml_text=None):
-    """Return (n, 6) array [strip, wire, plane, x, y, z(mm)] of XML voxel centers.
+    """Return an (n, 6) array of [strip, wire, plane, x, y, z(mm)] XML voxel centers.
 
-    Parses the reference-sector components ``SUMO{t}{sector}S###a###e#`` and their
-    ``<location>``; coordinates are converted from metres to millimetres.
+    Parses the reference-sector components SUMO{t}{sector}S###a###e# and their
+    <location>; coordinates are converted from metres to millimetres.
     """
     xml_text = xml_text if xml_text is not None else load_xml_text()
     pat = re.compile(
@@ -180,25 +184,34 @@ def read_xml_centers(t, xml_text=None):
 def trilinear(corners, u, v, w):
     """Trilinear interpolation of an 8-corner dict at (u, v, w) in [0, 1]^3.
 
-    ``corners`` is keyed by (i_strip, i_wire, i_plane) in {0,1}^3.
+    corners is keyed by (i_strip, i_wire, i_plane) in {0,1}^3.
     """
     out = np.zeros(3)
-    for iu in (0, 1):
-        wu = u if iu else 1 - u
-        for iv in (0, 1):
-            wv = v if iv else 1 - v
-            for iw in (0, 1):
-                ww = w if iw else 1 - w
-                out += wu * wv * ww * corners[(iu, iv, iw)]
+    out += (1 - u) * (1 - v) * (1 - w) * corners[(0, 0, 0)]
+    out += (1 - u) * (1 - v) * w * corners[(0, 0, 1)]
+    out += (1 - u) * v * (1 - w) * corners[(0, 1, 0)]
+    out += (1 - u) * v * w * corners[(0, 1, 1)]
+    out += u * (1 - v) * (1 - w) * corners[(1, 0, 0)]
+    out += u * (1 - v) * w * corners[(1, 0, 1)]
+    out += u * v * (1 - w) * corners[(1, 1, 0)]
+    out += u * v * w * corners[(1, 1, 1)]
+    # weights = np.array([
+    #     (1 - u) * (1 - v) * (1 - w), (1 - u) * (1 - v) * w,
+    #     (1 - u) * v * (1 - w),       (1 - u) * v * w,
+    #     u * (1 - v) * (1 - w),       u * (1 - v) * w,
+    #     u * v * (1 - w),             u * v * w,
+    # ])
+    # corners = np.array([corners[(iu, iv, iw)] for iu in (0, 1) for iv in (0, 1) for iw in (0, 1)])
+    # out = weights @ corners
     return out
 
 
 def reconstruct_centers(env, t):
-    """Generate voxel centers {(s,a,e): xyz(mm)} by trilinear subdivision of ``env``.
+    """Generate voxel centers {(s,a,e): xyz(mm)} by trilinear subdivision of env.
 
-    Voxel (strip s, wire a, plane e) sits at the CELL CENTER of the subdivision,
-    i.e. parameters ((s+.5)/16, (a+.5)/16, (e+.5)/Nc) -- because the envelope corners
-    are the OUTER corners of the extreme voxels, spanning the full grid.
+    Voxel (strip s, wire a, plane e) sits at the cell center of the subdivision,
+    i.e. parameters ((s+.5)/16, (a+.5)/16, (e+.5)/Nc), because the envelope corners
+    are the outer corners of the extreme voxels, spanning the full grid.
     """
     corners = {CORNER_INDEX[name]: xyz for name, xyz in env.items()}
     ne = N_ANODE_PLANE[t]
@@ -213,10 +226,10 @@ def reconstruct_centers(env, t):
 
 
 def best_fit_corners(rows, t):
-    """Least-squares 8 trilinear corners that best explain the XML centers ``rows``.
+    """Find the least-squares 8 trilinear corners that best explain the XML centers rows.
 
-    Returns (corners_dict, residual_mm array).  This tests whether the XML centers
-    are trilinear *at all*, independent of the (possibly defective) xlsx corners.
+    Returns (corners_dict, residual_mm array). This tests whether the XML centers
+    are trilinear at all, independent of the (possibly defective) xlsx corners.
     """
     s, a, e = rows[:, 0], rows[:, 1], rows[:, 2]
     ne = N_ANODE_PLANE[t]
@@ -238,14 +251,14 @@ def best_fit_corners(rows, t):
 
 
 def residuals(t, wb=None, xml_text=None, source_from_main=False, correct_SUMO5=True):
-    """Per-voxel distance (mm) between xlsx-reconstructed and XML voxel centers.
+    """Return the per-voxel distance (mm) between xlsx-reconstructed and XML voxel centers.
 
-    ``source_from_main=False`` (default) reads the envelope from the ``Sumo{t}``
-    sheet's own Eckpunkte table (``read_envelope()``). ``source_from_main=True``
-    reads it from the ``Main`` sheet instead (``read_envelope_main()``). The two
+    source_from_main=False (default) reads the envelope from the Sumo{t}
+    sheet's own Eckpunkte table (read_envelope()). source_from_main=True
+    reads it from the Main sheet instead (read_envelope_main()). The two
     sources are never mixed within one call.
-    ``correct_SUMO5`` is forwarded to ``read_envelope()`` when ``source_from_main``
-    is False; it has no effect when sourcing from ``Main`` (already clean).
+    correct_SUMO5 is forwarded to read_envelope() when source_from_main
+    is False; it has no effect when sourcing from Main (already clean).
     """
     wb = wb or load_workbook()
     if source_from_main:
@@ -261,10 +274,10 @@ def residuals(t, wb=None, xml_text=None, source_from_main=False, correct_SUMO5=T
 
 
 # --------------------------------------------------------------------------- #
-# Voxel SHAPES.  The XML voxel shapes turn out to be the trilinear *cells* of
+# Voxel shapes. The XML voxel shapes turn out to be the trilinear cells of
 # the same 8-corner envelope: subdividing the envelope into a (16+1)x(16+1)x(Nc+1)
 # node lattice, voxel (s,a,e) is the hexahedron between nodes (s..s+1, a..a+1,
-# e..e+1).  So Table 3 alone regenerates centers AND shapes.
+# e..e+1). So Table 3 alone regenerates centers and shapes.
 # --------------------------------------------------------------------------- #
 
 _POINT = re.compile(r'<(\w[\w-]*)-point\s+x="([-\d.]+)" y="([-\d.]+)" z="([-\d.]+)"')
@@ -273,11 +286,11 @@ _POINT = re.compile(r'<(\w[\w-]*)-point\s+x="([-\d.]+)" y="([-\d.]+)" z="([-\d.]
 def read_xml_shapes(t, xml_text=None):
     """Return {(s,a,e): (8,3) array of global corner points (mm)} for SUMO t.
 
-    Each XML voxel stores its shape as a ~0-centred ``<hexahedron>`` (8 corner
-    points, metres) inside ``<type is="detector" name="SUMO{t}{sector}S###a###e#">``,
-    plus a ``<location>`` (center) in the sibling ``<component>``.  The true global
-    corner = location + hexahedron point.  Corner order is the XML tag order and is
-    irrelevant here (``shape_residuals`` matches by nearest node).
+    Each XML voxel stores its shape as a ~0-centred <hexahedron> (8 corner
+    points, metres) inside <type is="detector" name="SUMO{t}{sector}S###a###e#">,
+    plus a <location> (center) in the sibling <component>. The true global
+    corner is location + hexahedron point. Corner order is the XML tag order and
+    is irrelevant here (shape_residuals matches by nearest node).
     """
     xml_text = xml_text if xml_text is not None else load_xml_text()
     sec = REF_SECTOR[t]
@@ -300,7 +313,7 @@ def read_xml_shapes(t, xml_text=None):
 
 
 def reconstruct_shape_nodes(env, t):
-    """Return the trilinear NODE lattice {(i,j,k): xyz(mm)} spanning the envelope.
+    """Return the trilinear node lattice {(i,j,k): xyz(mm)} spanning the envelope.
 
     Node (i,j,k) = trilinear(env, i/16, j/16, k/Nc), with i,j in 0..16, k in 0..Nc.
     Voxel (s,a,e)'s 8 shape corners are the nodes (s..s+1, a..a+1, e..e+1).
@@ -314,10 +327,11 @@ def reconstruct_shape_nodes(env, t):
 
 
 def shape_residuals(t, wb=None, xml_text=None, source_from_main=False, correct_SUMO5=True):
-    """Per-corner distance (mm): XML voxel corner vs nearest trilinear-node corner.
+    """Return the per-corner distance (mm) between each XML voxel corner and its
+    nearest trilinear-node corner.
 
-    Tests whether the XML voxel *shapes* are the trilinear cells of the envelope.
-    Same ``source_from_main``/``correct_SUMO5`` convention as ``residuals()``.
+    Tests whether the XML voxel shapes are the trilinear cells of the envelope.
+    Same source_from_main/correct_SUMO5 convention as residuals().
     """
     wb = wb or load_workbook()
     if source_from_main:
@@ -368,7 +382,7 @@ def main():
     print("\n=== sourced from the Main sheet's local corner block instead ===")
     table(source_from_main=True)
 
-    print("\n=== voxel SHAPES: XML corners vs trilinear-node cells of the Main-sourced envelope ===")
+    print("\n=== voxel shapes: XML corners vs trilinear-node cells of the Main-sourced envelope ===")
     print(f"{'type':>6} {'ncorners':>9} {'mean':>8} {'p95':>8} {'max':>9}  (mm)")
     allres = []
     for t in range(1, 6):
