@@ -57,6 +57,10 @@ _INT_COLUMNS: list[str] = [
 DETID_FORWARD: int = 8
 DETID_REAR: int = 9
 
+# Single source of truth for the detID <-> endcap-name mapping.
+_ENDCAP_BY_DETID: dict[int, str] = {DETID_FORWARD: "forward", DETID_REAR: "rear"}
+_DETID_BY_ENDCAP: dict[str, int] = {v: k for k, v in _ENDCAP_BY_DETID.items()}
+
 # Default location: project root (three levels up from geometry/sumo/verify/).
 DEFAULT_LUT_PATH: Path = Path(__file__).resolve().parents[3] / "SumoLookupTablePowtex.txt"
 
@@ -80,8 +84,8 @@ def load_lookup(path: str | Path = DEFAULT_LUT_PATH) -> pd.DataFrame:
         raise FileNotFoundError(
             f"{path} not found. Generate it from the project root with:\n"
             f"  ./Powtex macros/run_endcap_test.mac\n"
-            f"(requires enable_frontal_endcap / enable_rear_endcap = true in "
-            f"DetectorConfig.hh, which is the default)."
+            f"(requires enable_frontal_endcap and/or enable_rear_endcap = true in "
+            f"DetectorConfig.hh; only the endcaps enabled there appear in the file)."
         )
     df = pd.read_csv(path, sep=r"\s+", header=None, names=LUT_COLUMNS)
     df[_INT_COLUMNS] = df[_INT_COLUMNS].astype("int32")
@@ -89,7 +93,7 @@ def load_lookup(path: str | Path = DEFAULT_LUT_PATH) -> pd.DataFrame:
     return df
 
 
-def add_xml_key(df: pd.DataFrame, e_split: str = "2k+(1-counter)") -> pd.DataFrame:
+def add_xml_key(df: pd.DataFrame, e_split: str = "2k+counter") -> pd.DataFrame:
     """
     Return a copy of *df* with XML-style alias columns added so it can be
     merged with ``SumoXML.locations`` / ``sumo_placement.to_world`` output on
@@ -107,9 +111,9 @@ def add_xml_key(df: pd.DataFrame, e_split: str = "2k+(1-counter)") -> pd.DataFra
     ----------
     e_split : {"2k+(1-counter)", "2k+counter"}
         Candidate reconstruction of e from (cassette, counter). Both give a
-        clean 1:1 merge against the XML; "2k+(1-counter)" is the empirically
-        verified winner (lower residual) -- see
-        sumo_compare.compare_all_mappings and endcap_comparison_notes.md §4.
+        clean 1:1 merge against the XML; "2k+counter" is the post-rework
+        winner (lower residual) -- see sumo_compare.compare_all_mappings and
+        endcap_comparison_notes.md §4.
 
     Returns
     -------
@@ -131,18 +135,20 @@ def add_xml_key(df: pd.DataFrame, e_split: str = "2k+(1-counter)") -> pd.DataFra
 
 def endcap_frame(df: pd.DataFrame, endcap: str) -> pd.DataFrame:
     """Filter to one endcap: 'forward' -> detID==8, 'rear' -> detID==9."""
-    if endcap == "forward":
-        det_id = DETID_FORWARD
-    elif endcap == "rear":
-        det_id = DETID_REAR
-    else:
+    if endcap not in _DETID_BY_ENDCAP:
         raise ValueError(f"endcap must be 'forward' or 'rear', got {endcap!r}")
-    return df[df["detID"] == det_id].reset_index(drop=True)
+    return df[df["detID"] == _DETID_BY_ENDCAP[endcap]].reset_index(drop=True)
 
 
 def available_sectors(df: pd.DataFrame) -> list[int]:
     """Sorted unique sector values present (generic over n_sectors=1 or 24)."""
     return sorted(int(s) for s in df["sector"].unique())
+
+
+def available_endcaps(df: pd.DataFrame) -> tuple[str, ...]:
+    """Endcap names present in the LUT, in detID order: 8 -> 'forward', 9 -> 'rear'."""
+    return tuple(_ENDCAP_BY_DETID[int(d)] for d in sorted(df["detID"].unique())
+                 if int(d) in _ENDCAP_BY_DETID)
 
 
 def summarize(df: pd.DataFrame) -> dict:
