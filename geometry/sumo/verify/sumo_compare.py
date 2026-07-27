@@ -1,41 +1,17 @@
 """
 sumo_compare.py
 ----------------
-World-centre placement comparison, index-mapping resolution, and as-built
-shape verification for the SUMO endcap detectors: cross-checks the C++
-Geant4 output (SumoLookupTablePowtex.txt) against the reference Mantid IDF
-(POWTEXsumo.xml), transformed to world coordinates via sumo_placement.to_world.
+SUMO endcap verification: cross-checks the C++ Geant4 lookup table
+(SumoLookupTablePowtex.txt) against the reference Mantid IDF (POWTEXsumo.xml)
+brought to world coordinates via sumo_placement.to_world.
 
-This module is the SUMO analogue of geometry/surface/grid_compare.py, but
-focuses on what is NOT already covered by the existing Step-1/2 tooling:
+Three checks: world-frame placement residual (world_residuals), index-mapping
+resolution (compare_all_mappings), and the legacy as-built side-width shape
+check (asbuilt_side_width). Cassette-local shape/pitch checks are reused from
+sumo_cassette.py unchanged.
 
-  - sumo_cassette.py already compares XML hexahedra to the analytic cassette
-    forward model in the CASSETTE-LOCAL frame (shape_comparison,
-    pitch_comparison) -- reused here unchanged, not reimplemented.
-  - This module adds the WORLD-FRAME placement comparison (LUT vs to_world),
-    which is new: it tests the EndcapDetectorBuilder's per-cassette (R, t)
-    placement -- read directly from POWTEXsumo.xml via Kabsch SVD into
-    SumoModuleConfig::placement[] (Steps 6-8; this replaced the earlier analytic
-    R_cass = Rz(phi_k)*Ry(strip_tilt)*Rz(-90deg) reconstruction) -- plus the
-    per-sector Rz(-phi_i) (and the rear-endcap Ry(180deg) flip), not just the
-    cassette's internal voxel grid.
-  - It also adds an AS-BUILT shape check (asbuilt_side_width) that models the
-    side-direction gas width SumoVoxelGrid actually builds: the bilinear
-    StripArc(S,a) reduced by gas_side_margin. (The Step-7 build removed the old
-    central-cathode clamp; sumo_cassette.py's shape_comparison models neither.)
-
-Key simplification vs the Mantel comparison: the C++ LUT and
-sumo_placement.to_world(XML) are BOTH already expressed in the same world
-frame (beam=z, up=y, sample at origin), so a direct per-voxel Euclidean
-residual is the primary, reliable metric here. In the Mantel comparison
-(geometry/surface/comparison_notes.md §6), Kabsch alignment was needed only
-as a diagnostic because the C++ LUT and XML <location> data were in
-different frames (world vs segment-local); that limitation does not apply
-here, so kabsch_sanity() is run only as a SANITY check -- a near-identity
-fit is expected, and a residual a rigid fit cannot remove confirms a genuine
-per-voxel discrepancy rather than a frame offset.
-
-All values in mm unless noted.
+All values in mm unless noted. See endcap_comparison_notes.md for the
+interpretation of every table produced here.
 """
 
 from __future__ import annotations
@@ -47,12 +23,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-# sumo_xml.py / sumo_placement.py / sumo_cassette.py live in geometry/sumo/extract/
-# (this file is in geometry/sumo/verify/) -- they are the extraction-side tooling
-# that this verification module reuses unchanged.
+# Legacy analytic cassette/placement model, archived to extract/legacy/
+# (see extract/legacy/README.md); still the basis this module verifies.
 _EXTRACT_DIR = Path(__file__).resolve().parent.parent / "extract"
+_LEGACY_DIR = _EXTRACT_DIR / "legacy"
 if str(_EXTRACT_DIR) not in sys.path:
     sys.path.insert(0, str(_EXTRACT_DIR))
+if str(_LEGACY_DIR) not in sys.path:
+    sys.path.insert(0, str(_LEGACY_DIR))
 from sumo_xml import SumoXML  # noqa: E402
 from sumo_placement import to_world, phi_angles  # noqa: E402
 from sumo_cassette import (  # noqa: E402
@@ -64,21 +42,20 @@ from sumo_cassette import (  # noqa: E402
 from sumo_lookup import (
     DEFAULT_LUT_PATH,
     add_xml_key,
+    available_endcaps,
     available_sectors,
     endcap_frame,
     load_lookup,
 )
 
-# ── shared helpers from the surface comparison engine (same pattern as
-#    sumo_cassette.py: import only the geometry-agnostic pieces) ──────────────
-# (this file lives in geometry/sumo/verify/, so surface/ is two levels up)
+# geometry-agnostic helpers from the surface comparison engine
 _SURFACE_DIR = Path(__file__).parent.parent.parent / "surface"
 if str(_SURFACE_DIR) not in sys.path:
     sys.path.insert(0, str(_SURFACE_DIR))
 from grid_compare import _kabsch, hexahedron_dims  # noqa: E402
 
 DEFAULT_XML_PATH = _EXTRACT_DIR / "POWTEXsumo.xml"
-DEFAULT_PARAMS_JSON_PATH = _EXTRACT_DIR / "sumo_cassette_params.json"
+DEFAULT_PARAMS_JSON_PATH = _LEGACY_DIR / "sumo_cassette_params.json"
 
 
 # ---------------------------------------------------------------------------
@@ -86,11 +63,7 @@ DEFAULT_PARAMS_JSON_PATH = _EXTRACT_DIR / "sumo_cassette_params.json"
 # ---------------------------------------------------------------------------
 
 def sector_to_phi_idx(sector: int) -> int:
-    """
-    Map the LUT's 1-based phi sector (EndcapDetectorBuilder.cc: `i + 1`) to
-    the 0-based phi_idx used by sumo_placement.to_world() / phi_angles().
-    Works for n_sectors=1 (sector 1 -> phi_idx 0, phi=-60 deg) or 24.
-    """
+    """LUT 1-based phi sector -> 0-based phi_idx used by to_world()/phi_angles()."""
     return sector - 1
 
 
@@ -108,41 +81,16 @@ def world_residuals(
     xml: SumoXML,
     *,
     endcap: str = "forward",
-    e_split: str = "2k+(1-counter)",
+    e_split: str = "2k+counter",
     strip_flip: bool = False,
     wire_flip: bool = False,
     sectors: list[int] | None = None,
     cache: dict[tuple[str, int], pd.DataFrame] | None = None,
 ) -> pd.DataFrame:
     """
-    Merge LUT voxel centres (one endcap) against XML voxel centres
-    transformed to world coordinates via sumo_placement.to_world, and compute
-    per-voxel residuals.
-
-    Parameters
-    ----------
-    endcap : {"forward", "rear"}
-        Which endcap's LUT rows to use (detID 8 / 9). Internally mapped to
-        to_world's {"forward", "backward"} convention.
-    e_split, strip_flip, wire_flip
-        Index-mapping hypothesis to test (see add_xml_key and
-        compare_all_mappings). Defaults are the empirically verified winner
-        (no flips needed in either direction).
-    sectors
-        Restrict to these LUT sector values; None = all sectors present.
-    cache
-        Optional dict memoizing to_world() calls keyed by (to_world_endcap,
-        phi_idx), shared across repeated calls (e.g. from
-        compare_all_mappings) so the 24 rotations are computed at most once
-        each regardless of how many e_split/flip hypotheses are tested.
-
-    Returns
-    -------
-    DataFrame, one row per matched voxel, columns:
-        detID, sector, phi_idx, module, cassette, strip, wire, counter, e,
-        x_lut, y_lut, z_lut, x_xml, y_xml, z_xml,
-        dx, dy, dz, d (Euclidean residual),
-        r_lut, r_xml, dr (radial residual), dz_signed, dphi_deg (azimuthal).
+    Merge LUT voxel centres (endcap "forward"/"rear" = detID 8/9) against the
+    XML centres from to_world(), returning per-voxel residuals. The e_split /
+    flip defaults are the post-rework winning mapping (notes §4).
     """
     if cache is None:
         cache = {}
@@ -154,9 +102,7 @@ def world_residuals(
     lut_e = lut_e[lut_e["sector"].isin(sectors)]
 
     keyed = add_xml_key(lut_e, e_split=e_split)
-    # Overwrite the (otherwise unused beyond this merge) S/a aliases with the
-    # flip hypothesis being tested; the original LUT 'strip'/'wire' columns
-    # are untouched and used for all later aggregation/plotting.
+    # S/a are merge-only aliases; 'strip'/'wire' stay untouched for aggregation.
     keyed["S"] = (15 - keyed["strip"]) if strip_flip else keyed["strip"]
     keyed["a"] = (15 - keyed["wire"]) if wire_flip else keyed["wire"]
 
@@ -212,20 +158,9 @@ def compare_all_mappings(
     sectors: list[int] | None = None,
 ) -> pd.DataFrame:
     """
-    Sweep index-mapping candidates (the cassette/side -> e reconstruction,
-    plus strip- and wire-direction flip hypotheses) and report residual
-    statistics, so the best mapping can be picked automatically. SUMO
-    analogue of grid_compare.compare_all_folds.
-
-    Empirically (see endcap_comparison_notes.md §4): e_split="2k+(1-counter)"
-    with no flips wins decisively. Unlike the Mantel fold test, the flip
-    hypotheses here are NOT weakly discriminating -- a wrong strip_flip or
-    wire_flip raises the median residual from sub-mm to 60-150 mm -- only
-    the counter/e-parity choice is genuinely close (~0.5 vs ~9.8 mm).
-
-    Returns a DataFrame sorted by median_d ascending (row 0 = best mapping),
-    columns: endcap, e_split, strip_flip, wire_flip, n_matched, n_expected,
-    median_d, mean_d, p95_d, max_d.
+    Sweep the cassette/side -> e reconstruction and the strip/wire flip
+    hypotheses, returning residual stats sorted by median_d (row 0 = best
+    mapping). Post-rework winner: e_split="2k+counter", no flips (notes §4).
     """
     base = endcap_frame(lut, endcap)
     if sectors is not None:
@@ -286,11 +221,8 @@ def aggregate_by_sector(res: pd.DataFrame) -> pd.DataFrame:
 
 def aggregate_by_strip(res: pd.DataFrame) -> pd.DataFrame:
     """
-    Median residual grouped by (module, strip index). With the per-cassette
-    (R, t) table the former strip-tilt fan signature (large at S=0/15, small at
-    the centre) is gone; what remains is the sub-mm per-voxel floor of the
-    bilinear StripArc + linear GasHeight voxel model -- see
-    endcap_comparison_notes.md §12-§13.
+    Median residual by (module, strip). Remaining spread is the sub-mm
+    bilinear/linear voxel-model floor (notes §12-13).
     """
     return res.groupby(["module", "strip"]).agg(
         n=("d", "size"),
@@ -301,14 +233,8 @@ def aggregate_by_strip(res: pd.DataFrame) -> pd.DataFrame:
 
 def radial_quantification(res: pd.DataFrame) -> pd.DataFrame:
     """
-    Per-module inner (S=0) / outer (S=15) radius from the LUT vs the XML
-    (via to_world), with absolute and percent differences.
-
-    This is the metric that replaces PLAN.md's unverified risk-table entry
-    "outer radii ~7% short" with measured numbers: the measured ratio is
-    0.99-1.00 for all modules (see endcap_comparison_notes.md §7) -- radii
-    were never the dominant discrepancy, and the placement residual itself is
-    now sub-mm (§12-§13).
+    Per-module inner (S=0) / outer (S=15) radius, LUT vs XML, with absolute
+    and ratio differences. Measured ratios are 0.99-1.00 (notes §7).
     """
     rows = []
     for N, g in res.groupby("module"):
@@ -342,56 +268,36 @@ def _load_default_params_json() -> dict:
         return json.load(f)
 
 
+# LEGACY: pre-rework analytic outer margin; no longer in DetectorConfig.hh
+# (see extract/endcap_geometry.md). Default for asbuilt_side_width() only.
+GAS_SIDE_MARGIN_OUTER = {1: 0.36, 2: 0.43, 3: 0.45, 4: 0.48, 5: 0.53}
+
+
 def asbuilt_side_width(
     xml: SumoXML,
     cassette_params_json: dict | None = None,
-    gas_side_margin_outer: float = 0.60,
+    gas_side_margin_outer: dict | None = None,
     gas_side_margin_inner: float = 0.01,
 ) -> pd.DataFrame:
     """
-    Compare the XML hexahedron strip_arc (side-direction extent) to (a) the
-    bilinear model fitted in Step 1, and (b) the AS-BUILT value the current
-    C++ SumoVoxelGrid constructs.
+    LEGACY (pre-rework). Compares the XML hexahedron strip_arc against (a) the
+    Step-1 bilinear model and (b) the OLD analytic SumoVoxelGrid width
 
-    Since the Stage-1 gas-recovery change (plan_gas_recovery.md) the side carve
-    is ASYMMETRIC: the inner (cathode-facing) face abuts its own B4C converter
-    (recovered) and only the outer (neighbour-facing) face keeps the
-    overlap-limited wall margin. SumoVoxelGrid::Build constructs (see the
-    dx1/dx2 lines, the inner face is held flat by the per-side trap x-tilt):
+        as_built_full(S, a, N) = bilinear(S, a) - margin_inner - margin_outer[N]
 
-        as_built_full = bilinear(S, a) - gas_side_margin_inner - gas_side_margin_outer
-
-    with gas_side_margin_outer = SumoConfig::gas_side_margin_outer (0.60 mm,
-    neighbour/haube clearance) and gas_side_margin_inner =
-    SumoConfig::gas_side_margin_inner (0.01 mm, cathode clearance epsilon). The
-    inner recovery roughly halves the as-built gas loss vs the previous
-    symmetric 2*0.60 mm carve (see endcap_comparison_notes.md §15).
-
-    This isolates the side-width shape from the placement residual
-    (world_residuals): the bilinear PARAMETERS match the XML almost exactly
-    (ratio_xml_over_bilinear ~ 1.000 for all modules), and the as-built gas is
-    that same width minus the asymmetric margins (ratio_xml_over_asbuilt slightly
-    > 1).
-
-    Parameters
-    ----------
-    gas_side_margin_outer, gas_side_margin_inner : float
-        Must match include/DetectorConfig.hh SumoConfig::gas_side_margin_outer /
-        gas_side_margin_inner (mm).
-
-    Returns a DataFrame with one row per (module, strip, wire), columns:
-        module, strip, wire, xml_strip_arc, bilinear_strip_arc,
-        asbuilt_strip_arc, ratio_xml_over_bilinear, ratio_xml_over_asbuilt,
-        margin_loss_frac.
+    Branch (b) no longer reflects the C++ build; post-rework verify geometry with
+    macros/check_endcap_overlaps_census.mac instead. Retained for branch (a).
     """
     if cassette_params_json is None:
         cassette_params_json = _load_default_params_json()
+    if gas_side_margin_outer is None:
+        gas_side_margin_outer = GAS_SIDE_MARGIN_OUTER
 
-    margin_total = gas_side_margin_inner + gas_side_margin_outer
     rows = []
     for N in range(1, 6):
         key = f"SUMO{N}"
         coeffs = cassette_params_json[key]["strip_arc_bilinear"]
+        margin_total = gas_side_margin_inner + gas_side_margin_outer[N]
         for S in range(16):
             for a in range(16):
                 xml_arc = hexahedron_dims(xml.corners_array(N, S, a, 0))["strip_arc"]
@@ -415,16 +321,9 @@ def asbuilt_side_width(
 
 def kabsch_sanity(res: pd.DataFrame) -> dict:
     """
-    Rigid-fit LUT -> XML over the matched world-frame points and report the
-    residual rotation/translation.
-
-    Unlike the Mantel (different frames; see
-    geometry/surface/comparison_notes.md §6), the LUT and to_world(XML) here
-    are BOTH already in the world frame, so R ~ I and |t| ~ 0 are EXPECTED.
-    A rigid fit that still leaves a residual confirms the discrepancy is a
-    genuine per-voxel shape error (the sub-mm voxel-model floor), not a frame
-    offset or a residual bulk rotation -- with the per-cassette (R, t) table
-    the fit is now essentially the identity (R ~ I, |t| ~ 0).
+    Rigid-fit LUT -> XML over the matched points. Both sides are already in the
+    world frame, so R ~ I and |t| ~ 0 are expected; a surviving residual is
+    genuine per-voxel shape error, not a frame offset (notes §5, §12).
     """
     A = res[["x_lut", "y_lut", "z_lut"]].to_numpy()
     B = res[["x_xml", "y_xml", "z_xml"]].to_numpy()
@@ -453,17 +352,13 @@ def _summarize_pass_fail(
     asbuilt_side: pd.DataFrame,
 ) -> pd.DataFrame:
     """
-    Build the pass/fail table (notebook §6). Thresholds, per
-    endcap_comparison_notes.md:
-      world-centre median residual         < 2 mm
-      inner/outer radius ratio              within 2%
-      cassette depth / gas_height ratio     within 2%  (reused, cassette-local)
-      strip_arc bilinear-vs-XML ratio       within 2%  (parameter fidelity)
-      strip/wire/side pitch ratio           within 1%
-    The as-built side-width ratio is reported as an informational finding, not
-    gated against a threshold: the gas_side_margin intentionally trims a few
-    percent of active gas as a physical wall clearance (see
-    endcap_comparison_notes.md §14).
+    Build the pass/fail table. Thresholds:
+      world-centre median residual      < 2 mm
+      inner/outer radius ratio          within 2%
+      cassette depth / gas_height ratio within 2%
+      strip_arc bilinear-vs-XML ratio   within 2%
+      strip/wire/side pitch ratio       within 1%
+    The as-built side-width ratio is informational, not gated.
     """
     rows: list[dict] = []
 
@@ -513,22 +408,29 @@ def run_full_comparison(
     lut_path: str | Path | None = None,
     xml_path: str | Path | None = None,
     *,
-    endcaps: tuple[str, ...] = ("forward", "rear"),
+    endcaps: tuple[str, ...] | None = None,
     sectors: list[int] | None = None,
 ) -> dict:
     """
-    Single entry point: load the LUT + XML once, resolve the index mapping
-    per endcap, then compute the full set of comparison tables. See
-    endcap_comparison_notes.md for the interpretation of each table.
-
-    Returns a dict with keys: lut, mapping_table, best_mapping, residuals,
-    by_module, by_sector, by_strip, radial, kabsch (all per-endcap dicts,
-    keyed by the strings in *endcaps*), plus cassette_shape, cassette_pitch,
-    asbuilt_side (reused/new cassette-local checks, not per-endcap), and
-    pass_fail (the combined verdict table).
+    Single entry point: load the LUT + XML once, resolve the index mapping per
+    endcap, then compute every comparison table (see the return dict below).
+    endcaps=None means every endcap the LUT actually contains.
     """
     lut = load_lookup(lut_path) if lut_path is not None else load_lookup(DEFAULT_LUT_PATH)
     xml = SumoXML(xml_path) if xml_path is not None else SumoXML(DEFAULT_XML_PATH)
+
+    present = available_endcaps(lut)
+    if endcaps is None:
+        endcaps = present
+    else:
+        missing = [e for e in endcaps if e not in present]
+        if missing:
+            raise ValueError(
+                f"endcap(s) {missing} have no rows in the LUT (detIDs present: "
+                f"{sorted(int(d) for d in lut['detID'].unique())}) -- check "
+                f"enable_frontal_endcap / enable_rear_endcap in DetectorConfig.hh, "
+                f"or pass endcaps={present}"
+            )
 
     mapping_table: dict[str, pd.DataFrame] = {}
     best_mapping: dict[str, dict] = {}
@@ -591,9 +493,11 @@ if __name__ == "__main__":
     result = run_full_comparison()
 
     print("\n" + "=" * 70)
-    print("Index-mapping resolution (forward endcap)")
+    print("Index-mapping resolution")
     print("=" * 70)
-    print(result["mapping_table"]["forward"].to_string(index=False))
+    for endcap, mt in result["mapping_table"].items():
+        print(f"\n[{endcap}]")
+        print(mt.to_string(index=False))
 
     print("\n" + "=" * 70)
     print("World-centre residual by module (best mapping)")
@@ -603,9 +507,11 @@ if __name__ == "__main__":
         print(result["by_module"][endcap].to_string(index=False))
 
     print("\n" + "=" * 70)
-    print("Radial inner/outer quantification (forward)")
+    print("Radial inner/outer quantification")
     print("=" * 70)
-    print(result["radial"]["forward"].to_string(index=False))
+    for endcap, rad in result["radial"].items():
+        print(f"\n[{endcap}]")
+        print(rad.to_string(index=False))
 
     print("\n" + "=" * 70)
     print("Pass/fail summary")
