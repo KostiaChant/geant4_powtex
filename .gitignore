@@ -47,3 +47,12 @@ CLAUDE.md
 
 # SUMO files provided by CDT
 geometry/sumo/SUMO files/
+
+# Compile commands
+compile_commands.json
+
+# Pyright configuration file
+pyrightconfig.json
+
+# Json table with endcap envelope
+geometry/sumo/extract/sumo_envelope.json
