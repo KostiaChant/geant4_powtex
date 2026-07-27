@@ -5,10 +5,16 @@ SUMO endcap verification: cross-checks the C++ Geant4 lookup table
 (SumoLookupTablePowtex.txt) against the reference Mantid IDF (POWTEXsumo.xml)
 brought to world coordinates via sumo_placement.to_world.
 
-Three checks: world-frame placement residual (world_residuals), index-mapping
-resolution (compare_all_mappings), and the legacy as-built side-width shape
-check (asbuilt_side_width). Cassette-local shape/pitch checks are reused from
-sumo_cassette.py unchanged.
+Gated checks: world-frame placement residual (world_residuals) and index-mapping
+resolution (compare_all_mappings). Since the endcap rework the C++ builds voxels
+as exact trilinear cells of the SumoEnvelopeData.hh corners, so this is a
+plumbing check (index mapping, frame round-trip, phi tiling) -- a near-zero
+residual is expected by construction.
+
+asbuilt_side_width() and the re-exported sumo_cassette shape/pitch helpers
+compare the XML to the PRE-REWORK analytic model. They are no longer called by
+run_full_comparison and say nothing about the current build; kept importable for
+ad-hoc provenance work.
 
 All values in mm unless noted. See endcap_comparison_notes.md for the
 interpretation of every table produced here.
@@ -33,7 +39,7 @@ if str(_LEGACY_DIR) not in sys.path:
     sys.path.insert(0, str(_LEGACY_DIR))
 from sumo_xml import SumoXML  # noqa: E402
 from sumo_placement import to_world, phi_angles  # noqa: E402
-from sumo_cassette import (  # noqa: E402
+from sumo_cassette import (  # noqa: E402,F401  (re-exported for ad-hoc use)
     extract_all_params,
     pitch_comparison,
     shape_comparison,
@@ -347,18 +353,14 @@ def kabsch_sanity(res: pd.DataFrame) -> dict:
 def _summarize_pass_fail(
     by_module: dict[str, pd.DataFrame],
     radial: dict[str, pd.DataFrame],
-    cassette_shape: dict[int, pd.DataFrame],
-    cassette_pitch: dict[int, dict],
-    asbuilt_side: pd.DataFrame,
 ) -> pd.DataFrame:
     """
-    Build the pass/fail table. Thresholds:
-      world-centre median residual      < 2 mm
-      inner/outer radius ratio          within 2%
-      cassette depth / gas_height ratio within 2%
-      strip_arc bilinear-vs-XML ratio   within 2%
-      strip/wire/side pitch ratio       within 1%
-    The as-built side-width ratio is informational, not gated.
+    Build the pass/fail table over the metrics the C++ build actually determines:
+      world-centre median residual  < 2 mm
+      inner/outer radius ratio      within 2%
+    The cassette-local shape/pitch and as-built side-width checks compare the XML
+    to the pre-rework analytic model, so they are no longer gated here (the
+    functions remain available for ad-hoc use).
     """
     rows: list[dict] = []
 
@@ -377,25 +379,6 @@ def _summarize_pass_fail(
                 v = float(r[col])
                 add(endcap, int(r["module"]), f"radius_{face}_ratio", v, 0.02,
                     abs(v - 1.0) < 0.02)
-
-    for N, sc in cassette_shape.items():
-        for metric, col in [("depth", "ratio_depth"), ("gas_height", "ratio_gas_height")]:
-            v = float(sc[col].median())
-            add("n/a", N, f"cassette_{metric}_ratio", v, 0.02, abs(v - 1.0) < 0.02)
-
-    for N, pc in cassette_pitch.items():
-        for axis in ("strip", "wire", "side"):
-            v = float(pc[f"ratio_{axis}"])
-            add("n/a", N, f"pitch_{axis}_ratio", v, 0.01, abs(v - 1.0) < 0.01)
-
-    bilinear_ratio = asbuilt_side.groupby("module")["ratio_xml_over_bilinear"].median()
-    for N, v in bilinear_ratio.items():
-        add("n/a", int(N), "strip_arc_bilinear_ratio", float(v), 0.02, abs(float(v) - 1.0) < 0.02)
-
-    asbuilt_ratio = asbuilt_side.groupby("module")["ratio_xml_over_asbuilt"].median()
-    for N, v in asbuilt_ratio.items():
-        add("n/a", int(N), "strip_arc_asbuilt_ratio (informational)",
-            float(v), float("nan"), None)
 
     return pd.DataFrame(rows)
 
@@ -459,12 +442,7 @@ def run_full_comparison(
         radial[endcap] = radial_quantification(res)
         kabsch[endcap] = kabsch_sanity(res)
 
-    cassette_params = extract_all_params(xml)
-    cassette_shape = {N: shape_comparison(p, xml) for N, p in cassette_params.items()}
-    cassette_pitch = {N: pitch_comparison(p, xml) for N, p in cassette_params.items()}
-    asbuilt_side = asbuilt_side_width(xml)
-
-    pass_fail = _summarize_pass_fail(by_module, radial, cassette_shape, cassette_pitch, asbuilt_side)
+    pass_fail = _summarize_pass_fail(by_module, radial)
 
     return {
         "lut": lut,
@@ -477,10 +455,6 @@ def run_full_comparison(
         "by_strip": by_strip,
         "radial": radial,
         "kabsch": kabsch,
-        "cassette_params": cassette_params,
-        "cassette_shape": cassette_shape,
-        "cassette_pitch": cassette_pitch,
-        "asbuilt_side": asbuilt_side,
         "pass_fail": pass_fail,
     }
 
