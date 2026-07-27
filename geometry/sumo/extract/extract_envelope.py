@@ -1,37 +1,23 @@
 """
 extract_envelope.py
 --------------------
-Primary SUMO endcap sensitive-volume extractor, sourced from the CDT workbook
-``POWTEX SUMOx - Voxelpositionen Rev 04.12.2018.xlsx``.
+Extract the SUMO endcap sensitive volume from the CDT workbook
+``POWTEX SUMOx - Voxelpositionen Rev 04.12.2018.xlsx`` into ``sumo_envelope.json``.
 
-Background
-~~~~~~~~~~
-``geometry/sumo/geometry_from_xlsx.md`` and the companion notebooks
-(``verify/reconstruct_voxelmap_from_xlsx.ipynb``, ``verify/sumo_provenance_and_shape.ipynb``)
-establish that every one of the 94,208 SUMO voxel corners in ``POWTEXsumo.xml`` is an
-*exact* trilinear cell of just **8 envelope corners per module type** (the sensitive
-volume's outer corners, "Eckpunkte" VIL..HAR in the xlsx) -- reproducing the XML to
-storage rounding once one workbook transcription defect (SUMO5 VIR/VAL cell swap) is
-corrected. The per-cassette wire-pitch "fan" and non-congruent cassette shapes are an
-*emergent* property of that trilinear lattice, not separately stored data.
+Every voxel of the endcap is an exact trilinear cell of just 8 envelope corners per module
+type (the sensitive volume's outer corners, "Eckpunkte" VIL..HAR in the xlsx), so those
+5 x 8 = 40 points -- emitted here in the Geant4/Mantid world frame (beam=z, up=y) together
+with the shared phi-tiling / forward-backward metadata -- are the complete geometric seed;
+see ``endcap_geometry.md`` for the derivation and the subdivision recipe.
 
-This script emits exactly that minimal seed -- 5 x 8 = 40 corner points, in the
-Geant4/Mantid world frame (beam=z, up=y), plus the shared phi-tiling / forward-backward
-metadata -- as ``sumo_envelope.json``. It supersedes the old analytic-fit pipeline
-(``legacy/sumo_cassette.py`` + ``legacy/sumo_cassette_params.json`` -> shared per-module
-shape; ``legacy/extract_cassette_table.py`` -> per-cassette Kabsch placement): with the
-exact envelope, a future Geant4 session can generate each cassette's exact voxel
-``G4GenericTrap``\\s directly by trilinear subdivision, and placement collapses to a single
-reference-frame module assembly imprinted per phi copy + forward/backward (no per-cassette
-(R, t) needed).
+Scope is the SENSITIVE VOLUME only: the abstract 3D region designated as neutron-sensitive.
+How that volume is physically realized (gas, B4C converter, Al cathode, margins) is a
+detector-construction concern.
 
-Scope: this is the SENSITIVE VOLUME only -- the abstract 3D region designated as
-neutron-sensitive (strip x wire x plane trilinear cells). It says nothing about how that
-volume is physically realized (gas, B4C converter, Al cathode/haube, margins) -- that is
-entirely a future detector-construction concern.
-
-Reuses the verified reconstruction module ``verify/reconstruct_from_xlsx.py`` for the xlsx
-parsing, the SUMO5 swap correction, and the residual cross-check against the XML.
+Corners come from the ``Main`` sheet's local corner block plus its own live rotation-matrix/
+translation formulas, via ``reconstruct_from_xlsx.read_envelope_main()`` -- not the per-type
+``Sumo{t}`` sheets' hand-typed Eckpunkte tables, which carry two transcription defects
+(SUMO4 uniform offset, SUMO5 VIR/VAL swap).
 
 Run ``python extract_envelope.py`` (env with openpyxl, e.g. ``powtex-venv``) to regenerate
 ``sumo_envelope.json`` and print the verification residual table.
@@ -80,10 +66,10 @@ PHI_END_DEG = 216.0
 CASSETTES_PER_MODULE = {t: n // 2 for t, n in rx.N_ANODE_PLANE.items()}
 
 # Residual thresholds (mm) -- comfortable margins over the observed values in
-# verify/reconstruct_voxelmap_from_xlsx.ipynb (SUMO1/2/3/5 max ~0.015mm centers+shapes;
-# SUMO4 max ~0.46mm, the documented uncorrected uniform origin offset).
-_CENTER_MAX_OK = {1: 0.02, 2: 0.02, 3: 0.02, 4: 0.5, 5: 0.02}
-_SHAPE_MAX_OK = {1: 0.03, 2: 0.03, 3: 0.03, 4: 0.5, 5: 0.03}
+# verify/reconstruct_voxelmap_from_xlsx.ipynb Sec 12 (all 5 types max ~0.015mm centers,
+# ~0.02mm shapes, when sourced from the Main sheet).
+_CENTER_MAX_OK = 0.02
+_SHAPE_MAX_OK = 0.03
 
 
 def _round(v, nd=6):
@@ -97,18 +83,18 @@ def build_envelope() -> dict:
     modules = {}
     verify_residuals = {}
     for t in range(1, 6):
-        env = rx.correct_envelope(t, rx.read_envelope(t, wb))
+        env = rx.read_envelope_main(t, wb)
         world_corners = {name: _round(R_SUMOROT @ xyz) for name, xyz in env.items()}
 
-        center_res = rx.residuals(t, wb, xml_text, corrected=True)
-        shape_res = rx.shape_residuals(t, wb, xml_text, corrected=True)
-        assert center_res.max() <= _CENTER_MAX_OK[t], (
+        center_res = rx.residuals(t, wb, xml_text, source_from_main=True)
+        shape_res = rx.shape_residuals(t, wb, xml_text, source_from_main=True)
+        assert center_res.max() <= _CENTER_MAX_OK, (
             f"SUMO{t}: center residual max {center_res.max():.4f}mm exceeds "
-            f"threshold {_CENTER_MAX_OK[t]}mm"
+            f"threshold {_CENTER_MAX_OK}mm"
         )
-        assert shape_res.max() <= _SHAPE_MAX_OK[t], (
+        assert shape_res.max() <= _SHAPE_MAX_OK, (
             f"SUMO{t}: shape residual max {shape_res.max():.4f}mm exceeds "
-            f"threshold {_SHAPE_MAX_OK[t]}mm"
+            f"threshold {_SHAPE_MAX_OK}mm"
         )
         verify_residuals[f"SUMO{t}"] = {
             "center_mean_mm": round(float(center_res.mean()), 4),
@@ -141,17 +127,15 @@ def build_envelope() -> dict:
                 "xlsx/XML reference-sector corners (CDT beam=x frame) to land in "
                 "this world (beam=z) frame."
             ),
-            "corrections_applied": {
-                "SUMO5": "VIR<->VAL cell swap (xlsx transcription defect, "
-                         "verify/reconstruct_from_xlsx.correct_envelope); "
-                         "without it SUMO5 is ~158mm wrong.",
-            },
-            "known_uncorrected_defect": {
-                "SUMO4": "all 8 corners carry a uniform ~0.44mm rigid offset "
-                         "vs POWTEXsumo.xml in the source xlsx sheet; left "
-                         "uncorrected (see geometry_from_xlsx.md §3). Sub-mm on "
-                         "a ~1m detector re-binned into discrete voxels.",
-            },
+            "envelope_source": (
+                "Main sheet's local corner block + its own live rotation-matrix/"
+                "translation formulas (reconstruct_from_xlsx.read_envelope_main), "
+                "not the Sumo{t} sheets' hand-typed Eckpunkte tables. The latter carry "
+                "two transcription defects (SUMO4 uniform ~0.44mm offset, SUMO5 VIR/VAL "
+                "cell swap) that the Main sheet does not; see "
+                "verify/reconstruct_voxelmap_from_xlsx.ipynb Sec 12. Verified against "
+                "POWTEXsumo.xml to <=0.02mm centers / <=0.03mm shapes for all 5 types."
+            ),
             "corner_index_convention": {
                 "V/H": "front/back (Vorne/Hinten) -> strip axis; V=strip 0, H=strip 15",
                 "I/A": "inner/outer (Innen/Aussen) -> wire axis; I=wire 0, A=wire 15",
