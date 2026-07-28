@@ -8,10 +8,9 @@
 // imprint time (see geometry/sumo/extract/endcap_geometry.md §2).
 //
 // Construction follows the parametric, world-frame-reference-assembly approach:
-//   - each SUMO module type (1..5) is built once as a cassette assembly
-//     (gas voxels + central cathode + Al haube), in a cassette-local frame;
-//   - the cassettes are tiled azimuthally into a module assembly using the
-//     per-cassette (centroid, orientation) derived from SumoModuleConfig;
+//   - each SUMO module type (1..5) is built as an assembly of cassettes,
+//     each cassette is built as an assembly of gas voxels, and each voxel is built
+//     as a trilinear cell of the module's 8 world-frame corners (see SumoVoxelGrid).
 //   - the module assembly is imprinted n_sectors times with Rz(-phi_i) (+Ry(180°) for
 //     the rear endcap), reproducing the n_sectors phi sectors.
 //******************************************************************************
