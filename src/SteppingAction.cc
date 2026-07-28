@@ -120,19 +120,21 @@ void SteppingAction::UserSteppingAction(const G4Step* fStep)
 		else if (is_frontal_endcap || is_rear_endcap)  // SUMO endcap
 		      {  ss_no = is_frontal_endcap ? PowtexDetectorIds::kEndcapFrontal : PowtexDetectorIds::kEndcapRear;
 
-		         // Parse module/strip/wire/side from the gas-voxel logical name:
-		         //   GasLayer_<EF|ER>_M<N>_S<ss>_W<aa>_C<c>
+		         // Parse module/cassette/strip/wire/side from the gas-voxel logical name:
+		         //   GasLayer_<EF|ER>_M<N>_K<kk>_S<ss>_W<aa>_C<c>
 		         auto field = [&](const char* key, int w) {
 		           return atoi(str_vol.substr(str_vol.find(key) + 2, w).c_str());
 		         };
 		         G4int N    = field("_M", 1);
+		         G4int K    = field("_K", 2);
 		         G4int S    = field("_S", 2);
 		         G4int aa   = field("_W", 2);
 		         G4int side = field("_C", 1);
 
-		         // Cassette assembly imprint counter: imp_no = cassette*fn_sectors + (sector-1) + 1.
+		         // One assembly per cassette, imprinted once per phi sector, so the imprint
+		         // counter YY = sector; the cassette index comes from the name (_K).
 		         mod_no = N;                           // SUMO module type 1..5
-		         seg_no = (imp_no - 1) / fn_sectors;       // cassette index (0-based)
+		         seg_no = K;                           // cassette index (0-based)
 		         sec_no = (imp_no - 1) % fn_sectors + 1;   // phi sector 1..fn_sectors
 		         vox_no = S * 100 + aa;               // strip*100 + wire
 		         copyS  = side;                       // cathode side 0/1
