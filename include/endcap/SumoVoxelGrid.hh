@@ -103,13 +103,6 @@ class SumoVoxelGrid
     G4ThreeVector VSideShift(G4int side, G4double w0, G4double w1, G4double t,
                              G4double u, G4double w) const;
 
-    /// Conservative w-parameter pull-back from node e that guarantees at least
-    /// normal distance t inside the node's plane anywhere on the face (uses the
-    /// minimum plane-normal chord over the face corners, + 5 µm safety). Used to
-    /// trim rail ends so they never protrude past a translated cap plane; the
-    /// residual is a same-material hairline seam, never an overlap.
-    G4double WParamInset(G4int e, G4double t) const;
-
     /// A generic-trap cell turned into G4GenericTrap input.
     struct Cell {
       std::vector<G4TwoVector> xy;  ///< 8 corners rel. to `center`, first 4 at -halfz, CW
