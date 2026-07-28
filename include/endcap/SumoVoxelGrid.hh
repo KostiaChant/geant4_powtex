@@ -1,21 +1,37 @@
 //******************************************************************************
 // SumoVoxelGrid.hh
 //
-// Builder for SUMO endcap gas voxels.
+// Builder for the gas voxels of one SUMO endcap module type, driven by the
+// sensitive-volume ENVELOPE (8 world-frame corners; see
+// geometry/sumo/extract/sumo_envelope.json and endcap_geometry.md).
 //
-// Unlike the Mantel (JalousieVoxelGrid), the SUMO cassette seems 
-// (from the xml voxel map) to be a LINEAR trapezoidal prism: 
-// voxel pitches are constant per module type and the voxel
-// sizes follow a linear gas-height model and a bilinear strip-arc model
-// (see geometry/sumo/extract/cassette_geometry.md).  This class builds the 16x16x2
-// gas voxels (strips x wires x sides) of a single cassette in a cassette-local,
-// axis-aligned frame and exposes their centres and logical volumes so the
-// EndcapDetectorBuilder can place them.
+// Every voxel is the exact TRILINEAR cell of the module's 8 corners:
+//   voxel (strip S, wire a, plane e) spans nodes (S..S+1, a..a+1, e..e+1)
+//   in parameter space (u=S/16, v=a/16, w=e/Nc), evaluated by LocalCorner().
+// cassette k occupies planes {2k, 2k+1} straddling its central cathode.
 //
-// Cassette-local axes:
-//   x_c -> side direction  (e index, 2 cathode sides, blade normal)
-//   y_c -> wire direction  (a index, radial-ish)
-//   z_c -> strip direction (S index, beam-ish, the long axis)
+// Because the module's front (V) and back (H) corner faces are parallel planes
+// (verified to 0.000° for all 5 types), choosing the module-local z-axis along
+// their common normal n makes every voxel's two strip-faces lie at constant,
+// parallel local z — exactly G4GenericTrap's requirement — so the trilinear
+// cell is reproduced EXACTLY (no shape approximation).
+//
+// CONSTANT-THICKNESS walls (Mantel generalization): every structural face
+// (cathode, converter coats, haube walls) is an envelope face quad OFFSET to
+// the parallel surface at normal distance t. Each corner moves along its OWN
+// lattice line (∂P/∂w for node quads, ∂P/∂v for side quads — both ⊥ local z)
+// by t · D/(n̂·D) — the /cosθ offset of MantelDetectorBuilder, per corner.
+// Node quads are planar, so the offset corners land exactly on the parallel
+// plane; staying on lattice lines means a face never strays out of its own
+// (u,v) footprint (no tangential leakage into neighbours). Thicknesses and
+// gas clearances are uniform; the GAS absorbs the plane fan (its w-faces hug
+// the walls at a constant epsilon).
+//
+// Module-local axes (this class works in this frame; EndcapDetectorBuilder maps
+// it to the world per phi-sector / endcap):
+//   z_c  strip normal n (long axis, the parallel-plane normal)
+//   y_c  wire direction (I->A), made ⟂ z
+//   x_c  = y_c × z_c   (plane/side-ish)
 //******************************************************************************
 #ifndef SumoVoxelGrid_h
 #define SumoVoxelGrid_h 1
@@ -23,8 +39,10 @@
 #include "DetectorConfig.hh"
 
 #include "G4Colour.hh"
+#include "G4RotationMatrix.hh"
 #include "G4String.hh"
 #include "G4ThreeVector.hh"
+#include "G4TwoVector.hh"
 #include "globals.hh"
 
 #include <vector>
@@ -32,75 +50,94 @@
 class G4LogicalVolume;
 class G4Material;
 
-/// Builds the gas voxels of one SUMO cassette type (shared across cassettes).
+/// Builds the trilinear gas voxels of one SUMO module type (all cassettes).
 class SumoVoxelGrid
 {
   public:
-    /// @param module   primitive parameters for this SUMO module type
-    /// @param moduleN  human-readable module type 1..5 (used only for naming)
+    /// @param module   envelope + counts + cassette_gap for this SUMO module type
+    /// @param moduleN  human-readable module type 1..5 (used in volume names)
     /// @param tag      SteppingAction tag, "EF" (forward) or "ER" (rear)
-    /// @param Althick  aluminium cathode thickness (from SumoConfig)
-    /// @param Bthick   boron converter thickness (from SumoConfig)
-    /// @param nStrips  number of strip voxels (from SumoConfig::n_strips)
-    /// @param nWires   number of wire voxels  (from SumoConfig::n_wires)
     SumoVoxelGrid(const SumoModuleConfig& module, G4int moduleN, const G4String& tag,
                   G4double Althick, G4double Bthick, G4int nStrips, G4int nWires,
-                  G4double gas_side_margin_outer, G4double gas_side_margin_inner,
-                  G4double gas_wire_margin);
+                  G4double gas_side_margin_inner, G4double gas_conv_gap,
+                  G4double gas_wire_margin, G4double gas_strip_margin);
 
-    /// Create the gas voxel logical volumes.
-    void Build(G4Material* gas_mat,
-               const G4Colour& side0_vis,
-               const G4Colour& side1_vis);
+    /// Create the gas voxel logical volumes for all cassettes.
+    void Build(G4Material* gas_mat, const G4Colour& side0_vis, const G4Colour& side1_vis);
 
     G4int NStrips() const { return n_strips_; }
     G4int NWires() const { return n_wires_; }
+    G4int Cassettes() const { return module_.cassettes; }
+    G4int NPlanes() const { return module_.n_planes; }
 
-    /// Cassette-local centre of voxel (S, a, side) in Geant4 length units.
-    G4ThreeVector Center(G4double S, G4double a, G4int side) const;
+    /// Module-local -> world rotation (columns = local x,y,z in world).
+    const G4RotationMatrix& ModuleRotation() const { return R_mod_; }
+    /// Module origin (centroid of the 8 corners) in the world frame.
+    const G4ThreeVector& ModuleOrigin() const { return origin_; }
 
-    /// Logical volume of voxel (S, a, side) (shared across cassettes/sectors).
-    G4LogicalVolume* Logical(G4int S, G4int a, G4int side) const;
+    /// Gas logical volume of voxel (cassette k, strip S, wire a, plane-local side 0/1).
+    G4LogicalVolume* Logical(G4int k, G4int S, G4int a, G4int side) const;
 
-    // Envelope half-extents derived from the voxel lattice (for the haube).
+    /// True trilinear CELL centre of voxel (k,S,a,side) in the module-local frame
+    /// (un-inset — this is the physics pixel position for the lookup table).
+    G4ThreeVector Center(G4int k, G4int S, G4int a, G4int side) const;
 
-    /// Side-direction (x_c) |x| of the OUTER (neighbour-facing) gas face at strip face
-    /// S_face and wire index a (bilinear in both, margin-included). Single source of
-    /// truth for the gas outer face: the haube cavity corners are built directly from
-    /// this so they cannot drift from the gas voxels. Linear extrapolation to a = -0.5
-    /// and NWires()-0.5 gives the four envelope corners used to build the haube G4Trap.
-    G4double GasOuterFaceX(G4double S_face, G4double a) const
-    {
-      return cathode_half_ + StripArc(S_face, a) - gas_side_margin_outer_;
-    }
+    // ── Geometry primitives for the builder's cathode / haube construction ──────────
 
-    /// Wire-direction (y_c) envelope half-extent at strip face S_face
-    /// (e.g. -0.5 for the near face, NStrips()-0.5 for the far face).
-    G4double EnvelopeHalfY(G4double S_face) const
-    {
-      return n_wires_ * GasHeight(S_face) / 2.0;
-    }
+    /// A trilinear point at parameters (u,v,w) ∈ [0,1]³, in the module-local frame.
+    G4ThreeVector LocalCorner(G4double u, G4double v, G4double w) const;
 
-    /// Strip-direction (z_c) envelope half-extent of the voxel lattice.
-    G4double EnvelopeHalfZ() const { return n_strips_ * module_.strip_step / 2.0; }
+    /// Parameter delta corresponding to a physical distance along an axis
+    /// (axis 0 = strip u, 1 = wire v, 2 = plane w). Used to convert wall/margin
+    /// thicknesses (mm) into trilinear-parameter insets.
+    G4double DParam(G4int axis, G4double dist) const;
+
+    /// Offset of the lattice point (u,v) on w-node surface e to the parallel plane
+    /// at SIGNED normal distance t (+ toward +w), moving along the point's own
+    /// lattice w-line: t · D/(n̂_e·D) with D = ∂P/∂w(u,v). Zero local-z component.
+    G4ThreeVector WNodeShift(G4int e, G4double t, G4double u, G4double v) const;
+
+    /// Same for the wire-side envelope face v = side (0/1): offset of lattice point
+    /// (u,w) OUTWARD by normal distance t along its lattice v-line, using the face
+    /// normal of the w-band [w0,w1] (per-cassette accuracy on the twisted face).
+    G4ThreeVector VSideShift(G4int side, G4double w0, G4double w1, G4double t,
+                             G4double u, G4double w) const;
+
+    /// Conservative w-parameter pull-back from node e that guarantees at least
+    /// normal distance t inside the node's plane anywhere on the face (uses the
+    /// minimum plane-normal chord over the face corners, + 5 µm safety). Used to
+    /// trim rail ends so they never protrude past a translated cap plane; the
+    /// residual is a same-material hairline seam, never an overlap.
+    G4double WParamInset(G4int e, G4double t) const;
+
+    /// A generic-trap cell turned into G4GenericTrap input.
+    struct Cell {
+      std::vector<G4TwoVector> xy;  ///< 8 corners rel. to `center`, first 4 at -halfz, CW
+      G4double halfz = 0.;          ///< half-length along local z (strip normal)
+      G4ThreeVector center;         ///< local-frame placement point
+    };
+
+    /// G4GenericTrap-ready cell from its 8 explicit local-frame corners: pn = the 4
+    /// corners of the near (-z) strip face, pf = the far face, in matching cyclic
+    /// order (CW is normalized internally). All pn must share one local z, all pf
+    /// another. Placed at its own centroid. Shared by gas voxels and wall slabs.
+    Cell MakeCell(const G4ThreeVector (&pn)[4], const G4ThreeVector (&pf)[4]) const;
+
+    /// Half-length of a gas voxel along the strip (local z) axis — the same for every
+    /// voxel of the module (strip depth is v,w-independent), after the strip margin.
+    G4double GasHalfZ() const { return gas_half_z_; }
 
   private:
-    G4double GasHeight(G4double S) const;       ///< wire-direction voxel extent
-    G4double StripArc(G4double S, G4double a) const; ///< side-direction voxel extent
+    G4ThreeVector CornerMm(G4int c) const;  ///< world corner c (mm applied)
 
-    // Gas face-x single source of truth. GasOuterFaceX() (public, above) gives the outer
-    // face; these give the flat inner face and the derived half-width / face centre, so
-    // Build() (half-widths + side tilt) and Center() (centroid) cannot algebraically
-    // drift from one another regardless of the StripArc(S,a) model.
+    /// Unit normal of the near-planar quad `q` (diagonal cross product), oriented
+    /// along `toward`.
+    G4ThreeVector FaceNormal(const G4ThreeVector (&q)[4],
+                             const G4ThreeVector& toward) const;
 
-    /// |x| of the INNER (cathode-facing) gas face — pinned flat, independent of S.
-    G4double InnerFaceX() const { return cathode_half_ + gas_side_margin_inner_; }
-    /// Gas voxel half-width (x_c) at strip face S_face, wire a.
-    G4double HalfWidthAt(G4double S_face, G4double a) const
-    { return (GasOuterFaceX(S_face, a) - InnerFaceX()) / 2.0; }
-    /// |x| of the gas voxel face centre at strip face S_face, wire a.
-    G4double FaceCentreX(G4double S_face, G4double a) const
-    { return (GasOuterFaceX(S_face, a) + InnerFaceX()) / 2.0; }
+    /// Core of MakeCell: 8 corners (rel. to `center`) ordered for G4GenericTrap.
+    Cell CellAbout(const G4ThreeVector (&pn)[4], const G4ThreeVector (&pf)[4],
+                   const G4ThreeVector& center) const;
 
     SumoModuleConfig module_;
     G4int moduleN_;
@@ -109,14 +146,25 @@ class SumoVoxelGrid
     G4int n_strips_;
     G4int n_wires_;
 
-    // Derived once in the constructor (valid before Build()).
-    G4double cathode_half_          = 0.;  ///< half-thickness of the central cathode (x_c)
-    G4double gas_side_margin_outer_ = 0.;  ///< x reduction on the outer (neighbour) face
-    G4double gas_side_margin_inner_ = 0.;  ///< x reduction on the inner (cathode) face
-    G4double gas_wire_margin_       = 0.;  ///< symmetric y half-height reduction per voxel
+    G4double t_gas_cathode_;   ///< gas face-to-cathode-node distance (Althick/2+Bthick+margin_inner)
+    G4double t_gas_boundary_;  ///< gas face-to-boundary-node distance (gap/2+Althick+Bthick+conv_gap)
+    G4double strip_margin_;    ///< symmetric strip (u) inset [mm]
+    G4double wire_margin_;     ///< symmetric wire (v) inset [mm]
 
-    // [S][a][side] -> logical volume.
-    std::vector<std::vector<std::vector<G4LogicalVolume*>>> logical_;
+    // Module-local frame and per-module derived scalars (set in the constructor).
+    G4RotationMatrix R_mod_;   ///< local -> world
+    G4RotationMatrix R_inv_;   ///< world -> local (cached)
+    G4ThreeVector    origin_;  ///< world centroid of the 8 corners
+    G4double d_strip_ = 0.;    ///< strip span along n (plane separation) [mm]
+    G4double d_wire_  = 0.;    ///< wire span |meanA-meanI| [mm]
+    G4double d_plane_ = 0.;    ///< plane span |meanR-meanL| [mm]
+    G4double gas_half_z_ = 0.; ///< voxel half-length along local z [mm]
+
+    /// Per-w-node face unit normals (index 0..n_planes), oriented toward +w.
+    std::vector<G4ThreeVector> w_node_n_;
+
+    // [k][S][a][side] -> gas logical volume.
+    std::vector<std::vector<std::vector<std::vector<G4LogicalVolume*>>>> logical_;
 };
 
 #endif
