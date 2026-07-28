@@ -10,8 +10,6 @@
 #include "G4TwoVector.hh"
 #include "G4VisAttributes.hh"
 
-#include <algorithm>
-#include <cfloat>
 #include <cmath>
 #include <iomanip>
 #include <sstream>
@@ -152,17 +150,6 @@ G4ThreeVector SumoVoxelGrid::VSideShift(G4int side, G4double w0, G4double w1, G4
   G4ThreeVector D = LocalCorner(u, 1., w) - LocalCorner(u, 0., w);
   if (side == 0) D = -D;
   return (t / n.dot(D)) * D;
-}
-
-G4double SumoVoxelGrid::WParamInset(G4int e, G4double t) const
-{
-  // Minimum plane-normal chord n̂·(dP/dw) over the four face corners; the chord is
-  // bilinear in (u,v), so its extrema sit at the corners.
-  G4double g_min = DBL_MAX;
-  for (G4int i = 0; i < 2; ++i)
-    for (G4int j = 0; j < 2; ++j)
-      g_min = std::min(g_min, w_node_n_[e].dot(LocalCorner(i, j, 1) - LocalCorner(i, j, 0)));
-  return (t + 0.005 * mm) / g_min;
 }
 
 SumoVoxelGrid::Cell SumoVoxelGrid::CellAbout(const G4ThreeVector (&pn)[4],
