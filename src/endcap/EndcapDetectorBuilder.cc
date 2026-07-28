@@ -19,6 +19,13 @@
 #include <string>
 #include <vector>
 
+namespace {
+/// Uniform air seam left where a side wall or strip-end rail butts against a cap's inner
+/// surface. Both faces are exact parallel offsets of the same node quad, so this clearance
+/// holds at every corner; it keeps the overlap census clean without opening a hole.
+constexpr G4double kWallSeam = 5. * um;
+}  // namespace
+
 EndcapDetectorBuilder::EndcapDetectorBuilder(const SumoConfig& config,
                                              const PowtexMaterialsCatalog& materials,
                                              Side side,
@@ -74,12 +81,11 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     const G4ThreeVector origin = grid.ModuleOrigin();
 
     // Strip-direction (u) growth of the haube shells beyond the envelope [0,1] — exact,
-    // since local z is uniform in u. Every wall's two THIN-direction faces are per-corner
-    // lattice-line offsets of one envelope quad at exact normal distances (constant
-    // physical thickness, see SumoVoxelGrid.hh); slab FOOTPRINT edges use parameter
-    // growth (pv_*, accuracy non-critical: they face air or a same-material surface).
+    // since local z is uniform in u. Every OTHER wall face — the two THIN-direction faces,
+    // the w-ends and the v-footprint edges — is a per-corner lattice-line offset of an
+    // envelope quad at an exact normal distance (constant physical thickness, see
+    // SumoVoxelGrid.hh), so no face position is left to a parameter-space approximation.
     const G4double pu_conv = grid.DParam(0, Bthick), pu_wall = grid.DParam(0, Bthick + Althick);
-    const G4double pv_conv = grid.DParam(1, Bthick), pv_wall = grid.DParam(1, Bthick + Althick);
 
     auto trap = [&](const G4String& nm, const SumoVoxelGrid::Cell& c) {
       return new G4GenericTrap(nm, c.halfz, c.xy);
@@ -148,19 +154,19 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       place(lvCvM, cvM.center);
 
       // ── Haube: Al shell with an inner B4C lining, as 12 exact-thickness slabs ──
-      // w-caps: parallel offsets of the inter-cassette node planes (half air gap, then
-      // the wall stack, inward); v-walls: lattice-line offsets of the side band faces
-      // (outward); u-rails: parameter z-slabs (exact). Rail w-ends use conservative
-      // parameter pull-backs so they never protrude past the cap planes (hairline
-      // same-material seams instead of overlaps). This also retires the thin-walled
-      // boolean shell that defeated the vis BooleanProcessor.
+      // Every slab face is a parallel offset of an envelope quad at an exact normal
+      // distance: the w-caps and the w-ends of the other slabs off the inter-cassette node
+      // planes (half air gap, then the wall stack, inward); the v-walls and every slab's
+      // v-footprint edge off the side band faces (outward); the u-rails' own faces as
+      // parameter z-slabs (exact — local z is linear in u). Side walls and u-rails butt
+      // against the caps' inner surfaces with a uniform kWallSeam clearance. This also
+      // retires the thin-walled boolean shell that defeated the vis BooleanProcessor.
       const G4double w_lo = double(2 * k) / Nc, w_hi = double(2 * k + 2) / Nc;
       const G4int e_lo = 2 * k, e_hi = 2 * k + 2;
       const G4double gap2 = module.cassette_gap / 2;
-      const G4double wbl = w_lo + grid.WParamInset(e_lo, gap2 + Althick);
-      const G4double wbh = w_hi - grid.WParamInset(e_hi, gap2 + Althick);
-      const G4double wcl = w_lo + grid.WParamInset(e_lo, gap2 + Althick + Bthick);
-      const G4double wch = w_hi - grid.WParamInset(e_hi, gap2 + Althick + Bthick);
+      // w-end targets for the slabs that butt into a cap: just inside its Al / B4C face.
+      const G4double tw_wall = gap2 + Althick + kWallSeam;
+      const G4double tw_coat = gap2 + Althick + Bthick + kWallSeam;
 
       auto slab = [&](const G4String& nm, G4Material* mat, const G4Colour& col,
                       const SumoVoxelGrid::Cell& c) {
@@ -178,48 +184,63 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       };
 
       // w-caps: slab between the node plane's offsets at t0 (outer) and t1 (inner);
-      // sgn = +1 at the low node, -1 at the high node (inward direction).
+      // sgn = +1 at the low node, -1 at the high node (inward direction). Its footprint
+      // edges ride the side faces' outward offset at tv, i.e. land exactly on the side
+      // walls' outer surface.
       auto capSlab = [&](G4int e, G4double wn, G4double sgn, G4double t0, G4double t1,
-                         G4double pu, G4double pv) {
-        const G4double cv[4] = {-pv, 1. + pv, 1. + pv, -pv};
+                         G4double pu, G4double tv) {
+        const G4double cv[4] = {0., 1., 1., 0.};
         const G4double cw[4] = {wn, wn, wn, wn};
         const G4double tt[4] = {sgn * t0, sgn * t0, sgn * t1, sgn * t1};
         return cellOf(-pu, 1. + pu, cv, cw, [&](G4double u, G4int i) {
-          return grid.WNodeShift(e, tt[i], u, cv[i]);
+          return grid.WNodeShift(e, tt[i], u, cv[i]) +
+                 grid.VSideShift(G4int(cv[i]), w_lo, w_hi, tv, u, wn);
         });
       };
-      wall("_wlo", capSlab(e_lo, w_lo, +1., gap2, gap2 + Althick, pu_wall, pv_wall));
-      wall("_whi", capSlab(e_hi, w_hi, -1., gap2, gap2 + Althick, pu_wall, pv_wall));
+      wall("_wlo",
+           capSlab(e_lo, w_lo, +1., gap2, gap2 + Althick, pu_wall, Bthick + Althick));
+      wall("_whi",
+           capSlab(e_hi, w_hi, -1., gap2, gap2 + Althick, pu_wall, Bthick + Althick));
       coat("_wlo", capSlab(e_lo, w_lo, +1., gap2 + Althick, gap2 + Althick + Bthick,
-                           pu_conv, pv_conv));
+                           pu_conv, Bthick));
       coat("_whi", capSlab(e_hi, w_hi, -1., gap2 + Althick, gap2 + Althick + Bthick,
-                           pu_conv, pv_conv));
+                           pu_conv, Bthick));
 
-      // u-rails: pure parameter z-slabs over the shell cross-section (exact in z).
-      auto zSlab = [&](G4double uA, G4double uB, G4double pv, G4double wA, G4double wB) {
-        const G4double cv[4] = {-pv, 1. + pv, 1. + pv, -pv};
-        const G4double cw[4] = {wA, wA, wB, wB};
-        return cellOf(uA, uB, cv, cw, [](G4double, G4int) { return G4ThreeVector(); });
+      // The two slab families that span the cassette in w and butt into both caps: their
+      // low corners (i < 2) sit on node e_lo shifted +tw inward, their high corners on
+      // node e_hi shifted -tw, per corner along its own lattice w-line.
+      const G4int    ce[4] = {e_lo, e_lo, e_hi, e_hi};
+      const G4double sg[4] = {+1., +1., -1., -1.};
+      const G4double cwn[4] = {w_lo, w_lo, w_hi, w_hi};
+
+      // u-rails: z-slabs over the shell cross-section (exact in z), their v-edges on the
+      // side walls' outer surface.
+      auto zSlab = [&](G4double uA, G4double uB, G4double tv, G4double tw) {
+        const G4double cv[4] = {0., 1., 1., 0.};
+        return cellOf(uA, uB, cv, cwn, [&](G4double u, G4int i) {
+          return grid.VSideShift(G4int(cv[i]), w_lo, w_hi, tv, u, cwn[i]) +
+                 grid.WNodeShift(ce[i], sg[i] * tw, u, cv[i]);
+        });
       };
-      wall("_ulo", zSlab(-pu_wall, -pu_conv, pv_wall, wbl, wbh));
-      wall("_uhi", zSlab(1. + pu_conv, 1. + pu_wall, pv_wall, wbl, wbh));
-      coat("_ulo", zSlab(-pu_conv, 0., pv_conv, wcl, wch));
-      coat("_uhi", zSlab(1., 1. + pu_conv, pv_conv, wcl, wch));
+      wall("_ulo", zSlab(-pu_wall, -pu_conv, Bthick + Althick, tw_wall));
+      wall("_uhi", zSlab(1. + pu_conv, 1. + pu_wall, Bthick + Althick, tw_wall));
+      coat("_ulo", zSlab(-pu_conv, 0., Bthick, tw_coat));
+      coat("_uhi", zSlab(1., 1. + pu_conv, Bthick, tw_coat));
 
       // v-walls: slab between the side band face's outward offsets at t0 and t1.
       auto vSlab = [&](G4int side, G4double t0, G4double t1, G4double uA, G4double uB,
-                       G4double wA, G4double wB) {
+                       G4double tw) {
         const G4double cv[4] = {double(side), double(side), double(side), double(side)};
-        const G4double cw[4] = {wA, wA, wB, wB};
         const G4double tt[4] = {t0, t1, t1, t0};
-        return cellOf(uA, uB, cv, cw, [&](G4double u, G4int i) {
-          return grid.VSideShift(side, w_lo, w_hi, tt[i], u, cw[i]);
+        return cellOf(uA, uB, cv, cwn, [&](G4double u, G4int i) {
+          return grid.VSideShift(side, w_lo, w_hi, tt[i], u, cwn[i]) +
+                 grid.WNodeShift(ce[i], sg[i] * tw, u, cv[i]);
         });
       };
-      wall("_vlo", vSlab(0, Bthick, Bthick + Althick, -pu_conv, 1. + pu_conv, wbl, wbh));
-      wall("_vhi", vSlab(1, Bthick, Bthick + Althick, -pu_conv, 1. + pu_conv, wbl, wbh));
-      coat("_vlo", vSlab(0, 0., Bthick, 0., 1., wcl, wch));
-      coat("_vhi", vSlab(1, 0., Bthick, 0., 1., wcl, wch));
+      wall("_vlo", vSlab(0, Bthick, Bthick + Althick, -pu_conv, 1. + pu_conv, tw_wall));
+      wall("_vhi", vSlab(1, Bthick, Bthick + Althick, -pu_conv, 1. + pu_conv, tw_wall));
+      coat("_vlo", vSlab(0, 0., Bthick, 0., 1., tw_coat));
+      coat("_vhi", vSlab(1, 0., Bthick, 0., 1., tw_coat));
 
       // ── Imprint this cassette assembly once per phi sector (+ rear flip) ────────────
       // One assembly per cassette imprinted n_sectors times → imprint counter = sector;
