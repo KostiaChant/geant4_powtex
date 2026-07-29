@@ -91,8 +91,20 @@ struct SumoModuleConfig
   /// [length]. The seg_dist analogue for the endcap: each cassette's Al outer surface is
   /// the shared inter-cassette node quad translated inward by cassette_gap/2 along the
   /// face normal, so the gap is uniform over the whole face (the fan is absorbed by the
-  /// gas). SEED value (engineering clearance assumption) — VERIFY via
-  /// macros/check_endcap_overlaps_census.mac (n_sectors 1,3).
+  /// gas). The default 0.3 mm is a SEED value (engineering clearance assumption).
+  ///
+  /// FREE to change, including down to a densely packed detector. MINIMUM 1 um — the same
+  /// floor as the numerical clearances in SumoConfig, and for the same reason: at gap = 0
+  /// the two neighbouring Al cap faces become one surface. Note that exactly 0 was ALSO
+  /// measured clean (0 overlap reports, 0 navigator pushes), because both faces are the
+  /// same node quad offset by +-gap/2 and so coincide analytically rather than by
+  /// arithmetic accident — but 1 um is the value to rely on.
+  ///
+  /// Raising it costs gas: each cassette's two gas planes lose gap/2 of thickness along
+  /// the plane normal, and SUMO1's thinnest plane (4.39 mm at 0.3 mm) reaches zero at
+  /// 8.96 mm. Per-module ceilings: SUMO1 8.96, SUMO2 13.48, SUMO3 15.70, SUMO4 14.39,
+  /// SUMO5 14.16 mm. VERIFY any change via geometry/sumo/verify/check_wall_closure.py
+  /// (reports the thinnest gas plane) and macros/check_endcap_overlaps_census.mac.
   G4double cassette_gap;
 };
 
@@ -111,35 +123,71 @@ struct SumoConfig
   G4int n_strips = 16;
   G4int n_wires  = 16;
 
-  // ── Gas-voxel clearance margins ────────────────────────────────────────────────────
-  // Each names the clearance on one face family. The inter-cassette air gap is per-module
-  // (SumoModuleConfig::cassette_gap); the four below are shared. See endcap_geometry.md.
+  // ── Numerical clearances ───────────────────────────────────────────────────────────
+  // The five below carry NO physics. They exist only so that no two volume faces
+  // coincide: Geant4 treats surfaces closer than kCarTolerance as the SAME surface, which
+  // makes the geometry ill-defined and navigation unreliable. This application runs at the
+  // default kCarTolerance = 1 nm (neither SetSurfaceTolerance nor SetWorldMaximumExtent is
+  // ever called), so 1 nm is the hard representational floor.
+  //
+  //        MINIMUM FOR ALL FIVE — AND FOR SumoModuleConfig::cassette_gap — IS 1 um.
+  //
+  // 1 um = 1000 x kCarTolerance, and is the smallest value that also reports clean.
+  // Measured 2026-07-28/29 AT THIS SETTING, at cassette_gap = 0.3 mm, 1 um and 0 exactly:
+  // 0 wall-involved overlap reports (census, 12121 volumes) and 0 navigator pushes over
+  // ~70k detections. At 0.1 um the census reports 4-9 cap<->rail overlaps. A wider
+  // bisection (10 um down to 1 nm, ~283k detections) showed tracking clean at EVERY value,
+  // so the overlap check is the binding constraint here, not tracking -- but note it
+  // samples where neutrons convert, so a null tracking result is weaker evidence than the
+  // count suggests. Going below 1 um recovers only ~0.02 % of gas volume.
+  //
+  // None of the five depends on cassette_gap: every one is an exact parallel offset of
+  // the same envelope quad the facing surface is built from, so closing the cassette gap
+  // does not erode any of them. Re-verify any change with
+  // geometry/sumo/verify/check_wall_closure.py + macros/check_endcap_overlaps_census.mac.
 
   /// Normal clearance between a gas plane's cathode-facing face and its central-cathode
   /// B4C converter surface. The two faces are exact translates of the same cathode-node
   /// quad (constant-thickness construction), so this is a pure numerical anti-overlap
   /// epsilon — it holds uniformly over the whole face, independent of the plane fan.
-  G4double gas_side_margin_inner = 0.01 * mm;
+  /// MINIMUM 1 um (see above). Realised clearance = this value exactly.
+  G4double gas_side_margin_inner = 1. * um;
 
   /// Normal clearance between a gas plane's haube-facing face and the haube cavity
   /// (= boron-lining inner surface): the haube-side twin of gas_side_margin_inner,
   /// likewise an exact-parallel numerical epsilon.
-  G4double gas_conv_gap = 0.01 * mm;
+  /// MINIMUM 1 um (see above). Realised clearance = this value exactly.
+  G4double gas_conv_gap = 1. * um;
 
   /// Wire-direction (y_c) half-height reduction applied symmetrically to each gas voxel.
-  /// Adjacent wire rows share a face (no physical wall between them); this sub-µm nudge
-  /// turns the coincident contact into a gap, eliminating numerical wire-wire overlaps.
-  G4double gas_wire_margin = 0.005 * mm;
+  /// Adjacent wire rows share a face (no physical wall between them); this nudge turns the
+  /// coincident contact into a gap, eliminating numerical wire-wire overlaps.
+  /// MINIMUM 1 um (see above). NOTE the realised wire-to-wire gap VARIES: it is 2x this
+  /// value scaled by the local/mean wire-chord ratio, which spans 0.834..1.179 across a
+  /// module (SumoVoxelGrid::DParam divides by the MEAN chord d_wire), i.e. 1.67..2.36 um
+  /// at the default. Always above the floor, so never the binding clearance.
+  G4double gas_wire_margin = 1. * um;
 
   /// Strip-direction (z_c) half-length reduction applied symmetrically to each gas voxel.
   /// Strip sibling of gas_wire_margin: adjacent strips share a face with no physical wall,
-  /// so this anti-overlap epsilon separates them (was a hardcoded 0.1 mm literal).
-  G4double gas_strip_margin = 0.05 * mm;
+  /// so this anti-overlap epsilon separates them.
+  /// MINIMUM 1 um (see above). Realised strip-to-strip gap is exactly 2x this value
+  /// everywhere — unlike the wire case, local z is linear in u, so there is no spread.
+  G4double gas_strip_margin = 1. * um;
+
+  /// Clearance where a haube side wall (_vlo/_vhi) or strip-end rail (_ulo/_uhi) butts
+  /// against the inner surface of a w-cap. Both faces are exact parallel offsets of the
+  /// same inter-cassette node quad, so this holds uniformly at every corner of every
+  /// cassette — it is what stops the butt joint from becoming a coincident surface.
+  /// MINIMUM 1 um (see above). Realised clearance = this value exactly. This is the
+  /// clearance the census is most sensitive to: it is the cap<->rail joint that reports
+  /// overlaps once the value drops to 0.1 um.
+  G4double wall_seam = 1. * um;
 
   // Phi tiling about the world −z axis (geometry/sumo/extract/endcap_geometry.md §3–4).
   // 24 copies × 12° = 288° centre-to-centre span (276° first-to-last); 84° gap
   // on the far side of the instrument housing (no cassettes there by design).
-  G4int    n_sectors     = 1; // sectors built; 1 for intra-cassette checks, 24 for production
+  G4int    n_sectors     = 2; // sectors built; 1 for intra-cassette checks, 24 for production
   G4double phi_start = -60. * deg;  ///< first phi copy angle
   G4double phi_step  =  12. * deg;  ///< step between copies
 
@@ -147,11 +195,11 @@ struct SumoConfig
   // plane counts come from SumoEnvelopeData (generated).
   SumoModuleConfig modules[5] = {
     // N, cassettes,               n_planes,                corners,                     cassette_gap
-    {1, SumoEnvelopeData::kSumoCassettes[0], SumoEnvelopeData::kSumoNPlanes[0], SumoEnvelopeData::kSumoCorners[0], 0.3*mm},
-    {2, SumoEnvelopeData::kSumoCassettes[1], SumoEnvelopeData::kSumoNPlanes[1], SumoEnvelopeData::kSumoCorners[1], 0.3*mm},
-    {3, SumoEnvelopeData::kSumoCassettes[2], SumoEnvelopeData::kSumoNPlanes[2], SumoEnvelopeData::kSumoCorners[2], 0.3*mm},
-    {4, SumoEnvelopeData::kSumoCassettes[3], SumoEnvelopeData::kSumoNPlanes[3], SumoEnvelopeData::kSumoCorners[3], 0.3*mm},
-    {5, SumoEnvelopeData::kSumoCassettes[4], SumoEnvelopeData::kSumoNPlanes[4], SumoEnvelopeData::kSumoCorners[4], 0.3*mm},
+    {1, SumoEnvelopeData::kSumoCassettes[0], SumoEnvelopeData::kSumoNPlanes[0], SumoEnvelopeData::kSumoCorners[0], 1.*um},
+    {2, SumoEnvelopeData::kSumoCassettes[1], SumoEnvelopeData::kSumoNPlanes[1], SumoEnvelopeData::kSumoCorners[1], 1.*um},
+    {3, SumoEnvelopeData::kSumoCassettes[2], SumoEnvelopeData::kSumoNPlanes[2], SumoEnvelopeData::kSumoCorners[2], 1.*um},
+    {4, SumoEnvelopeData::kSumoCassettes[3], SumoEnvelopeData::kSumoNPlanes[3], SumoEnvelopeData::kSumoCorners[3], 1.*um},
+    {5, SumoEnvelopeData::kSumoCassettes[4], SumoEnvelopeData::kSumoNPlanes[4], SumoEnvelopeData::kSumoCorners[4], 1.*um},
   };
   
 };
