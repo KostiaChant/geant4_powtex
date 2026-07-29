@@ -16,15 +16,12 @@
 #include "G4VisAttributes.hh"
 #include "G4ios.hh"
 
+#include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
 #include <string>
 #include <vector>
-
-namespace {
-/// Uniform air seam left where a side wall or strip-end rail butts against a cap's inner
-/// surface. Both faces are exact parallel offsets of the same node quad, so this clearance
-/// holds at every corner; it keeps the overlap census clean without opening a hole.
-constexpr G4double kWallSeam = 5. * um;
-}  // namespace
 
 EndcapDetectorBuilder::EndcapDetectorBuilder(const SumoConfig& config,
                                              const PowtexMaterialsCatalog& materials,
@@ -62,6 +59,18 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
   records.reserve(n_records);
 
   const G4RotationMatrix identity;
+
+  // Optional solid dump, module-local frame, one line per placed volume: the exact
+  // G4GenericTrap input this builder produced. geometry/sumo/verify/check_wall_closure.py
+  // measures THIS instead of re-deriving the construction, so it cannot drift from the
+  // builder. Enable with POWTEX_DUMP_SOLIDS=<path>; off (and free) otherwise.
+  std::ofstream dump;
+  if (const char* path = std::getenv("POWTEX_DUMP_SOLIDS")) {
+    dump.open(path, std::ios::app);
+    // 17 significant digits round-trips a double exactly, so any deviation the checker
+    // reports is real drift rather than the dump's own quantisation.
+    dump << std::setprecision(17);
+  }
 
   G4int moduleN = 0;  // SUMO module type 1..5 (= array index + 1)
   for (const SumoModuleConfig& module : config_.modules) {
@@ -111,6 +120,17 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       auto place = [&](G4LogicalVolume* lv, const G4ThreeVector& c) {
         G4Transform3D t(identity, c);
         cassette->AddPlacedVolume(lv, t);
+        if (!dump.is_open()) return;
+        // module cassette name  cx cy cz halfz  x0 y0 .. x7 y7   (mm, module-local).
+        // Spaces in the volume name become '_' so the record stays column-parseable.
+        G4String nm = lv->GetName();
+        std::replace(nm.begin(), nm.end(), ' ', '_');
+        const G4GenericTrap* g = static_cast<const G4GenericTrap*>(lv->GetSolid());
+        dump << moduleN << ' ' << k << ' ' << nm << ' ' << c.x() / mm << ' '
+             << c.y() / mm << ' ' << c.z() / mm << ' ' << g->GetZHalfLength() / mm;
+        for (const G4TwoVector& v : g->GetVertices())
+          dump << ' ' << v.x() / mm << ' ' << v.y() / mm;
+        dump << '\n';
       };
 
       // ── Gas voxels ────────────────────────────────────────────────────────────────
@@ -159,14 +179,14 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       // planes (half air gap, then the wall stack, inward); the v-walls and every slab's
       // v-footprint edge off the side band faces (outward); the u-rails' own faces as
       // parameter z-slabs (exact — local z is linear in u). Side walls and u-rails butt
-      // against the caps' inner surfaces with a uniform kWallSeam clearance. This also
+      // against the caps' inner surfaces with a uniform wall_seam clearance. This also
       // retires the thin-walled boolean shell that defeated the vis BooleanProcessor.
       const G4double w_lo = double(2 * k) / Nc, w_hi = double(2 * k + 2) / Nc;
       const G4int e_lo = 2 * k, e_hi = 2 * k + 2;
       const G4double gap2 = module.cassette_gap / 2;
       // w-end targets for the slabs that butt into a cap: just inside its Al / B4C face.
-      const G4double tw_wall = gap2 + Althick + kWallSeam;
-      const G4double tw_coat = gap2 + Althick + Bthick + kWallSeam;
+      const G4double tw_wall = gap2 + Althick + config_.wall_seam;
+      const G4double tw_coat = gap2 + Althick + Bthick + config_.wall_seam;
 
       auto slab = [&](const G4String& nm, G4Material* mat, const G4Colour& col,
                       const SumoVoxelGrid::Cell& c) {
