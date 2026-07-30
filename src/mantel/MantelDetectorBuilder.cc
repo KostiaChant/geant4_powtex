@@ -38,8 +38,8 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
 
   // Outer Al haube trapezoid half-dimensions.
   G4double Aly1 = 1719.2 / 2 * mm;
-  G4double Aly2 = 2316 / 2 * mm;
-  G4double Alz = 255 / 2 * mm;
+  G4double Aly2 = 2316. / 2 * mm;
+  G4double Alz = 255. / 2 * mm;
   G4double Alx1 = 15.2 / 2 * mm;
   G4double Alx2 = 22.8 / 2 * mm;
 
