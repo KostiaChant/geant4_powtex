@@ -243,7 +243,7 @@ the haube lining at nodes 2k and 2k+2.
 The one caveat is the chord mismatch of §3: because the two faces are different
 chords of one offset surface, the gap is exact along n̂ₑ but its projection on the
 *local* face normal picks up (tangential mismatch)·tan α. Measured worst case over
-all modules and cassettes: **0.93 nm on a 10 µm clearance** (§6).
+all modules and cassettes: **0.70 nm on a 1 µm clearance** (§6).
 
 ---
 
@@ -324,7 +324,7 @@ module's analytic bound, so §5 is enforced rather than asserted.
 | Haube/lining B₄C w-caps | 0.0019 % (SUMO1) | 0.0079 % |
 | Inter-cassette air gap | 0.0019 % (SUMO1) | 0.0079 % |
 | u-rails (Al and B₄C) | 0.0000 % | — (Fact A, not Theorem 2) |
-| wire-side walls (twisted faces) | 0.3944 % (SUMO1) | 0.4586 % |
+| wire-side walls (twisted faces) | 0.3988 % (SUMO1) | 0.4586 % |
 
 **The wire-side row needs its own bound, not §5's.** Those envelope faces are
 genuinely twisted, so the band quads carry a much larger αₑ; 0.39 % is *not* inside
@@ -336,7 +336,7 @@ quantities (audit rows `band …`) gives the comparison that actually holds:
 | band δ [mm] | 0.5384 | 0.0710 | 0.0268 | 0.0004 | 0.0015 |
 | band αₑ [°] | 1.5909 | 0.0873 | 0.0417 | 0.0006 | 0.0024 |
 | band bound [%] | 0.4586 | 0.0263 | 0.0128 | 0.0002 | 0.0009 |
-| **measured [%]** | 0.3944 | 0.0230 | 0.0104 | 0.0002 | 0.0008 |
+| **measured [%]** | 0.3988 | 0.0231 | 0.0104 | 0.0002 | 0.0008 |
 
 Every row sits inside its own module's bound — 11–19 % headroom on SUMO1–3 and SUMO5;
 SUMO4's measurement and bound agree to the printed four decimals.
@@ -349,15 +349,23 @@ chord mismatch of §3 times tan αₑ, gated on absolute deviation instead:
 
 | clearance | nominal | worst deviation |
 |---|---|---|
-| gas ↔ cathode B₄C coat (`gas_side_margin_inner`) | 10 µm | 0.0035 % = **0.35 nm** |
-| gas ↔ haube B₄C lining (`gas_conv_gap`) | 10 µm | 0.0093 % = **0.93 nm** |
+| gas ↔ cathode B₄C coat (`gas_side_margin_inner`) | 1 µm | 0.0266 % = **0.27 nm** |
+| gas ↔ haube B₄C lining (`gas_conv_gap`) | 1 µm | 0.0704 % = **0.70 nm** |
+
+The percentages here are larger than they were at the earlier 10 µm clearances while the
+physical deviations are *smaller*: the mismatch is set by envelope curvature, not by the
+clearance, so shrinking the clearance shrinks only the denominator. This is why the audit
+gates these two rows on a fixed 10 nm absolute budget rather than a relative one
+(`verify_constant_thickness.py`, `row_tolerance`).
 
 **What the audit does and does not cover.** It now also measures the Fact A residual
 that `CellAbout` silently absorbs (row `Fact A z-slip`, ≤ 1.7·10⁻⁶ mm, Corollary A2),
 and the u-rail row measures the real z-extent off `local()` rather than re-evaluating
 (p_wall − p_conv)·d_strip, which is Althick by construction and would test nothing. It
 does **not** instantiate `G4GenericTrap`: Fact D remains a source-inspection argument
-(§2), not a measurement. Numbers above regenerated 2026-07-27.
+(§2), not a measurement. Numbers above regenerated 2026-08-07, at the 1 µm clearances
+of commit dd5ce44; the audit now parses them from DetectorConfig.hh rather than
+mirroring them, so this table cannot silently describe a retired configuration again.
 
 ---
 
@@ -414,7 +422,7 @@ Everything else is the arithmetic of §4–§5.
   from `(w_lo, w_hi)` rather than taken from `w_node_n_`. Only Theorem 2 weakens:
   those envelope faces are genuinely twisted (band non-planarity 0.5384 mm on SUMO1
   against 0.0991 mm for its node quads), so αₑ rises to 1.59° and the bound to
-  0.4586 %; the measured deviation is 0.3944 % on SUMO1, inside it (§6) — and still
+  0.4586 %; the measured deviation is 0.3988 % on SUMO1, inside it (§6) — and still
   ~100× better than the ±40 % of the superseded construction.
 * **u-rails** (`zSlab`, `:199-207`): thickness is a z-extent, not an offset pair, so
   neither Theorem applies and no `WNodeShift` is involved. By Fact A z is affine in u,
@@ -433,7 +441,7 @@ documented false-positive mode on twisted `G4GenericTrap` pairs (reports of 8–
 `census-checker-false-positives` (2026-07-17) for the full evidence chain.
 
 Corollary 1b now puts a number on the mismatch. The gas-to-coat clearance is
-`gas_side_margin_inner` = 10 µm uniformly, deviating by at most **0.35 nm** over every
+`gas_side_margin_inner` = 1 µm uniformly, deviating by at most **0.27 nm** over every
 cassette of all 5 modules (§6). The census's largest reported overlap on that pair is
 44 µm — wrong by a factor of ~3·10⁴, and larger than the entire clearance it claims to
 have consumed. The constructive guarantees proven here are strictly stronger than

@@ -1,10 +1,26 @@
-# SUMO Endcap Verification Notes (Step 5)
+# SUMO Endcap Verification Notes — historical log (2026-06-16 … 06-29)
 
-Companion to `verify_endcap.ipynb`. Mirrors the structure of
-`geometry/surface/comparison_notes.md` (the Mantel verification notes), but
-for the SUMO endcap detector. All values mm unless stated; all findings below
-were re-derived and confirmed while writing this document (not assumed from
-PLAN.md).
+> **This document describes a construction that no longer exists.** It records the
+> verification of the *analytic shape fit + per-cassette Kabsch `(R,t)` placement* endcap,
+> which commit `1da041c` (2026-07-28) replaced with exact trilinear subdivision of the
+> 8-corner envelope. Its residuals, overlap censuses and gas-recovery stages are the record
+> of how that model was diagnosed and why it was retired — not statements about the detector
+> built today.
+>
+> **For the current construction see:** `../../../../thickness_proof.md` (wall geometry and
+> its proof), `../check_wall_closure.py` (wall closure and thickness, re-run against the C++
+> dump), `../verify_constant_thickness.py` (numerical audit), `../verify_grid_from_header.py`
+> (voxel centres vs the IDF), and `../../README.md` for how the pieces fit together.
+> `../verify_endcap.ipynb` is the LUT plumbing check and *was* updated for the current
+> build — it is not part of this archive.
+>
+> Sections are numbered §1–§16 in the order the work was done. The "Step N" labels index a
+> project plan that no longer exists at the repo root; `../../README.md` carries a legend.
+
+Companion to `verify_endcap.ipynb`. The SUMO endcap counterpart of
+`geometry/surface/comparison_notes.md` (the Mantel verification notes), which
+it shares methods with. All values mm unless stated; all findings below
+were re-derived and confirmed while writing this document.
 
 **Update:** originally written against a single-phi-sector LUT
 (`n_sectors=1`); re-run against the full 24-sector, Mantel-disabled
@@ -27,7 +43,7 @@ identical to Geant4's, and the sample sits at the world origin in both.
 the full `R_SUMOROT @ Rx(phi_i)` chain to the XML's cassette-local centres)
 are **both already expressed in the same world frame**. There is no
 segment-local-vs-world frame mismatch the way there was for the Mantel (see
-`comparison_notes.md` §6) — so a direct per-voxel Euclidean residual is valid
+`comparison_notes.md`, "Method") — so a direct per-voxel Euclidean residual is valid
 and is the primary metric here, not a Kabsch-aligned one.
 
 ---
@@ -115,7 +131,7 @@ Because both point clouds are already in the world frame (§1), `kabsch_sanity()
 is run only as a diagnostic, not as the primary alignment (contrast with the
 Mantel, where Kabsch was necessary because the C++ LUT and XML `<location>`
 data lived in different frames and ~5 mm of residual was attributable purely
-to that frame-origin difference — see `comparison_notes.md` §6).
+to that frame-origin difference — see `comparison_notes.md`, "Method").
 
 Result (forward endcap, all 5 modules pooled): the best rigid fit needs a
 **9.0° rotation** and a **155.6 mm translation**, and even after applying it
@@ -313,7 +329,7 @@ uniformly to all 24 sectors of both endcaps, not extrapolated from one.
 - `sumo_placement.to_world` / `phi_angles` (the XML local → world transform).
 - `sumo_cassette.extract_all_params`, `.shape_comparison`, `.pitch_comparison`
   (cassette-local parameter fidelity).
-- `geometry/surface/grid_compare.hexahedron_dims`, `._kabsch` (face-centroid
+- `geometry/surface/grid_compare.hexahedron_dims`, `.kabsch` (face-centroid
   dimension extraction and the Kabsch SVD algorithm).
 
 ---
@@ -424,8 +440,9 @@ error.
 - `src/endcap/EndcapDetectorBuilder.cc` — replaced analytic `phi_k`/`R_cass`/`centroid`
   block (10 lines) with 4-line table lookup
 - `geometry/sumo/extract/extract_cassette_table.py` — NEW: Kabsch extraction script
-  (provenance; do not delete)
-- `geometry/sumo/extract/cassette_placement_table.json` — NEW: JSON provenance
+  (provenance; do not delete). *Archived 2026-07-14 to `extract/legacy/`.*
+- `geometry/sumo/extract/cassette_placement_table.json` — NEW: JSON provenance.
+  *Archived 2026-07-14 to `extract/legacy/`.*
 
 ## §13 — SumoVoxelGrid shape fix (Step 7 / 2026-06-17)
 

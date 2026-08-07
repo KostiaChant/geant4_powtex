@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import math
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -50,7 +50,7 @@ import pandas as pd
 
 # ── shared helpers from the surface comparison engine ─────────────────────────
 # Import only the geometry-agnostic helpers; surface/ scripts are left untouched.
-# (this file lives in geometry/sumo/extract/, so surface/ is two levels up)
+# (this file lives in geometry/sumo/extract/legacy/, so surface/ is three levels up)
 _SURFACE_DIR = Path(__file__).parent.parent.parent.parent / "surface"
 if str(_SURFACE_DIR) not in sys.path:
     sys.path.insert(0, str(_SURFACE_DIR))
@@ -453,7 +453,7 @@ if __name__ == "__main__":
     spec = importlib.util.spec_from_file_location(
         "sumo_xml", Path(__file__).parent.parent / "sumo_xml.py"
     )
-    sumo_xml_mod = importlib.util.load_from_spec(spec)
+    sumo_xml_mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
     spec.loader.exec_module(sumo_xml_mod)  # type: ignore[union-attr]
     SumoXML = sumo_xml_mod.SumoXML
 

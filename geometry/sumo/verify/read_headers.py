@@ -1,0 +1,78 @@
+"""Read the endcap geometry inputs straight out of the C++ headers.
+
+The two parsers here are shared by `check_wall_closure.py`,
+`verify_constant_thickness.py` and `verify_grid_from_header.py` so that no audit can
+measure a configuration the build no longer uses. That is not hypothetical: commit
+`dd5ce44` cut every clearance to 1 um, and `verify_constant_thickness.py` — which
+mirrored the same values as literals — went on reporting PASS against a 0.3 mm
+cassette gap for nine days, while `check_wall_closure.py`, which parsed them, tracked
+the change for free.
+
+Only the *parsing* is shared. The trilinear interpolation and the module-local frame
+are deliberately re-implemented in each audit script: a verifier that imports the
+arithmetic it is checking proves nothing about that arithmetic.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+from typing import NamedTuple
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[3]
+ENVELOPE_HH = ROOT / "include" / "endcap" / "SumoEnvelopeData.hh"
+CONFIG_HH = ROOT / "include" / "DetectorConfig.hh"
+
+UNIT = {"um": 1e-3, "mm": 1.0}
+NUM = r"\d+\.?\d*(?:[eE][+-]?\d+)?"  # C++ literal, incl. scientific notation
+
+
+def read_envelope():
+    """The 40 sensitive-volume corners and the plane count of each SUMO type.
+
+    Returns (corners, n_planes): corners is (5, 8, 3) mm in the world frame, in the
+    generated header's VIL..HAR order; n_planes is the 5-element kSumoNPlanes list.
+    """
+    txt = ENVELOPE_HH.read_text()
+    rows = re.findall(r"\{\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)\},\s*//\s*\w+", txt)
+    if len(rows) != 40:
+        sys.exit(f"{ENVELOPE_HH}: expected 40 corner rows, found {len(rows)}")
+    m = re.search(r"kSumoNPlanes\[5\]\s*=\s*\{([^}]*)\}", txt)
+    if not m:
+        sys.exit(f"{ENVELOPE_HH}: could not read kSumoNPlanes")
+    return (np.array(rows, dtype=float).reshape(5, 8, 3),
+            [int(v) for v in m.group(1).split(",")])
+
+
+class Cfg(NamedTuple):
+    Bthick: float
+    Althick: float
+    gas_conv_gap: float            # gas face -> haube B4C lining
+    gas_side_margin_inner: float   # gas face -> cathode B4C
+    gas_wire_margin: float         # per-voxel half-width, wire direction
+    gas_strip_margin: float        # per-voxel half-width, strip direction
+    wall_seam: float               # side wall / u-rail -> cap
+    cassette_gap: list[float]      # per module type
+
+
+def read_config() -> Cfg:
+    """SumoConfig's material thicknesses, clearances and per-type cassette gaps, in mm."""
+    txt = CONFIG_HH.read_text()
+    # Thicknesses must come from SumoConfig -- MantelConfig declares the same names.
+    sumo = txt[txt.index("struct SumoConfig"):]
+
+    def scalar(name):
+        m = re.search(rf"{name}\s*=\s*({NUM})\s*\*\s*(um|mm)\s*;", sumo)
+        if not m:
+            sys.exit(f"{CONFIG_HH}: could not read SumoConfig::{name}")
+        return float(m.group(1)) * UNIT[m.group(2)]
+
+    gaps = re.findall(rf"kSumoCorners\[\d\],\s*({NUM})\s*\*\s*(um|mm)", sumo)
+    if len(gaps) != 5:
+        sys.exit(f"{CONFIG_HH}: expected 5 cassette_gap values, found {len(gaps)}")
+    return Cfg(scalar("Bthick"), scalar("Althick"), scalar("gas_conv_gap"),
+               scalar("gas_side_margin_inner"), scalar("gas_wire_margin"),
+               scalar("gas_strip_margin"), scalar("wall_seam"),
+               [float(v) * UNIT[u] for v, u in gaps])

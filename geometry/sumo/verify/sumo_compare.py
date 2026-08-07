@@ -16,8 +16,9 @@ compare the XML to the PRE-REWORK analytic model. They are no longer called by
 run_full_comparison and say nothing about the current build; kept importable for
 ad-hoc provenance work.
 
-All values in mm unless noted. See endcap_comparison_notes.md for the
-interpretation of every table produced here.
+All values in mm unless noted. See legacy/endcap_comparison_notes.md for the
+interpretation of every table produced here (that log describes the retired
+analytic construction; the gated checks below are model-agnostic).
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ import numpy as np
 import pandas as pd
 
 # Legacy analytic cassette/placement model, archived to extract/legacy/
-# (see extract/legacy/README.md); still the basis this module verifies.
+# (see extract/legacy/README.md). Only to_world/phi_angles are still used.
 _EXTRACT_DIR = Path(__file__).resolve().parent.parent / "extract"
 _LEGACY_DIR = _EXTRACT_DIR / "legacy"
 if str(_EXTRACT_DIR) not in sys.path:
@@ -58,7 +59,7 @@ from sumo_lookup import (
 _SURFACE_DIR = Path(__file__).parent.parent.parent / "surface"
 if str(_SURFACE_DIR) not in sys.path:
     sys.path.insert(0, str(_SURFACE_DIR))
-from grid_compare import _kabsch, hexahedron_dims  # noqa: E402
+from grid_compare import kabsch, hexahedron_dims  # noqa: E402
 
 DEFAULT_XML_PATH = _EXTRACT_DIR / "POWTEXsumo.xml"
 DEFAULT_PARAMS_JSON_PATH = _LEGACY_DIR / "sumo_cassette_params.json"
@@ -333,7 +334,7 @@ def kabsch_sanity(res: pd.DataFrame) -> dict:
     """
     A = res[["x_lut", "y_lut", "z_lut"]].to_numpy()
     B = res[["x_xml", "y_xml", "z_xml"]].to_numpy()
-    R, t, residuals = _kabsch(A, B)
+    R, t, residuals = kabsch(A, B)
     cos_angle = np.clip((np.trace(R) - 1.0) / 2.0, -1.0, 1.0)
     return {
         "R": R,

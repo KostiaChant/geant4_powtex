@@ -7,9 +7,12 @@
 deliverable of this rework: the **sensitive volume** of each of the 5 SUMO module types,
 represented as its 8 outer corners. This document is the recipe for turning those 40
 corner points into the full per-cassette voxel geometry, and the placement/frame
-conventions needed to assemble a whole endcap. It is written for the *future* session that
-reworks the Geant4 detector construction (`SumoVoxelGrid` / `EndcapDetectorBuilder` /
-`DetectorConfig.hh`); no C++ is changed by this extraction rework itself.
+conventions needed to assemble a whole endcap.
+
+**This recipe is what the C++ builds today.** It was written ahead of the detector-construction
+rework; that rework landed in commit `1da041c` (2026-07-28), and `SumoVoxelGrid` /
+`EndcapDetectorBuilder` / `DetectorConfig.hh` now follow it. Read the sections below as a
+description of the current construction, not as a proposal.
 
 **Terminology.** "Sensitive volume" here means the abstract 3D region in space designated
 as sensitive to neutron detection — not the gas, not any specific material. Its division
@@ -101,42 +104,61 @@ the reference sector, **no per-cassette `(R, t)` fit is needed** — the old
 `(phi tiling) × (forward/backward)` transforms remain, exactly the `placement` block of
 `sumo_envelope.json`.
 
-## Known xlsx defects (already handled in `sumo_envelope.json`)
+## Two xlsx defects, avoided by choice of sheet
 
-- **SUMO5**: the `VIR` and `VAL` corner cells are transposed in the workbook (each holds
-  the other's true value to <0.01 mm — an unambiguous copy-paste error, ~158 mm if
-  uncorrected). `extract_envelope.py` applies the swap
-  (`reconstruct_from_xlsx.correct_envelope`) before emitting.
-- **SUMO4**: all 8 corners carry a uniform ~0.44 mm rigid offset vs. the authoritative XML
-  in the source xlsx sheet (std ≈ 0.01 mm across the 8 corners — a genuine small offset,
-  not a recoverable swap). Left uncorrected in `sumo_envelope.json` and flagged in
-  `_provenance.known_uncorrected_defect`; sub-mm on a ~1 m detector re-binned into discrete
-  voxels.
+The workbook holds the envelope corners twice, and the two copies do not agree:
+
+- The per-type **`Sumo{t}` sheets' hand-typed "Eckpunkte" tables** (Table 3, rows 24–31)
+  carry two transcription defects. **SUMO5**: the `VIR` and `VAL` cells are transposed, each
+  holding the other's true value to <0.01 mm — an unambiguous copy-paste error, ~158 mm if
+  left alone. **SUMO4**: all 8 corners carry a uniform ~0.44 mm rigid offset vs. the
+  authoritative XML (std ≈ 0.01 mm across the 8 corners — a genuine offset, not a
+  recoverable swap).
+- The **`Main` sheet's local corner block**, put through that sheet's own live
+  rotation-matrix and translation formulas, carries **neither** defect.
+
+`extract_envelope.py:86` therefore reads the Main sheet
+(`reconstruct_from_xlsx.read_envelope_main`), so nothing needs patching: SUMO4's offset and
+SUMO5's swap simply are not present in the source it uses. `read_envelope()` — the
+`Sumo{t}`-sheet reader — is still available for provenance work and takes
+`correct_SUMO5=True` (default) to undo the transposition; it has no fix for SUMO4, which is
+the reason the Main sheet is preferred.
 
 Full derivation of both defects: `../geometry_from_xlsx.md` §3,
-`../verify/reconstruct_voxelmap_from_xlsx.ipynb` §4–7.
+`../verify/reconstruct_voxelmap_from_xlsx.ipynb` §4–7 and §12.
 
 ## Verification
 
 Re-running `python extract_envelope.py` regenerates `sumo_envelope.json` and re-asserts,
-against `POWTEXsumo.xml`, that the trilinear reconstruction from the (corrected) envelope
-matches the authoritative voxel map: SUMO1/2/3/5 to ≤0.02 mm (centers and shapes), SUMO4 to
-≤0.5 mm (the known uncorrected offset). The residual table is stored in
+against `POWTEXsumo.xml`, that the trilinear reconstruction matches the authoritative voxel
+map for **all five types** — ≤0.02 mm centers, ≤0.03 mm shapes (measured: ≤0.0083 mm and
+≤0.0155 mm, i.e. XML storage rounding). The residual table is stored in
 `sumo_envelope.json`'s `_provenance.verify_residuals_mm` and printed to stdout.
 
-## Pointer for the future Geant4 session
+`../verify/verify_grid_from_header.py` is the same check one step further downstream: it
+reads the generated `include/endcap/SumoEnvelopeData.hh` and compares against the XML, so it
+catches a header that no longer matches its JSON.
 
-`sumo_envelope.json` + this recipe let `SumoVoxelGrid` generate each cassette's exact
-16×16×2 `G4GenericTrap` sensitive voxels directly from 8 corners (per module type, not per
-cassette — the fan is implicit in the trilinear cells), and let `EndcapDetectorBuilder`
-imprint one reference-sector module assembly per phi copy + forward/backward, with no
-per-cassette placement transform. This will replace `SumoModuleConfig`'s analytic fields
-(`strip_step`, `wire_step`, `side_step`, `gas_height_0/slope`, `arc_b0/bS/ba/bSa`, the
-superseded `r0/z_center/center_phi/cassette_pitch/strip_tilt/azimuthal_tilt`, and the
-`placement[8]` Kabsch table) with the 8-corner envelope. How each sensitive voxel is then
-divided into physical structures (gas, B₄C converter, Al cathode/haube, clearance margins)
-— and the resulting `gas_side_margin_outer` re-tune against
-`macros/check_endcap_overlaps_census.mac` — is that session's work, not this document's.
+## How the C++ took this up (commit `1da041c`, 2026-07-28)
+
+`SumoVoxelGrid` generates each cassette's exact 16×16×2 `G4GenericTrap` sensitive voxels
+directly from 8 corners (per module type, not per cassette — the fan is implicit in the
+trilinear cells), and `EndcapDetectorBuilder` imprints one reference-sector module assembly
+per phi copy + forward/backward, with no per-cassette placement transform. The trilinear sum
+is at `src/endcap/SumoVoxelGrid.cc:98-113` (`LocalCorner`).
+
+`SumoModuleConfig` shrank to five fields — `N`, `cassettes`, `n_planes`, `corners`,
+`cassette_gap`. Every analytic field this document anticipated replacing is gone:
+`strip_step`, `wire_step`, `side_step`, `gas_height_0/slope`, `arc_b0/bS/ba/bSa`,
+`r0/z_center/center_phi/cassette_pitch/strip_tilt/azimuthal_tilt`, the `placement[8]` Kabsch
+table, and `gas_side_margin_outer`.
+
+How each sensitive voxel is divided into physical structures (gas, B₄C converter, Al
+cathode/haube, clearance margins) is `EndcapDetectorBuilder`'s carve-out chain, documented
+and proved constant-thickness in `../../../thickness_proof.md`. The five numerical
+clearances that survived (`gas_side_margin_inner`, `gas_conv_gap`, `gas_wire_margin`,
+`gas_strip_margin`, `wall_seam`, all 1 µm) are verified by
+`../verify/check_wall_closure.py` and `macros/check_endcap_overlaps_census.mac`.
 
 ## See also
 
@@ -144,10 +166,10 @@ divided into physical structures (gas, B₄C converter, Al cathode/haube, cleara
 - `../geometry_from_xlsx.md` — the full provenance write-up (xlsx = XML source; the
   per-module rotation matrices are redundant; the cassette fan; the trilinear
   reconstruction and its two workbook defects).
+- `../README.md` — entry point for the whole folder: which model is built, what is history.
 - `legacy/` — the superseded analytic-fit / Kabsch-placement pipeline (`sumo_cassette.py`,
   `sumo_placement.py`, `extract_cassette_table.py`, `sumo_cassette_params.json`,
   `cassette_placement_table.json`, `endcap_placement.json`, `cassette_geometry.md`),
-  retained for provenance. `sumo_cassette.py`/`sumo_placement.py`/`sumo_cassette_params.json`
-  additionally remain the live basis for the still-active
-  `../verify/sumo_compare.py` overlap-census tool, which validates the *current*
-  (pre-rework) C++ construction — see `legacy/README.md`.
+  retained for provenance only. One piece of it is still imported:
+  `sumo_placement.to_world` / `phi_angles`, used by `../verify/sumo_compare.py` — see
+  `legacy/README.md`.
