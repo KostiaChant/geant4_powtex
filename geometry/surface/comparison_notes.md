@@ -1,242 +1,208 @@
-# Mantel Jalousie Grid vs POWTEXsurface.xml — Implementation Notes
+# Mantel geometry vs the Betriebshandbuch
 
-This document records the key logical steps, design decisions, and non-obvious pitfalls that were
-needed to build the comparison tooling in `jalousie_grid.py`, `surface_xml.py`, `grid_compare.py`,
-and `compare_grids.ipynb`.
+The POWTEX Jalousie operating manual
+(`geometry/sumo/SUMO files/Betriebshandbuch POWTEX Jalousie_20160816.pdf`, §3.1–§3.2) specifies
+the detector. Two descriptions of it exist, and this checks both against that specification: the
+Geant4 C++ voxel grid (via `jalousie_grid.py`, validated against `LookupTablePowtex.txt`) and the
+Mantid IDF `POWTEXsurface.xml`.
+
+| manual quantity | manual | C++ | XML | closer to the manual |
+|---|---|---|---|---|
+| strip 2θ, fixed with depth | 0.469° | ≤ 0.019° spread | up to 0.509° spread | **C++** |
+| tilt η | 10° | 10° | 9.13° | **C++** |
+| gas depth / wire-row pitch | 250.4 / 15.650 mm | 254.398 / 15.800 mm | 249.67 / 15.604 mm | **XML** |
+| active height per bank | 7.050 mm | 6.998 mm | 7.100 mm | **neither, both within 0.05 mm** |
+
+**What is in scope.** The IDF and the C++ grid both describe *gas voxels*. Manual quantities with
+no voxel of their own — the 300 µm hood and mid-cathode, the 1.1 µm ¹⁰B₄C coating, k = 4, the
+segment outer envelope 2316 × 455.5 mm — are not compared directly, though §4 uses the hood and
+cathode thicknesses to derive the gas from the outer envelope.
 
 ---
 
-## 1. Coordinate units
+## 1. Strip layout — the C++ is correct
 
-`POWTEXsurface.xml` contains the declaration `<length unit="metre"/>`.  All `x=`, `y=`, `z=`
-attributes in `<location>` and `<hexahedron>` are therefore in **metres**.  The C++ code works in
-**mm** (Geant4 internal units).  Multiplying every XML coordinate by **×1000** is sufficient — no
-additional scaling factor is needed.  The initial suspicion of an extra ×1.42 factor on the radial
-depth was a red herring caused by comparing incompatible quantities (see §4 below).
+Manual §3.2: „Die Mittelkathode ist in 192 Streifen segmentiert, deren Form zunächst **konfokal
+auf die Streuprobe ausgerichtet** ist, so dass **jeder Kathodenstreifen unabhängig vom Ort des
+Voxels in der Tiefe einen festen Winkelbereich 2θ = 0,469°** abdeckt."
 
----
+`dthetaM = 0.469*deg` is that number exactly, and 192 × 0.469° = 90.048°, i.e. 2θ ∈ [45°, 135°].
+The requirement is testable: a strip's 2θ must not change with depth.
 
-## 2. C++ geometry derivation chain
-
-The Python port had to follow the exact derivation order across three source files:
-
-```
-include/DetectorConfig.hh   → MantelConfig parameters
-src/MantelDetectorBuilder.cc:40–265  → outer haube → converter → gas dimensions
-                                      → voxel placement arrays
-src/JalousieVoxelGrid.cc:64–68       → per-voxel GLx1/GLx2/GLy1/GLy2/GLz arrays
-src/MantelLookupTableWriter.cc:36–152→ world-centre two-rotation formula
-```
-
-### Tricky unit caveats in `DetectorConfig.hh`
-
-Several parameters are stored differently from what their names imply:
-
-| Parameter | Stored as | Actual value |
+| strip | C++ 2θ spread over the 16 depth voxels | XML |
 |---|---|---|
-| `tilt_theta` | bare degrees (−10.0) | NOT already in radians |
-| `init_angleM` | bare degrees (70.0) | NOT already in radians |
-| `dthetaM` | `0.469 * deg` → already in radians | 0.008186 rad |
+| i=1 | 0.0002° | 0.480° |
+| i=48 | 0.013° | 0.509° |
+| i=96 | 0.019° | 0.288° |
 
-Confusing these causes silent errors because `sin(10)` ≈ −0.54 vs `sin(10°)` ≈ 0.17.
+The worst C++ spread, 0.019°, is 4 % of one strip width; the XML varies by a **full strip width**.
 
-### The `Alz` parameter and LUT version discrepancy
+The C++ satisfies the requirement by construction. Combining
+`GLx2[i][j] = (dist_det + j·izz)·(tan(i·dθ) − tan((i−1)·dθ))` with the `voxelZZM` recurrence
+collapses to
 
-The committed `LookupTablePowtex.txt` was generated with `Alz = 254/2 = 127.0 mm`.
-The current `MantelDetectorBuilder.cc` uses `Alz = 255/2 = 127.5 mm`.
-
-This 0.5 mm difference in the half-length propagates into `izz`:
 ```
-izz = 2 * Gz / n_wiresM - 0.1
-    = 2 * (Alz - Althick - Bthick) / 16 - 0.1
+voxelZZM[i][j] = (dist_det + j*izz) * [tan(i*dtheta) - 0.5*tan(dtheta)]
 ```
-causing a **0.063 mm/step** accumulation in `voxelXXM` and `voxelZZM`, reaching ~1 mm error
-at the outermost wire layer.  The Python port faithfully reproduces the *current* code; the LUT
-was from an older build.  Diagnosis: back-infer `izz_lut` from the LUT's `vz` column at `(i=1,
-j=1)`, then recover `Alz_lut = (izz_lut + 0.1) * n_wiresM / 2 + Althick + Bthick`.
+
+which is strictly proportional to the radius, so every strip boundary is a straight line through
+the sample. That is what a confocal cathode means. (It also explains the apparent "gap" at the
+segment mid-plane, where strip 1 sits at 2θ = 89.7634° rather than 90° — that offset is required
+by 192 confocal strips arranged symmetrically about 90°, and is not a placement error.)
+
+The same disagreement appears as a difference in position: a **−20.21 … +18.63 mm strip-axis
+residual** between the two grids after rigid alignment (radial ±2.3 mm, transverse ±0.9 mm, median
+`d` = 4.41 mm), and, without any alignment, a strip-step length ratio of 0.9906 ± 0.0034. No
+rotation or translation removes it. It is the Mantid IDF departing from the design, not a defect
+in `MantelDetectorBuilder.cc`.
 
 ---
 
-## 3. Index mapping `(S, a, e)` ↔ `(strip i, wire j, counter)`
+## 2. Tilt — the C++ is correct
 
-The XML encodes 192 strips as `S = 0..191`.  The C++ models one physical side at a time using
-`i = 1..96`.  The mapping hypothesis:
+The manual states η = 10° throughout („Anstellwinkel von η = 10°"). `tilt_theta = -10.` matches.
 
-```
-S >= 96  →  left side,  i = S − 95   (S=96 → i=1 center, S=191 → i=96 edge)
-S <  96  →  right side, i = 96 − S   (S=95 → i=1 center, S=0   → i=96 edge)
-wire:  j = a + 1
-bank:  e=0 → top bank (counter 1 or 2),  e=1 → bottom bank (counter 3 or 4)
-```
+The measurement must not compare a direction in one grid against a direction in the other: rotating
+either cloud changes such an angle, and `local_residuals()` does rotate the C++ side to fit it. Each
+grid's wire direction is therefore taken **against its own radial axis**, before any fit. Both
+segment-local frames keep the tilt, so both angles read directly as η.
 
-The two strip-fan halves are mirror images so they share the same `GLx1/GLx2` magnitudes —
-**shape comparison alone cannot distinguish between the two fold candidates**.  The Kabsch
-alignment residuals are needed to discriminate, though the large frame-origin mismatch (see §6)
-limits their usefulness.
-
----
-
-## 4. The wire-pitch tilt correction — the most non-obvious finding
-
-**The problem:** XML consecutive-`a` centre spacing at S=0 was ~22.5 mm.  The C++ parameter
-`izz` (voxel full radial depth) is 15.8 mm.  Naïve ratio: 1.42 — apparently a genuine geometry
-difference.
-
-**The resolution:** the G4Trap representing each voxel has its polar tilt angle set to
-`pTheta = i × dtheta`.  For the outermost strip `i = 96`, `dtheta = 0.469°`, so
-`pTheta ≈ 45°`.  G4Trap's `pTheta` is the tilt of the **z-axis of the face** relative to the
-global z-axis.  This means the **face-centre-to-face-centre vector** is not parallel to z — it
-is rotated by `pTheta`.  Therefore the 3D Euclidean distance between consecutive wire-layer
-centres is:
-
-```
-wire_pitch_3D = izz / cos(i × dtheta)
-```
-
-At i=96:  `15.8 / cos(45°) ≈ 22.35 mm`  ↔  XML 22.5 mm  → **ratio ≈ 1.004** (< 0.5%).
-
-This correction applies to both:
-- `pitch_comparison()`: uses `izz / cos(i*dtheta)` as the C++ reference for consecutive-`a` spacing.
-- `shape_comparison()`: the `depth` dimension of the hexahedron is a face-centre distance, which
-  equals `izz / cos(i*dtheta)`, not `izz`.  The comparison code uses `cpp_depth = grid.izz /
-  math.cos(i * grid.cfg.dthetaM)`.
-
----
-
-## 5. Correct dimension extraction from hexahedra
-
-### Wrong approach (first attempt)
-
-Using raw edge vectors between named corners:
-
-```python
-strip_arc  = ||rfb - lfb||      # single bottom-front edge
-depth      = ||lfb - lbb||      # single left-bottom edge
-gas_height = ||lbt - lbb||      # single left edge
-```
-
-This gave **inconsistent ratios** across voxels because the hexahedra are **not axis-aligned**
-— the faces are tilted by `pTheta`.  A single edge vector mixes two directions.
-
-### Correct approach: face-centre distances
-
-Average the 4 corners of each face to get a face centroid, then take the distance between
-opposite face centroids:
-
-```python
-left_c   = (lbb + lfb + lft + lbt) / 4
-right_c  = (rbb + rfb + rft + rbt) / 4
-strip_arc = ||right_c - left_c||          # orientation-independent
-
-front_c = (lfb + rfb + rft + lft) / 4
-back_c  = (lbb + rbb + rbt + lbt) / 4
-depth   = ||front_c - back_c||
-
-bot_c = (lbb + lfb + rfb + rbb) / 4
-top_c = (lbt + lft + rft + rbt) / 4
-gas_h = ||top_c - bot_c||
-```
-
-This is **invariant to any rotation of the hexahedron** and gives ratios that are stable across
-all 6144 voxels.
-
-### C++ reference values for the three dimensions
-
-| XML dimension | C++ reference | Why |
-|---|---|---|
-| `strip_arc` | `(GLx1[i,j] + GLx2[i,j]) / 2` | average of near and far face strip spans |
-| `depth` | `izz / cos(i × dtheta)` | tilt-corrected face-centre distance (§4) |
-| `gas_height` | `(GLy1[i,j] + GLy2[i,j]) / 2` | average half-widths (one gas bank) |
-
-Initial mistake: used `cpp_gas_h = 2 × GLy1` (full bank width, ~13.7 mm) while the XML
-`gas_height` measured only one bank face-centre span (~7.3 mm ≈ GLy1_mean).  Fixing to the
-average of both faces gave ratio ≈ 1.07.
-
----
-
-## 6. Kabsch alignment limitation
-
-The segment-local frames of C++ and XML have **incompatible origins**:
-
-- C++ `voxelXXM[j]` is measured from the cassette **inner face** (Al haube inner wall), so
-  radial coordinates run 8–245 mm.
-- XML `<location>` positions in `N040e*` have their origin at the **segment reference point**,
-  which is at the sample-to-detector distance (~800 mm from sample).
-
-A Kabsch alignment over all 6144 points converges to a translation that approximately places the
-C++ cloud on top of the XML cloud, but the mean residual is ~5 mm because the C++ frame has the
-segment-face as origin while the XML frame has the sample-to-segment distance absorbed into its
-reference point.  This is **not a geometric discrepancy** — it is a frame-origin difference.
-
-**Consequence:** the Kabsch alignment result is not useful for quantitative comparison.
-The shape and pitch comparisons (§4, §5) are the reliable metrics.
-
----
-
-## 7. XML parsing strategy
-
-`POWTEXsurface.xml` is ~193k lines.  Loading it fully into memory with `ET.parse()` works but
-is slow.  `ET.iterparse()` with `elem.clear()` on each `"end"` event keeps memory usage low.
-
-Two types of data are extracted in a **single pass**:
-
-1. **Segment-local centres** from `<type name="N040e*"> → <component type="S###a###e#"> →
-   <location x= y= z=>`.  The `current_sae` context variable is set when a `<component>` tag
-   whose `type` attribute matches the `S###a###e#` pattern is opened, and consumed when the
-   subsequent `<location>` is seen.
-
-2. **Hexahedron shapes** from `<type is="detector" name="S###a###e#"> → <hexahedron> →
-   eight corner tags`.  The `in_hexahedron` flag activates on the `<hexahedron>` start event and
-   is cleared on the matching `</hexahedron>` end event.
-
-**Pitfall:** the `<location>` tag also appears inside `<hexahedron>` elements (as a child of
-`<component>` tags at other hierarchy levels).  Guard with `and not in_hexahedron` when matching
-`<location>` for segment-local centres.
-
----
-
-## 8. Mantid IDF world-coordinate chain
-
-The XML defines a hierarchy of rotations to place the 232 azimuthal segment copies:
-
-```
-MErot (nested rotation):
-  rot(-90°, x-axis) then rot(-90°, z-axis)
-  → R_me = Rz(-90°) @ Rx(-90°)
-
-N040 (azimuthal sweep):
-  232 copies, angles from −41.625° to 218.25° about the x-axis
-  step = (218.25 − (−41.625)) / 231 = 1.125° per copy
-```
-
-To reconstruct world centres: apply `R_me` to all 6144 segment-local positions, then for each
-of the 232 copies apply `Rx(angle_i)`.
-
-**Pitfall:** the Mantid axis convention uses the **x-axis** for the azimuthal sweep (beam = z,
-up = y), which differs from the Geant4 convention where the module sweep uses **z-rotations**.
-Applying the wrong rotation axis gives a completely wrong barrel shape.
-
----
-
-## 9. Final comparison results
-
-| Dimension | Median ratio (XML / C++) | Interpretation |
-|---|---|---|
-| Strip arc | ~0.998 ± 0.005 | < 1% agreement |
-| Radial depth | ~0.988 ± 0.014 | < 1.2% agreement (after tilt correction) |
-| Gas bank height | ~1.071 ± 0.016 | 7% larger in XML — genuine design difference |
-
-The 7% gas-bank height discrepancy is real: the 2017 Mantid IDF (A. Houben) specifies a taller
-gas bank than the current Geant4 C++ geometry.  All other dimensions agree at the < 2% level,
-confirming the unit conversion (×1000) is the only scaling factor needed.
-
----
-
-## 10. Files created
-
-| File | Purpose |
+| wire direction from the radial axis | |
 |---|---|
-| `geometry/jalousie_grid.py` | Pure-Python port of C++ geometry (mm); validates against LUT |
-| `geometry/surface_xml.py` | Streaming parser for POWTEXsurface.xml; outputs mm DataFrames |
-| `geometry/grid_compare.py` | Dimension extraction, pitch analysis, Kabsch alignment |
-| `geometry/compare_grids.ipynb` | Presentation notebook (kernel `powtex-venv`) |
+| C++ | 9.7846° ± 0.0019° |
+| XML | 9.1322° ± 0.0175° — its `atan(2.475/15.404)` |
+| difference | **0.6524°** |
+
+The C++ figure is 10° less `atan(0.5*ixx/izz)` = 0.2153°, and those two agree to 0.0001°. The drift
+is real geometry, not noise: the gas trapezoid widens with depth, so `voxelYYM[j]` grows and the
+wire-row centres walk 0.0594 mm transversely per row. The XML builds nothing of the kind — its 9.13°
+is simply a different tilt.
+
+**The 1.73° angle between the two wire-step directions is a different quantity and does not measure
+the tilt.** Decomposed, 1.7231° of it lies along the strip axis and only 0.0901° in the (radial,
+transverse) plane: the wire step carries a large strip component because
+`voxelZZM[k,j] ∝ (dist_det + j*izz)`, so what it mostly re-measures is the strip-layout deviation of
+§1. It is not alignment-free either — it compares a C++ vector with an XML vector, and comes to 1.86°
+on unaligned input against 1.73° after the Kabsch fit.
+
+---
+
+## 3. Wire pitch and gas depth — the XML is correct
+
+Manual §3.1/§3.2: the trapezoidal gas volume is 250.4 mm deep, and each wire plane carries 32
+anode wires forming 16 voxel rows in depth — 15.650 mm per row.
+
+| | manual | C++ | XML |
+|---|---|---|---|
+| gas volume depth | 250.4 mm | 254.398 mm (+1.6 %) | 249.67 mm (−0.3 %) |
+| wire-row pitch | 15.650 mm | `izz` = 15.800 mm (+1.0 %) | 15.604 mm (−0.3 %) |
+
+`izz = 2*Gz/16 - 0.1*mm` serves as **both** the voxel depth and the spacing between voxels, and
+`Gz` derives from `Alz = 255./2` rather than from the manual's 250.4 mm. Because the stack starts
+flush against the inner wall (`voxelXXM[1] = Althick + Bthick + izz/2`), the resulting
+16 × 15.7999 = 252.80 mm sits inside a 254.40 mm gas volume and all **1.60 mm** of the leftover
+space ends up at the outer end: the wire grid is not centred in the gas.
+
+---
+
+## 4. Active height per bank — both descriptions agree, and the C++ voxel is 150 µm short of its own gas
+
+The manual gives two incompatible figures for the same face: 15.1 mm for the segment outer
+envelope and 15.2 mm for the **Zählgasvolumen** (both 22.8 mm on the far side). **The drawings in
+Anhang A settle it — that face is the hood, not the gas** — so the gas follows by subtracting the
+two 300 µm hood walls and the 300 µm central cathode. Both descriptions do exactly that, and
+differ only in which of the two figures they start from.
+
+| bank height at the entrance face (sample-facing) | value |
+|---|---|
+| manual, quoted directly | 7.050 mm |
+| computed from 15.1 mm: `(15.1 − 2×0.300 − 0.300) / 2` | 7.100 mm |
+| computed from 15.2 mm: `(15.2 − 2×0.300 − 0.300) / 2` | 7.150 mm |
+| **XML** | 7.100 mm — reproduces the 15.1 mm figure to four decimals |
+| **C++, the gas bank the code carves out** | 7.148 mm — its 15.2 mm figure |
+| **C++, the gas voxel actually placed** | **6.998 mm** |
+
+Against the manual's 7.050 mm the XML is 0.050 mm high and the placed C++ voxel 0.052 mm low, so
+neither description is closer to the manual than the other. The real problem is internal to the
+C++: the voxel it places is 0.150 mm thinner than the gas bank it builds.
+
+`xx1 = Gx1 - 2*CathConvX1 - 3*CathSubstrX1` (`MantelDetectorBuilder.cc:153`) is passed to the
+G4Trap as the half-length `pDy1`, so the trapezoid spans −`xx1` … +`xx1` and covers both banks.
+`JalousieVoxelGrid.cc` then cuts one side away at the cathode face, and the remainder is placed at
+`voxelYu = 2*CathConvX1 + 2*CathSubstrX1`. Following those three steps through, the voxel occupies
+0.1511 … 7.1489 mm while the gas bank is 0.1511 … 7.2988 mm. The inner edge is exact — the voxel
+starts on the ¹⁰B₄C surface — and 0.150 mm of gas at the hood end is left outside any sensitive
+volume. A coefficient of 2 in place of the 3 makes the two coincide exactly. The lower bank uses
+`voxelYd = 4*CathConvX1 + 2*CathSubstrX1`, one `Bthick` more than `voxelYu`, so it is modelled
+1.1 µm thicker than the upper one.
+
+The XML carries no materials at all — the file holds only `type`, `component`, `location`,
+`hexahedron` and `id`, with no `<material>` anywhere — yet its geometry was computed from the wall
+and cathode thicknesses. Its cell height grows 0.1529 mm per wire row, and extrapolated back half
+a row from the first row centre it is 7.1000 mm. It also does not simply fill the whole
+instrument: it leaves 0.273 mm between the two banks (the mid-cathode) and 1.265 mm of the
+15.891 mm of arc per segment uncovered (the gap between segments), while meeting to within
+0.005 mm between wire rows and 0.11 mm between strips.
+
+Every value above is taken at the entrance face. `GLy1` is a G4Trap half-length and not the voxel
+thickness, so `jalousie_grid.py` exposes `gas_thick1 = GLy1 + CathSubstrX1` for the upper bank and
+`gas_thick1_bottom = gas_thick1 + Bthick` for the lower one, and `shape_comparison()` picks by bank:
+the median XML/C++ height ratio is then 1.0504, against 1.071 if the uncut half-length is used. An XML hexahedron dimension is measured at the cell centre, which
+is why comparing at the entrance face needs the XML extrapolated back half a wire row.
+
+---
+
+## 5. What the manual cannot settle
+
+**`b = 12.7 mm`.** Manual §3.2 gives an anode-wire cell depth of b = 12.7 mm, which contradicts
+its own 16 rows in a 250.4 mm gas (16 × 12.7 = 203.2 mm). The same b = 12.7 mm vs 7.8 mm
+contradiction exists between the manual and `POWTEX_Jalousie_Borflächen_R-PHI.pptx`. Neither
+description can be judged against it.
+
+**Segment placement.** The C++ `st_angle` is 1.2492° while the XML `N040` sweep gives 1.125°
+(232 copies over −41.625°…218.25°) — an ~11 % difference in how the segments are spaced around the
+beam axis, which the manual does not pin down. It is also why every comparison of positions above
+works inside a single segment.
+
+---
+
+## Method
+
+Lengths are **mm**. `POWTEXsurface.xml` declares `<length unit="metre"/>`, so `surface_xml.py`
+converts every coordinate ×1000 at parse time; that is the only scale factor between the two.
+
+**Strip index mapping** (the `fold` argument). The XML numbers 192 strips as `S = 0..191`; the C++
+models one physical side at a time with `i = 1..96`. `S ≥ 96` → left, `i = S − 95`; `S < 96` →
+right, `i = 96 − S`; wire `j = a + 1`; `e = 0/1` selects the top or bottom bank. The two halves are
+mirror images, so their shapes cannot distinguish the two candidates — `compare_all_folds()`
+decides between them on residuals.
+
+**Shapes.** Each voxel's G4Trap is tilted by `pTheta = i × dtheta`, reaching ≈ 45° at `i = 96`, so
+the hexahedra are not aligned with the coordinate axes. Dimensions are therefore taken as
+distances between the centres of opposite faces, which do not change when the shape is rotated,
+and the C++ depth reference is `izz / cos(i × dtheta)` rather than `izz`. Without that correction
+the wire-pitch ratio comes out as 1.42 instead of 1.004. The gas-height reference is `gas_thick1`
+and `gas_thick2` (or their `_bottom` counterparts), not `GLy1`/`GLy2` — see §4.
+
+**Pairing.** Voxels are paired inside one segment (`modseg = 101`), because the ~11 % difference in
+segment spacing from §5 would otherwise dominate any residual computed in world coordinates.
+
+**Alignment.** The C++ grid is brought onto the XML grid by a single Kabsch fit over the whole
+segment — a rotation of 0.5638° and a translation of 8.993 mm, and nothing else. A rotation plus a
+translation preserves every distance inside either grid, so the differences in size found in §3
+and §4 remain in the residual instead of being removed by the fit. Fitting each patch of strips
+separately does lower the residual, but only because a short arc of a curved grid can be rotated
+and shifted a long way and still overlap; the fitted motions then reach tens of degrees and
+several hundred mm, which is not the same as the two grids agreeing better. `lattice_steps()`
+compares each voxel with its neighbour and gives the same result — but only for the step *lengths*.
+A step length is a distance inside a single grid and survives any rigid motion; the angle between a
+C++ step and an XML step does not, and reads 1.86° before the fit against 1.73° after it. The
+direction test that genuinely needs no alignment is the one in §2, where each grid is measured
+against its own radial axis.
+
+The segment tilt is deliberately kept on both sides (`remove_tilt=False`). Removing it on the C++
+side alone hides every other effect behind a 10° mismatch between the frames, and raises the
+transverse residual std from 0.38 mm to 25.7 mm. `center_alignment()` is the exception: it builds
+its C++ grid with the tilt removed and against a different frame origin, so its ~5 mm residual
+comes from that mismatch rather than from the geometry, and it is used only to choose the strip
+index mapping.

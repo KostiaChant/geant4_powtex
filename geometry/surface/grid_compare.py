@@ -147,7 +147,8 @@ def shape_comparison(grid: JalousieGrid, xml: SurfaceXML,
     Dimension mapping (XML hexahedron face-centre ↔ C++ G4Trap parameter):
       strip_arc   → (GLx1 + GLx2) / 2  (average near+far strip span)
       depth       → izz                 (radial voxel depth = 2*GLz)
-      gas_height  → (GLy1 + GLy2) / 2  (average gas-bank half-width × 2 — one bank)
+      gas_height  → (gas_thick1 + gas_thick2) / 2  (one bank, after the cathode cut;
+                    the bottom-bank arrays for e=1, see below)
 
     Returns a DataFrame with XML values, C++ values, and ratios.
     """
@@ -171,8 +172,18 @@ def shape_comparison(grid: JalousieGrid, xml: SurfaceXML,
         # depth: the G4Trap face-centre-to-face-centre distance = izz / cos(i*dtheta),
         #   because pTheta = i*dtheta tilts the face-centre vector away from the z-axis
         cpp_depth = grid.izz / math.cos(i * grid.cfg.dthetaM)
-        # gas bank height: average of the two face half-widths (GLy1 near, GLy2 far)
-        cpp_gas_h = (grid.GLy1[i, j] + grid.GLy2[i, j]) / 2
+        # gas bank height: thickness of the placed voxel, averaged over its two faces.
+        #   GLy1/GLy2 are G4Trap half-lengths of a trapezoid that straddles the cathode;
+        #   the cut that keeps one bank leaves it CathSubstrX1 thicker than GLy1.
+        #   The two banks are cut at different planes (MantelDetectorBuilder.cc:141-142),
+        #   so the bottom one keeps Bthick = 1.1 um more gas.  Which of the IDF's two
+        #   banks is physically the top one is a fold assumption compare_all_folds()
+        #   does not test, but at 1.1 um the choice cannot affect any result here.
+        if e == 0:      # top bank
+            cpp_gas_h = (grid.gas_thick1[i, j] + grid.gas_thick2[i, j]) / 2
+        else:           # bottom bank
+            cpp_gas_h = (grid.gas_thick1_bottom[i, j]
+                         + grid.gas_thick2_bottom[i, j]) / 2
 
         def ratio(xml_val, cpp_val):
             return xml_val / cpp_val if cpp_val != 0 else np.nan
@@ -319,7 +330,7 @@ def center_alignment(grid: JalousieGrid, xml: SurfaceXML,
     xml_v = xml_arr[valid]
 
     # Kabsch alignment: find R, t such that ||R @ cpp - xml||² is minimised
-    R, t, residuals = _kabsch(cpp_v, xml_v)
+    R, t, residuals = kabsch(cpp_v, xml_v)
 
     cpp_aligned = (R @ cpp_v.T).T + t
     diff = xml_v - cpp_aligned
@@ -348,7 +359,7 @@ def center_alignment(grid: JalousieGrid, xml: SurfaceXML,
 # Kabsch algorithm
 # ---------------------------------------------------------------------------
 
-def _kabsch(A: np.ndarray, B: np.ndarray):
+def kabsch(A: np.ndarray, B: np.ndarray):
     """
     Find the rigid body transformation (R, t) minimising ||R @ A[i] + t - B[i]||².
 
@@ -396,3 +407,314 @@ def compare_all_folds(grid: JalousieGrid, xml: SurfaceXML) -> pd.DataFrame:
             "max_residual_mm":    r["max_residual"],
         })
     return pd.DataFrame(results)
+
+
+# ---------------------------------------------------------------------------
+# Segment-local LUT ↔ XML residuals
+# ---------------------------------------------------------------------------
+
+def _Rz2(deg: float) -> np.ndarray:
+    """2x2 rotation by deg about the z axis."""
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return np.array([[c, -s], [s, c]])
+
+
+def lut_segment_local(lut: pd.DataFrame, grid: JalousieGrid,
+                      modseg: int = 101,
+                      remove_tilt: bool = False) -> pd.DataFrame:
+    """
+    Undo the module+segment placement for one segment of the committed LUT,
+    returning the voxel centres in the SEGMENT-LOCAL frame.
+
+    This is the exact inverse of the forward placement in
+    jalousie_grid.world_centers() / MantelLookupTableWriter.cc:
+
+        angM = -(md-1)*nM*st_angle + init_angleM        (module rotation)
+        ang  = (i-1)*st_angle - tilt_theta              (segment rotation)
+        (sx, sy) = Rz(angM)^-1 @ (vx, vy);  sx -= segX[i];  sy -= segY[i]
+        (rad, trans) = Rz(ang)^-1 @ (sx, sy);  strip_coord = vz
+
+    The strip coordinate passes through unchanged because both placement
+    rotations are about the z axis.
+
+    Parameters
+    ----------
+    lut : DataFrame with columns modseg, wire, strip, counter, vx, vy, vz
+    modseg : 100*module + segment, e.g. 101 = module 1, segment 1
+    remove_tilt : if True, also undo the tilt_theta part of the segment
+        rotation, so `rad` reproduces grid.voxelXXM[wire] exactly and `trans`
+        reproduces ±0.25*grid.voxelYYM[wire].  Default False, because the XML
+        N040 local frame *keeps* the tilt: its wire direction runs at 9.13°
+        out of the radial axis, so leaving the tilt in makes the two frames
+        comparable.  In this frame the C++ wire direction sits at 9.785° from
+        radial — the 10° tilt less a 0.215° drift, because the gas trapezoid
+        widens with depth (voxelYYM grows, so the row centres walk 0.5*ixx
+        transversely per wire).  Removing the tilt on the C++ side alone would
+        bury that 0.65° difference under a 10° frame mismatch.
+
+    Returns
+    -------
+    DataFrame with strip, wire, counter, rad, trans, strip_coord  [mm]
+    """
+    cfg = grid.cfg
+    md, i = divmod(modseg, 100)
+
+    angM = -(md - 1) * cfg.nM * grid.st_angle + cfg.init_angleM
+    ang  = (i - 1) * grid.st_angle - (cfg.tilt_theta if remove_tilt else 0.0)
+
+    seg = lut[lut["modseg"] == modseg]
+    if seg.empty:
+        raise ValueError(f"modseg {modseg} not present in the LUT")
+
+    xy = (_Rz2(-angM) @ seg[["vx", "vy"]].to_numpy().T).T
+    xy[:, 0] -= grid.segX[i]
+    xy[:, 1] -= grid.segY[i]
+    local = (_Rz2(-ang) @ xy.T).T
+
+    out = seg[["strip", "wire", "counter"]].copy().reset_index(drop=True)
+    out["rad"]         = local[:, 0]
+    out["trans"]       = local[:, 1]
+    out["strip_coord"] = seg["vz"].to_numpy()
+    return out
+
+
+def local_residuals(lut: pd.DataFrame, grid: JalousieGrid, xml: SurfaceXML,
+                    fold: str = "S96_left", modseg: int = 101,
+                    verbose: bool = True) -> pd.DataFrame:
+    """
+    Pair every LUT voxel of one segment with its XML counterpart in the
+    segment-local frame and return the per-voxel residual.
+
+    Mirrors sumo_compare.world_residuals() in spirit: one scalar `d` per voxel
+    that can drive a summary table, a plot and a colour scale.
+
+    Frames
+    ------
+    The two segment-local frames are axis-permuted:
+
+        XML y_mm  →  radial      (C++ 800 + voxelXXM)
+        XML x_mm  →  strip       (C++ vz; sign resolved empirically)
+        XML z_mm  →  transverse  (C++ ±0.25*voxelYYM)
+
+    Alignment
+    ---------
+    After the axis map, the C++ cloud is brought onto the XML cloud by a single
+    Kabsch fit over the whole segment.  A rigid motion (rotation + translation)
+    is an isometry: it preserves every internal distance, so NEITHER GRID IS
+    MODIFIED — only their relative placement is resolved.  The size differences
+    the shape and pitch comparisons measure therefore survive into the residual
+    instead of being fitted away.
+
+    One global fit is used deliberately.  Fitting per patch of strips drives the
+    residual down but lets the fitted motion run to tens of degrees and hundreds
+    of mm, because a short arc of a curved grid can be slid a long way and still
+    overlap; that is a looser model, not better local agreement.
+
+    Returns
+    -------
+    DataFrame with S,a,e, strip, wire, counter, the paired coordinates
+    (rad_c/rad_x, trans_c/trans_x, strip_c/strip_x — the C++ side after the
+    rigid alignment), the signed component residuals d_rad/d_trans/d_strip and
+    the scalar distance d.  The fitted motion is in `.attrs['align']`, and the
+    pre-alignment wire directions of both grids in `.attrs['wire_dir']`.
+    """
+    cpp = lut_segment_local(lut, grid, modseg=modseg)
+
+    mapping = build_mapping_df(fold)
+    xml_loc = xml.locations.merge(mapping, on=["S", "a", "e"], how="inner")
+
+    res = cpp.merge(
+        xml_loc,
+        left_on=["strip", "wire", "counter"],
+        right_on=["strip_i", "wire_j", "counter"],
+        how="inner",
+    )
+    if verbose:
+        print(f"paired voxels: {len(res)}  (expected {len(cpp)})")
+
+    # C++ side, segment-local
+    res["rad_c"]   = res["rad"]
+    res["trans_c"] = res["trans"]
+    res["strip_c"] = res["strip_coord"]
+
+    # XML side, same axes. Two of the three axes have an orientation that is
+    # not fixed by the IDF: the strip axis depends on which way the fold
+    # hypothesis orders S, and the transverse axis runs opposite to the C++ one
+    # (both encode the same physical tilt, mirrored). Resolve both from the
+    # data rather than hard-coding them.
+    signs: dict[str, dict[str, float]] = {}
+
+    def signed_axis(xml_col: str, cpp_col: str, name: str) -> pd.Series:
+        errs = {}
+        for sign in (+1.0, -1.0):
+            cand = sign * res[xml_col]
+            errs[sign] = float((cand - cand.median() - (res[cpp_col] - res[cpp_col].median()))
+                               .abs().median())
+        best_sign = min(errs, key=lambda s: errs[s])
+        best_err, other_err = errs[best_sign], errs[-best_sign]
+        # The decision margin says whether the sign is a clear win or a coin flip.
+        # It is recorded so a future run can be checked rather than trusted.
+        signs[name] = {"sign": best_sign, "err": best_err,
+                       "err_rejected": other_err,
+                       "margin_ratio": other_err / best_err if best_err > 0 else np.inf}
+
+        # A margin near 1 means both signs fit about equally well, i.e. the axis
+        # was decided on a coin flip.  Stop rather than continue: a mirrored axis
+        # would not look obviously wrong in the residuals, in lattice_steps(), in
+        # the wire directions or in any figure quoted in comparison_notes.md.
+        # This is not tied to `verbose`, which a caller can switch off, and it
+        # raises rather than asserts so `python -O` cannot strip it.  The real
+        # margins are 29x (transverse) and 179x (strip), so 3 leaves an order of
+        # magnitude of headroom before a healthy run would trip it.
+        if signs[name]["margin_ratio"] < 3.0:
+            raise ValueError(
+                f"{name}-axis sign is ambiguous: {best_err:.3f} mm for sign "
+                f"{best_sign:+.0f} against {other_err:.3f} mm for the other, a "
+                f"margin of only {signs[name]['margin_ratio']:.2f}. Every residual "
+                f"and every direction computed below is built on this choice, so it "
+                f"cannot be left to chance — the likely cause is a wrong fold "
+                f"hypothesis or a wrong axis permutation for this input."
+            )
+
+        if verbose:
+            print(f"{name}-axis sign chosen: {best_sign:+.0f}  "
+                  f"(median |Δ| after centring: {best_err:.3f} mm, "
+                  f"rejected sign: {other_err:.3f} mm)")
+        return best_sign * res[xml_col]
+
+    # `rad` needs no sign resolution: both sides measure outward from the sample,
+    # so the radial direction is fixed by construction, not by a fold hypothesis.
+    # 800.0 is cfg.dist_det, the reference radius the C++ voxelXXM is measured from.
+    res["rad_x"]   = res["y_mm"] - grid.cfg.dist_det
+    res["trans_x"] = signed_axis("z_mm", "trans_c", "transverse")
+    res["strip_x"] = signed_axis("x_mm", "strip_c", "strip")
+
+    # The tilt test of section 2, taken here because it must precede the fit
+    # below: each grid's wire direction against its OWN radial axis. A rotation
+    # applied to one of the two clouds would change any cross-grid angle, so
+    # that measurement has to happen before the alignment, not after it.
+    wire_dir = {"cpp": _wire_direction_deg(res, ["rad_c", "trans_c"]),
+                "xml": _wire_direction_deg(res, ["rad_x", "trans_x"])}
+    if verbose:
+        print(f"wire direction from the radial axis (before any alignment): "
+              f"C++ {wire_dir['cpp'][0]:.4f} deg, XML {wire_dir['xml'][0]:.4f} deg, "
+              f"difference {wire_dir['cpp'][0] - wire_dir['xml'][0]:.4f} deg")
+
+    # One rigid Kabsch fit over the whole segment resolves the remaining
+    # placement freedom (the XML local origin is displaced, and its wire
+    # direction is 9.13 deg against the C++ 9.785 deg). Rotation + translation
+    # only: every distance inside either grid is preserved.
+    A = res[["rad_c", "trans_c", "strip_c"]].to_numpy()
+    B = res[["rad_x", "trans_x", "strip_x"]].to_numpy()
+    R, t, _ = kabsch(A, B)
+    A_aligned = (R @ A.T).T + t
+
+    rot_deg = float(np.degrees(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1))))
+    if verbose:
+        print(f"rigid alignment: rotation {rot_deg:.4f} deg, "
+              f"translation {np.linalg.norm(t):.3f} mm")
+
+    res["rad_c"], res["trans_c"], res["strip_c"] = (
+        A_aligned[:, 0], A_aligned[:, 1], A_aligned[:, 2])
+
+    res["d_rad"]   = res["rad_x"]   - res["rad_c"]
+    res["d_trans"] = res["trans_x"] - res["trans_c"]
+    res["d_strip"] = res["strip_x"] - res["strip_c"]
+    res["d"] = np.sqrt(res["d_rad"] ** 2 + res["d_trans"] ** 2 + res["d_strip"] ** 2)
+
+    cols = ["S", "a", "e", "strip", "wire", "counter",
+            "rad_c", "trans_c", "strip_c", "rad_x", "trans_x", "strip_x",
+            "d_rad", "d_trans", "d_strip", "d"]
+    out = res[cols].copy()
+    out.attrs["align"] = {"R": R, "t": t, "rot_deg": rot_deg,
+                          "t_norm": float(np.linalg.norm(t)),
+                          "signs": signs}
+    out.attrs["wire_dir"] = wire_dir
+    return out
+
+
+def _wire_direction_deg(res: pd.DataFrame, cols: list[str]) -> tuple[float, float]:
+    """
+    Mean and std of the angle the wire step makes with the radial axis, in the
+    (radial, transverse) plane, over all strips of counter 1.
+
+    `cols` selects which grid to measure: ["rad_c", "trans_c"] for the C++ side,
+    ["rad_x", "trans_x"] for the XML side.  Each grid is measured against its
+    OWN radial axis, so the result says nothing about how the two are placed
+    relative to each other and needs no alignment between them.  That is what
+    makes it a usable test of the segment tilt, unlike the cross-grid angle in
+    lattice_steps().
+
+    Must be called on the coordinates BEFORE local_residuals() overwrites the
+    C++ columns with their aligned values.
+    """
+    sub  = res.loc[res["counter"] == 1].sort_values(["strip", "wire"])
+    d    = np.diff(sub[cols].to_numpy(), axis=0)
+    # Only a step to the next wire of the SAME strip is a wire step; rows where
+    # the strip index changes are differences across a strip boundary.
+    keep = ((np.diff(sub["strip"].to_numpy()) == 0)
+            & (np.diff(sub["wire"].to_numpy()) == 1))
+    ang  = np.degrees(np.arctan2(d[keep, 1], d[keep, 0]))
+    return float(ang.mean()), float(ang.std())
+
+
+def lattice_steps(res: pd.DataFrame) -> pd.DataFrame:
+    """
+    Compare the two grids step by step instead of as two whole clouds.
+
+    For each voxel of counter 1, the step to the next strip (at fixed wire) and
+    to the next wire (at fixed strip) is taken on both sides.
+
+    What survives a rigid motion, and what does not
+    -----------------------------------------------
+    A step LENGTH is a distance inside one grid, so `len_cpp`, `len_xml` and
+    `ratio` are invariant: they are the same whether or not local_residuals()
+    aligned the two grids first.  That is what makes the ratios a fit-free
+    measure of size.
+
+    `angle_deg` is NOT invariant.  It is the angle between a C++ vector and an
+    XML vector, and rotating one of the two clouds changes it — measured on
+    this repository's data it is 1.86 deg on unaligned input and 1.73 deg after
+    the Kabsch fit.  Since `res` normally comes from local_residuals(), which
+    aligns the C++ side, `angle_deg` is an angle in the ALIGNED frame.  For a
+    direction comparison that needs no alignment, use `res.attrs['wire_dir']`,
+    which measures each grid against its own radial axis.
+
+    Note also that the wire step has a large component along the strip axis
+    (voxelZZM grows with the wire index), so `angle_deg` for wire steps is
+    dominated by the strip-layout difference, not by the segment tilt.
+
+    Returns a DataFrame with one row per step:
+      kind ('strip'|'wire'), strip, wire, len_cpp, len_xml, ratio, angle_deg
+    """
+    C = ["rad_c", "trans_c", "strip_c"]
+    X = ["rad_x", "trans_x", "strip_x"]
+    sub = res[res["counter"] == 1]
+
+    rows = []
+    for kind, along, fixed in [("strip", "strip", "wire"), ("wire", "wire", "strip")]:
+        for fixed_val, blk in sub.groupby(fixed):
+            blk = blk.sort_values(along)
+            if len(blk) < 2:
+                continue
+            # Only consecutive indices form a lattice step. A missing strip or
+            # wire would otherwise be differenced across the gap and counted as
+            # one step of double the true length.
+            idx = blk[along].to_numpy()
+            adjacent = np.diff(idx) == 1
+            if not adjacent.any():
+                continue
+            dc = np.diff(blk[C].to_numpy(), axis=0)[adjacent]
+            dx = np.diff(blk[X].to_numpy(), axis=0)[adjacent]
+            lc = np.linalg.norm(dc, axis=1)
+            lx = np.linalg.norm(dx, axis=1)
+            cos = np.clip((dc * dx).sum(1) / (lc * lx), -1, 1)
+            rows.append(pd.DataFrame({
+                "kind": kind,
+                along: idx[:-1][adjacent],
+                fixed: fixed_val,
+                "len_cpp": lc, "len_xml": lx,
+                "ratio": lx / lc,
+                "angle_deg": np.degrees(np.arccos(cos)),
+            }))
+    return pd.concat(rows, ignore_index=True)
