@@ -1,4 +1,11 @@
-# SUMO Cassette Geometry — Step 1 Findings
+# SUMO Cassette Geometry — analytic shape fit (superseded)
+
+> **Historical.** The analytic shape model documented here was retired in commit `1da041c`
+> (2026-07-28), when the C++ moved to exact trilinear subdivision of the 8-corner envelope.
+> None of the fields below (`strip_step`, `wire_step`, `gas_height_*`, `strip_arc_*`) exist
+> in `include/DetectorConfig.hh` any more. Kept as the record of how the cassette shapes
+> were first characterised. See [`../endcap_geometry.md`](../endcap_geometry.md) for the
+> current recipe and [`../../README.md`](../../README.md) for the folder map.
 
 ## Overview
 
@@ -10,7 +17,10 @@ from metres).  Material thicknesses (same as Mantel): `Althick = 0.300 mm`,
 
 Machine-readable parameters are in [`sumo_cassette_params.json`](sumo_cassette_params.json).
 The notebook [`cassette_analysis.ipynb`](cassette_analysis.ipynb) contains the
-full analysis with embedded plots.
+full analysis with embedded plots — and is what actually **produced** that JSON.
+`sumo_cassette.py` implements only the single-variable linear `strip_arc` fit, not the
+bilinear `strip_arc_bilinear` or the `shape_ratio_*` fields tabulated in §5, so re-running
+the script would not reproduce the committed JSON.
 
 ### `sumo_cassette_params.json` schema
 
@@ -112,7 +122,7 @@ pTheta tilt).
 
 ## §4 — Gas voxel dimensions (hexahedron face-centroid method)
 
-Notation matches `geometry/surface/comparison_notes.md §5`:
+Notation matches `geometry/surface/comparison_notes.md` ("Method", *Shapes*):
 
 | Dimension | What it measures | Varies with |
 |---|---|---|
