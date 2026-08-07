@@ -1,7 +1,7 @@
 """
 surface_xml.py
 --------------
-Parser for geometry/POWTEXsurface.xml (Mantid IDF format).
+Parser for geometry/surface/POWTEXsurface.xml (Mantid IDF format).
 
 Extracts:
   - Segment-local voxel centres from <component type="S###a###e#"><location>
@@ -22,13 +22,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
-# ---------------------------------------------------------------------------
-# Namespace used in the IDF
-# ---------------------------------------------------------------------------
-NS = "http://www.mantidproject.org/IDF/1.0"
-TAG = lambda tag: f"{{{NS}}}{tag}"  # noqa: E731
-
 
 # ---------------------------------------------------------------------------
 # Index helpers
