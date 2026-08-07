@@ -5,10 +5,10 @@ Pure-Python port of the Mantel Jalousie voxel-grid geometry.
 All quantities are in mm (matching the C++ Geant4 source).
 
 Mirrors:
-  include/DetectorConfig.hh   (MantelConfig defaults)
-  src/MantelDetectorBuilder.cc (derivation chain + placement arrays)
-  src/JalousieVoxelGrid.cc    (GLx1/GLx2/GLy1/GLy2/GLz loop)
-  src/MantelLookupTableWriter.cc (world-center formulas)
+  include/DetectorConfig.hh          (MantelConfig defaults)
+  src/mantel/MantelDetectorBuilder.cc (derivation chain + placement arrays)
+  src/JalousieVoxelGrid.cc           (GLx1/GLx2/GLy1/GLy2/GLz loop)
+  src/mantel/MantelLookupTableWriter.cc (world-center formulas)
 """
 
 from __future__ import annotations
@@ -43,13 +43,16 @@ class MantelConfig:
 
     # Segment/module layout
     nM: int = 8                    # segments per module
+    # Mirrors a visualisation/debugging knob: the IDF value is 29, and the C++
+    # default is changed freely per experiment.  Pass it explicitly rather than
+    # tracking whatever DetectorConfig.hh currently holds.
     no_modulesM: int = 2           # modules around beam axis
     n_stripsM: int = 192           # strips per segment (full, mirrored)
     n_wiresM: int = 16             # wire layers per segment depth
 
     # Distance and angular pitch
     dist_det: float = 800.0 * MM   # sample-to-segment reference distance [mm]
-    init_angleM: float = 70.0      # module ring start angle [degrees, stored bare]
+    init_angleM: float = -36.0     # module ring start angle [degrees, stored bare]
     dthetaM: float = 0.469 * DEG   # angular pitch between strips [radians]
 
     # Clearances
@@ -86,9 +89,12 @@ class JalousieGrid:
 
     Per-voxel arrays (1-indexed: i=strip 1..n_stripsM/2, j=wire 1..n_wiresM)
     -------------------------------------------------------------------------
-    GLy1[i,j], GLy2[i,j]  : half-widths (gas-width direction) at near/far face
+    GLy1[i,j], GLy2[i,j]  : G4Trap pDy1/pDy2 half-lengths at near/far face
+    gas_thick1/2[i,j]     : thickness of the placed TOP-bank gas voxel at near/far
+                            face, i.e. GLy1/GLy2 after the cathode cut (= + CathSubstrX1)
+    gas_thick1/2_bottom   : the same for the BOTTOM bank, which is cut at a different
+                            plane and so keeps one Bthick (1.1 um) more gas
     GLx1[i,j], GLx2[i,j]  : full strip-arc spans at near/far face
-    GLz[i,j]               : half-depth = izz/2
     """
 
     def __init__(self, cfg: MantelConfig | None = None):
@@ -99,7 +105,7 @@ class JalousieGrid:
         cfg = self.cfg
 
         # ------------------------------------------------------------------
-        # 1.  Outer Al haube half-dimensions (MantelDetectorBuilder.cc:40-44)
+        # 1.  Outer Al haube half-dimensions (MantelDetectorBuilder::Construct)
         # ------------------------------------------------------------------
         Aly1 = 1719.2 / 2     # mm
         Aly2 = 2316.0 / 2     # mm
@@ -168,11 +174,9 @@ class JalousieGrid:
         GLy2 = np.zeros_like(GLy1)
         GLx1 = np.zeros_like(GLy1)
         GLx2 = np.zeros_like(GLy1)
-        GLz  = np.zeros_like(GLy1)
 
         for i in range(1, n_half + 1):
             for j in range(1, nw + 1):
-                GLz[i, j]  = izz / 2
                 GLy1[i, j] = xx1 + (j - 1) * ixx
                 GLy2[i, j] = xx1 +  j      * ixx
                 GLx1[i, j] = (cfg.dist_det + (j - 1) * izz) * (
@@ -184,7 +188,23 @@ class JalousieGrid:
         self.GLy2 = GLy2
         self.GLx1 = GLx1
         self.GLx2 = GLx2
-        self.GLz  = GLz
+
+        # GLy1/GLy2 are the G4Trap pDy1/pDy2 *half*-lengths, so the raw trapezoid
+        # spans -GLy1..+GLy1 and straddles the central cathode.  JalousieVoxelGrid.cc
+        # then subtracts a box to keep one bank, which makes the gas voxel that is
+        # actually placed thicker than GLy1.
+        # (JalousieVoxelGrid.cc:60,99 + MantelDetectorBuilder.cc:141-142.)
+        #
+        # The two banks are not cut at the same plane.  The cut box has y half-length
+        # Gx1, so its offset fixes the surviving face:
+        #   top    T14t = (0, -Gx1 - CathSubstrX1, 0)               -> cut at -CathSubstrX1
+        #   bottom T14b = (0,  Gx1 + 2*CathConvX1 + CathSubstrX1, 0) -> cut at +2*CathConvX1 + CathSubstrX1
+        # so the bottom bank keeps one Bthick (= 2*CathConvX1) more gas than the top.
+        self.CathSubstrX1 = CathSubstrX1
+        self.gas_thick1 = GLy1 + CathSubstrX1   # top-bank voxel thickness at the near face
+        self.gas_thick2 = GLy2 + CathSubstrX1   # top-bank voxel thickness at the far face
+        self.gas_thick1_bottom = self.gas_thick1 + cfg.Bthick
+        self.gas_thick2_bottom = self.gas_thick2 + cfg.Bthick
 
         # ------------------------------------------------------------------
         # 6.  Voxel-placement arrays
@@ -291,47 +311,3 @@ class JalousieGrid:
                                ('modseg', 'i4'), ('wire', 'i4'), ('strip', 'i4'),
                                ('counter', 'i4'),
                                ('vx', 'f8'), ('vy', 'f8'), ('vz', 'f8')])
-
-    def trap_corners(self, i: int, j: int, left: bool = True) -> np.ndarray:
-        """
-        Return the 8 corners of the G4Trap for strip i, wire j.
-
-        The G4Trap constructor used in JalousieVoxelGrid.cc has:
-          pDz     = GLz[i,j]     (half-depth, local z)
-          pTheta  = ±i*dtheta    (+ for right, - for left)
-          pDy1    = GLy1[i,j]    (half-width at near face)
-          pDx1/2  = GLx1[i,j]/2 (half-span at near face)
-          pDy2    = GLy2[i,j]    (half-width at far face)
-          pDx3/4  = GLx2[i,j]/2 (half-span at far face)
-          pPhi=pAlp1=pAlp2=0
-
-        Returns shape (8,3) in trap LOCAL frame (mm).
-        Corner order matches Geant4 G4Trap convention:
-          0: (-z,-y,-x)  1: (-z,-y,+x)  2: (-z,+y,+x)  3: (-z,+y,-x)
-          4: (+z,-y,-x)  5: (+z,-y,+x)  6: (+z,+y,+x)  7: (+z,+y,-x)
-        """
-        pDz   = self.GLz[i, j]
-        pDy1  = self.GLy1[i, j]
-        pDy2  = self.GLy2[i, j]
-        pDx1  = self.GLx1[i, j] / 2
-        pDx2  = self.GLx2[i, j] / 2
-        theta = i * self.cfg.dthetaM
-        if left:
-            theta = -theta
-        # Offset of the face centre from z-axis due to pTheta
-        dx_near = -pDz * math.tan(theta)   # shift at -pDz face
-        dx_far  = +pDz * math.tan(theta)   # shift at +pDz face
-
-        corners = np.array([
-            # near face (-pDz)
-            [dx_near - pDx1, -pDy1, -pDz],  # 0
-            [dx_near + pDx1, -pDy1, -pDz],  # 1
-            [dx_near + pDx1, +pDy1, -pDz],  # 2
-            [dx_near - pDx1, +pDy1, -pDz],  # 3
-            # far face (+pDz)
-            [dx_far  - pDx2, -pDy2, +pDz],  # 4
-            [dx_far  + pDx2, -pDy2, +pDz],  # 5
-            [dx_far  + pDx2, +pDy2, +pDz],  # 6
-            [dx_far  - pDx2, +pDy2, +pDz],  # 7
-        ])
-        return corners
