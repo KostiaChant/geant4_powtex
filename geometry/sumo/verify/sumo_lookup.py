@@ -113,7 +113,7 @@ def add_xml_key(df: pd.DataFrame, e_split: str = "2k+counter") -> pd.DataFrame:
         Candidate reconstruction of e from (cassette, counter). Both give a
         clean 1:1 merge against the XML; "2k+counter" is the post-rework
         winner (lower residual) -- see sumo_compare.compare_all_mappings and
-        endcap_comparison_notes.md §4.
+        legacy/endcap_comparison_notes.md §4.
 
     Returns
     -------

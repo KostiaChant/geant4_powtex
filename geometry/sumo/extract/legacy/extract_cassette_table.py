@@ -50,10 +50,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-_EXTRACT_DIR = Path(__file__).resolve().parent
+_LEGACY_DIR = Path(__file__).resolve().parent
+_EXTRACT_DIR = _LEGACY_DIR.parent
 _VERIFY_DIR = _EXTRACT_DIR.parent / "verify"
 _SURFACE_DIR = _EXTRACT_DIR.parent.parent / "surface"
-for _p in (_EXTRACT_DIR, _VERIFY_DIR, _SURFACE_DIR):
+for _p in (_LEGACY_DIR, _EXTRACT_DIR, _VERIFY_DIR, _SURFACE_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
@@ -61,7 +62,7 @@ from sumo_xml import SumoXML  # noqa: E402
 from sumo_placement import phi_angles  # noqa: E402
 from sumo_lookup import load_lookup  # noqa: E402
 from sumo_compare import world_residuals, DEFAULT_XML_PATH  # noqa: E402
-from grid_compare import _kabsch  # noqa: E402
+from grid_compare import kabsch  # noqa: E402
 
 # ── Step-6 DetectorConfig.hh values (reference, used for inversion) ──────────
 # N: (cassettes, center_phi_deg, pitch_deg, strip_tilt_deg, azimuthal_tilt_deg)
@@ -148,7 +149,7 @@ def extract_table() -> dict[int, dict[int, tuple[np.ndarray, np.ndarray]]]:
             v_local = (np.linalg.inv(Rcc) @ (p_lut_phi0 - c_cur).T).T
 
             # Kabsch: find (R_t, t_t) s.t. p_xml_phi0 ≈ R_t @ v_local + t_t
-            R_t, t_t, resid = _kabsch(v_local, p_xml_phi0)
+            R_t, t_t, resid = kabsch(v_local, p_xml_phi0)
 
             # Sanity checks
             orth_err = np.max(np.abs(R_t @ R_t.T - np.eye(3)))
@@ -255,7 +256,7 @@ def main() -> None:
     table = extract_table()
 
     # JSON provenance
-    json_path = _EXTRACT_DIR / "cassette_placement_table.json"
+    json_path = _LEGACY_DIR / "cassette_placement_table.json"
     emit_json(table, json_path)
 
     # C++ initializer output — paste into DetectorConfig.hh placement[] fields

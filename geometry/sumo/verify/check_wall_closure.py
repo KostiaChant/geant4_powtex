@@ -38,16 +38,16 @@ uncovered and the census stays silent. That is the defect this catches.
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from pathlib import Path
-from typing import NamedTuple
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[3]
-ENVELOPE_HH = ROOT / "include" / "endcap" / "SumoEnvelopeData.hh"
-CONFIG_HH = ROOT / "include" / "DetectorConfig.hh"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from read_headers import (  # noqa: E402
+    ENVELOPE_HH, ROOT, Cfg, read_config, read_envelope,
+)
+
 DEFAULT_DUMP = ROOT / "SumoSolidDump.txt"
 
 TOL = 0.010      # mm; residual budget for the assertions
@@ -58,56 +58,14 @@ TOL = 0.010      # mm; residual budget for the assertions
 # irrelevant. 100 nm sits 50x above it and 100x below TOL, so it still catches any real
 # recipe drift, which would show up at micrometres or more.
 AGREE_TOL = 1e-4  # mm
-UNIT = {"um": 1e-3, "mm": 1.0}
-NUM = r"\d+\.?\d*(?:[eE][+-]?\d+)?"  # C++ literal, incl. scientific notation
 SAMPLES = np.linspace(0., 1., 5)
 
 
-# ── Inputs parsed from the C++ headers ────────────────────────────────────────────────
-def read_envelope():
-    txt = ENVELOPE_HH.read_text()
-    rows = re.findall(r"\{\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)\},\s*//\s*\w+", txt)
-    if len(rows) != 40:
-        sys.exit(f"{ENVELOPE_HH}: expected 40 corner rows, found {len(rows)}")
-    m = re.search(r"kSumoNPlanes\[5\]\s*=\s*\{([^}]*)\}", txt)
-    if not m:
-        sys.exit(f"{ENVELOPE_HH}: could not read kSumoNPlanes")
-    return (np.array(rows, dtype=float).reshape(5, 8, 3),
-            [int(v) for v in m.group(1).split(",")])
-
-
-class Cfg(NamedTuple):
-    Bthick: float
-    Althick: float
-    gas_conv_gap: float            # gas face -> haube B4C lining
-    gas_side_margin_inner: float   # gas face -> cathode B4C
-    gas_wire_margin: float         # per-voxel half-width, wire direction
-    gas_strip_margin: float        # per-voxel half-width, strip direction
-    wall_seam: float               # side wall / u-rail -> cap
-    cassette_gap: list[float]      # per module type
-
-
-def read_config() -> Cfg:
-    txt = CONFIG_HH.read_text()
-    # Thicknesses must come from SumoConfig -- MantelConfig declares the same names.
-    sumo = txt[txt.index("struct SumoConfig"):]
-
-    def scalar(name):
-        m = re.search(rf"{name}\s*=\s*({NUM})\s*\*\s*(um|mm)\s*;", sumo)
-        if not m:
-            sys.exit(f"{CONFIG_HH}: could not read SumoConfig::{name}")
-        return float(m.group(1)) * UNIT[m.group(2)]
-
-    gaps = re.findall(rf"kSumoCorners\[\d\],\s*({NUM})\s*\*\s*(um|mm)", sumo)
-    if len(gaps) != 5:
-        sys.exit(f"{CONFIG_HH}: expected 5 cassette_gap values, found {len(gaps)}")
-    return Cfg(scalar("Bthick"), scalar("Althick"), scalar("gas_conv_gap"),
-               scalar("gas_side_margin_inner"), scalar("gas_wire_margin"),
-               scalar("gas_strip_margin"), scalar("wall_seam"),
-               [float(v) * UNIT[u] for v, u in gaps])
-
-
 # ── Module-local geometry (mirrors SumoVoxelGrid) ─────────────────────────────────────
+# `at` and the frame below are re-derived here rather than shared with the sibling audit
+# scripts on purpose: they ARE the recipe under test, so importing one copy would make the
+# three scripts agree by construction instead of by agreement. Only the header parsing is
+# shared (read_headers.py).
 class Module:
     """The trilinear envelope of one SUMO module type, in its local frame."""
 

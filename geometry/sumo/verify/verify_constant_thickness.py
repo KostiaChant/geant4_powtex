@@ -3,7 +3,8 @@
 Replicates, in the module-local frame, the per-corner lattice-line offset recipe that
 SumoVoxelGrid / EndcapDetectorBuilder use to grow the Al cathode substrate, the B4C
 converter coats, and the haube (Al shell + B4C lining) outward from the trilinear gas
-envelope (see src/endcap/SumoVoxelGrid.cc WNodeShift / VSideShift / WParamInset). For
+envelope (see src/endcap/SumoVoxelGrid.cc WNodeShift / VSideShift, plus the w-parameter
+inset that EndcapDetectorBuilder.cc:184-189 builds inline as gap/2 + Althick + wall_seam). For
 every one of the 5 SUMO module types and every cassette it samples each structural wall
 on a grid, measures its thickness along the face normal, and asserts the deviation from
 the nominal Althick / Bthick stays within tolerance -- the empirical cross-check behind
@@ -15,26 +16,26 @@ each corner lands at exactly normal distance t on a face parallel to the node qu
 /cosθ generalisation of the Mantel builder's Althick/cos(θ_x). The old mean-chord
 DParam conversion this replaced gave ±40% thickness variation across a module face.
 
-Nominal thicknesses and margins below mirror DetectorConfig.hh (SumoConfig); keep them in
-sync if those values change. Prints a per-module worst-deviation table and exits nonzero
-if any wall/epsilon/gap breaches tolerance, so it can gate a build.
+Thicknesses, clearances and the per-type cassette gap are PARSED from DetectorConfig.hh at
+run time (read_headers.read_config) rather than mirrored as literals. They used to be
+literals, and between commits 1da041c and dd5ce44 this audit went on reporting PASS against
+a 0.3 mm cassette gap that the build had cut to 1 um. Prints a per-module worst-deviation
+table and exits nonzero if any wall/epsilon/gap breaches tolerance, so it can gate a build.
 """
-import re
 import sys
 from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[3]
-HDR = (ROOT / "include/endcap/SumoEnvelopeData.hh").read_text()
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from read_headers import read_config, read_envelope  # noqa: E402
 
-# Nominal geometry -- mirror include/DetectorConfig.hh (SumoConfig), all in mm.
-AL, B, GAP = 0.3, 0.0011, 0.3          # Althick, Bthick, cassette_gap
-EPSI = EPSC = 0.01                     # gas_side_margin_inner, gas_conv_gap
-DU, DV = 0.05, 0.005                   # gas_strip_margin, gas_wire_margin
+cfg = read_config()
+CORNERS, NPLANES = read_envelope()
+AL, B = cfg.Althick, cfg.Bthick
+EPSI, EPSC = cfg.gas_side_margin_inner, cfg.gas_conv_gap
+DU, DV = cfg.gas_strip_margin, cfg.gas_wire_margin
 NS = NW = 16                           # n_strips, n_wires
-NC = {1: 4, 2: 6, 3: 8, 4: 12, 5: 16}  # anode planes per SUMO type (= 2*cassettes)
-blocks = re.findall(r"//\s*SUMO(\d)\n(.*?)\n\s*\},", HDR, re.S)
 
 
 def bilerp(c4, s, t):
@@ -69,12 +70,15 @@ def pair_gap(face_a, face_b, fpa=UNIT, fpb=UNIT, nsamp=7):
 
 
 results, theo = {}, {}
-for tname, blk in blocks:
-    m = int(tname)
-    Nc = NC[m]
-    rows = re.findall(r"\{\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)\}", blk)
-    c8 = np.array([[float(a) for a in r] for r in rows])
+for idx in range(5):
+    m = idx + 1
+    Nc = NPLANES[idx]
+    GAP = cfg.cassette_gap[idx]
+    c8 = CORNERS[idx]
 
+    # tri() and the local frame below re-derive SumoVoxelGrid's recipe on purpose -- they
+    # are what is under test, so importing a shared copy would make this script and its
+    # siblings agree by construction. Only the header parsing is shared (read_headers.py).
     def tri(u, v, w):
         out = np.zeros(3)
         for i in (0, 1):
@@ -123,9 +127,12 @@ for tname, blk in blocks:
         return (t / (n @ D)) * D
 
     def wparam_inset(e, t):
+        # t is the wall/coat target (gap/2 + Althick[+ Bthick]); the seam is what keeps the
+        # butt joint off the cap's inner face -- EndcapDetectorBuilder.cc:188-189 adds
+        # config_.wall_seam to exactly these two targets.
         n = node_n(e)
         g = min(n @ (local(i, j, 1) - local(i, j, 0)) for i in (0, 1) for j in (0, 1))
-        return (t + 0.005) / g
+        return (t + cfg.wall_seam) / g
 
     pu_conv, pu_wall = B/d_strip, (B+AL)/d_strip
     pv_conv, pv_wall = B/d_wire, (B+AL)/d_wire
@@ -275,6 +282,33 @@ for tname, blk in blocks:
                bd, ba, max(bth), bound(max(bth), ba), flat)
     results[m] = worst
 
+def row_tolerance(lab: str, nom: float) -> float:
+    """Relative deviation this row may show, as a fraction of its nominal thickness.
+
+    Wall and gap rows are Theorem-2 territory: the deviation is bounded by
+    dt * (tan(theta)*tan(alpha) + alpha^2/2), i.e. it scales WITH the offset distance, so
+    one relative gate holds at any clearance. Cutting cassette_gap from 0.3 mm to 1 um left
+    the inter-cassette row at 0.0019% unchanged, which is exactly this. Worst measured is
+    0.3988% on SUMO1's twisted v-wall, against its own 0.4586% band bound.
+
+    The "eps" rows (gas <-> cathode coat, gas <-> haube lining) do NOT behave that way. Those
+    two faces sit on different footprints -- one voxel cell against the whole module -- so
+    what is measured is a chord mismatch that barely moves when the clearance changes. It
+    stayed near 0.9 nm while the clearance went 10 um -> 1 um, and the RELATIVE figure
+    therefore jumped 7.6x purely because the denominator shrank.
+
+    So the eps rows are gated on a fixed 10 nm ABSOLUTE budget, expressed as a relative
+    number for the table. The printed percentage then means the same physical thing at any
+    clearance: it is the deviation as a fraction of a gate that does not move. At the
+    current 1 um clearances this is 1%; at 10 um it was 0.1%. This is the same budget the
+    per-row absolute check below applies, so the table's "!" and that check now agree
+    instead of drifting apart.
+    """
+    if "eps" not in lab:
+        return 0.01
+    return 10e-6 / nom
+
+
 labels = sorted({lab for w in results.values() for lab in w})
 print(f"{'':22s}" + "".join(f"  SUMO{m}" for m in results))
 fail = False
@@ -282,7 +316,7 @@ for lab in labels:
     line = f"{lab:22s}"
     for m, w in results.items():
         err, nom = w[lab]
-        tol = 0.05 if "eps" in lab else 0.01
+        tol = row_tolerance(lab, nom)
         flag = " " if err <= tol else "!"
         fail |= err > tol
         line += f" {err*100:7.4f}%{flag}"
@@ -322,5 +356,6 @@ for m, w in results.items():
         fail = True
 
 print("\nAUDIT", "FAILED" if fail else "PASSED",
-      "(walls 1%, epsilons 5%, gap 1%, each also under its analytic bound)")
+      "(walls and gap 1% relative, gas clearances 10 nm absolute,",
+      "each also under its analytic bound)")
 sys.exit(1 if fail else 0)

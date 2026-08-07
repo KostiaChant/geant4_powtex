@@ -2,11 +2,15 @@
 
 ## Purpose
 
-Extracted from `geometry/sumo/SUMO_files_review.md` (2026-07-13 CDT-files
-review) — geometry-only content, kept for a future session reworking the
-endcap voxel-geometry extraction. Resolution, material/gas, and
-`analysis/`-side findings from that review are intentionally omitted here;
-see the source document if that context is needed.
+**This is the geometry reference for the endcap's provenance: where the voxel map comes
+from, and why 40 corner points regenerate all of it.** It began as the geometry-only
+extract of `SUMO_files_review.md` (2026-07-13 CDT-files review); that document now keeps
+only its non-geometry findings (file-by-file verdict, resolution → analysis smearing) and
+points here for everything below.
+
+For the *recipe* — how to turn the 40 corners into voxels, and the placement conventions —
+see [`extract/endcap_geometry.md`](extract/endcap_geometry.md). For what the folder as a
+whole contains, see [`README.md`](README.md).
 
 Interactive verification of every claim below lives in
 [`verify/sumo_provenance_and_shape.ipynb`](verify/sumo_provenance_and_shape.ipynb)
@@ -54,11 +58,12 @@ For each module, the xlsx "Hexahedron Schwerpunkt (global)" of voxel
   (`"Phi-Winkel = 0 muss noch festgelegt werden"`), whereas the XML fixed it to
   φᵢ = −60° + i·12°, i = 0…23. The XML supersedes the xlsx.
 - The ~0.3–0.6 mm placement residual documented in
-  [`verify/endcap_comparison_notes.md`](verify/endcap_comparison_notes.md) comes
-  from the C++ `SumoVoxelGrid` **shape approximation**, not from the placement
-  *source*. The xlsx's per-module rotation matrices cannot reduce it (see below).
-  What that shape approximation actually misses is the per-cassette **wire-pitch
-  fan** — see §2.
+  [`verify/legacy/endcap_comparison_notes.md`](verify/legacy/endcap_comparison_notes.md) came
+  from the C++ `SumoVoxelGrid` **shape approximation** of the time, not from the
+  placement *source*. The xlsx's per-module rotation matrices could not reduce it
+  (see below). What that shape approximation missed is the per-cassette
+  **wire-pitch fan** — see §2. *(The approximation itself was retired in commit
+  `1da041c`; the residual it caused is gone with it.)*
 - The xlsx confirms the C++ forward/backward-endcap convention: its
   `Backward [0] / Forward [1]` flag with "Drehung um 180° um Y" matches
   `EndcapDetectorBuilder`'s `Ry(180°)` rear-endcap flip.
@@ -84,13 +89,13 @@ positions already present in the XML. Three reasons they cannot help the C++:
 
 1. **Redundant data** — they reproduce the exact coordinates the pipeline already
    ingests (0.0000 mm above).
-2. **Wrong granularity** — there are 5 matrices, one per *module*; the C++ places
-   23 *cassettes*, each with its own `(R, t)` in `cassette_placement_table.json`
-   (cassettes fan out *within* a module). The xlsx puts that fanning in the
-   module-local voxel coords, not the rotation, so these matrices cannot replace
-   the per-cassette table.
+2. **Wrong granularity** — there are 5 matrices, one per *module*; the C++ of the
+   time placed 23 *cassettes*, each with its own `(R, t)` in
+   `extract/legacy/cassette_placement_table.json` (cassettes fan out *within* a
+   module). The xlsx puts that fanning in the module-local voxel coords, not the
+   rotation, so these matrices could not replace the per-cassette table.
 3. **Cannot reduce the residual** — placement/orientation is already essentially
-   exact; the residual is the `SumoVoxelGrid` shape approximation, which a
+   exact; the residual was the `SumoVoxelGrid` shape approximation, which a
    different orientation source cannot affect.
 
 Marginal upside: the xlsx rotation is derived from CAD axis-reference points
@@ -98,7 +103,7 @@ Marginal upside: the xlsx rotation is derived from CAD axis-reference points
 `R_SUMOROT` + module orientation — but since the voxel cloud is the same CAD
 data, it confirms self-consistency rather than adding a new constraint.
 
-## 2. Cassette shape fan — cassettes are **not** identical (input for the geometry-refit session)
+## 2. Cassette shape fan — cassettes are **not** identical
 
 > **Parsing caveat (important).** In the Mantid IDF each voxel has a **~0-centred
 > `<hexahedron>`** (its *shape*, mm) **and** a separate **`<location>`** (its
@@ -141,39 +146,35 @@ data, it confirms self-consistency rather than adding a new constraint.
   cassette (SUMO5, notebook §3) — consistent in magnitude with the ~5 mm max
   rigid residual above.)
 
-- **This is the documented shape-model residual.** The current C++ builds **one**
+- **This was the documented shape-model residual.** The C++ of the time built **one**
   `SumoVoxelGrid` per module (shared shape) placed at per-cassette `(R,t)`. Sharing
-  one shape forces one wire pitch on all cassettes, so the fan cannot be
-  represented and shows up as the documented ~0.3–0.6 mm module-average residual
+  one shape forces one wire pitch on all cassettes, so the fan could not be
+  represented and showed up as the documented ~0.3–0.6 mm module-average residual
   (roughly half the outer-cassette rms above: ~0.3 mm for SUMO1 up to ~0.8 mm
   for SUMO5, the latter slightly above the documented band). **No amount of
-  `(R,t)` / placement tuning can
-  remove it** — placement is already handled; the fixed *shape* is the wrong knob.
+  `(R,t)` / placement tuning could remove it** — placement was already handled; the
+  fixed *shape* was the wrong knob. That diagnosis is what motivated the rework
+  below.
 
-### For the analytic-style refit (next session — do **not** change geometry now)
+### How this was resolved (commit `1da041c`, 2026-07-28)
 
-- **Where:** `include/DetectorConfig.hh` (`SumoModuleConfig`) and
-  `src/endcap/SumoVoxelGrid.cc` / `include/endcap/SumoVoxelGrid.hh`.
-- **Change:** make the **wire-direction scale cassette-index-dependent** —
-  `wire_step(k) = wire_step_0 + k·wire_step_slope` (and the `gas_height` model,
-  which is the same wire direction). Keep `strip_step`, `side_step`, and the
-  cathode/side geometry per-module (they don't fan). Because the fan is ~linear
-  in *k*, two endpoints (or base + slope) per module reproduce it; the slopes
-  above are the starting values.
-- **Placement co-derivation:** the per-cassette `(R,t)` in
-  `geometry/sumo/extract/cassette_placement_table.json` was Kabsch-fit against the
-  *shared* shape. Once the shape becomes per-cassette, re-run
-  `extract_cassette_table.py` so `(R,t)` and the new per-cassette shape are fit
-  together — otherwise the placement will partly compensate for the (now removed)
-  shape error.
-- **Exact alternative:** if sub-0.1 mm fidelity is wanted, skip the analytic fan
-  and build each cassette's voxels from the exact `location + hexahedron` corners
-  via `G4GenericTrap` (faces are planar to ~0.01 mm — see notebook §4). This is
-  the 11,776-solid exact route; the linear-`wire_step(k)` route above is the
-  cheap ~95 % option that keeps the shared-solid economy.
-- **Scope check:** the fan is sub-mm per cassette on a detector at ~1 m and the
-  analysis re-bins into discrete wire/strip cells — treat this as a fidelity
-  refinement, not a correctness fix, and decide against that cost/benefit.
+This section originally offered two ways forward: a cheap analytic fan
+(`wire_step(k) = wire_step_0 + k·wire_step_slope`, keeping the shared-solid economy) or the
+exact route — build each voxel from its own corners as a `G4GenericTrap`.
+
+**The exact route was taken, and §3 below is why it turned out to be cheap.** Once the voxel
+corners were shown to be trilinear cells of 8 envelope corners, "exact" stopped meaning
+11,776 hexahedra read out of the XML: it means evaluating an 8-term weighted sum from 40
+numbers. There was no fidelity/economy trade-off left to make.
+
+`SumoVoxelGrid` now builds every voxel as a trilinear cell
+(`src/endcap/SumoVoxelGrid.cc:98-113`), and `SumoModuleConfig` keeps only `N`, `cassettes`,
+`n_planes`, `corners`, `cassette_gap`. The analytic fields this section proposed tuning
+(`wire_step`, `strip_step`, `side_step`, `gas_height_*`) no longer exist, nor does the
+per-cassette Kabsch table in `extract/legacy/cassette_placement_table.json` — the fan is
+implicit in the cells, so no placement transform is fit at all. The recipe as built is
+`extract/endcap_geometry.md`; the wall construction grown around each voxel is proved
+constant-thickness in `../../thickness_proof.md`.
 
 ## 3. Reconstructing the XML voxel map from the xlsx — and three workbook defects it exposes
 
@@ -270,9 +271,16 @@ comparing to the XML centers:
 | **5** | 28.9 / **158.2** | **`VIR` and `VAL` cells transposed** — xlsx-`VIR` equals true-`VAL` to 0.00 mm and vice-versa; swapping them makes the module exact (0.005 / 0.008 mm) |
 
 The SUMO5 swap is unambiguous (each cell holds the other's value to sub-0.01 mm — a
-copy-paste transposition, not physics) and is the one defect worth flagging upstream;
-`reconstruct_from_xlsx.correct_envelope` applies it. The SUMO4 offset is sub-half-mm
-on a ~1 m detector re-binned into discrete cells — noted, not corrected.
+copy-paste transposition, not physics) and is the one defect worth flagging upstream.
+
+**Both defects were later avoided rather than patched.** They live in the `Sumo{t}` sheets'
+hand-typed Eckpunkte tables (Table 3). The `Main` sheet holds the same corners as a local
+block plus its own live rotation/translation formulas, and carries neither defect, so
+`extract_envelope.py:86` reads that instead (`reconstruct_from_xlsx.read_envelope_main`).
+The shipped `sumo_envelope.json` is therefore clean for all five types — SUMO4's residual is
+0.0083 mm, not 0.44 mm. `read_envelope()`, the Table-3 reader analysed above, remains
+available for provenance work and takes `correct_SUMO5=True` (default) to undo the
+transposition; it has no fix for SUMO4, which is why the Main sheet is preferred.
 
 A third, purely *textual* defect: the Main-sheet construction recipe (rows
 68–70) calls its 8 anchor points voxel **"midpoints"** to be divided into **15
