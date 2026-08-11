@@ -10,11 +10,11 @@
 //   in parameter space (u=S/16, v=a/16, w=e/Nc), evaluated by LocalCorner().
 // cassette k occupies planes {2k, 2k+1} straddling its central cathode.
 //
-// Because the module's front (V) and back (H) corner faces are parallel planes
-// (verified to 0.000° for all 5 types), choosing the module-local z-axis along
+// Because the module's front (V) and back (H) corner faces are parallel planes, 
+// choosing the module-local z-axis along
 // their common normal n makes every voxel's two strip-faces lie at constant,
 // parallel local z — exactly G4GenericTrap's requirement — so the trilinear
-// cell is reproduced EXACTLY (no shape approximation).
+// cell is reproduced exactly (no shape approximation).
 //
 // CONSTANT-THICKNESS walls (Mantel generalization): every structural face
 // (cathode, converter coats, haube walls) is an envelope face quad OFFSET to
@@ -67,8 +67,6 @@ class SumoVoxelGrid
 
     G4int NStrips() const { return n_strips_; }
     G4int NWires() const { return n_wires_; }
-    G4int Cassettes() const { return module_.cassettes; }
-    G4int NPlanes() const { return module_.n_planes; }
 
     /// Module-local -> world rotation (columns = local x,y,z in world).
     const G4RotationMatrix& ModuleRotation() const { return R_mod_; }
@@ -116,10 +114,6 @@ class SumoVoxelGrid
     /// another. Placed at its own centroid. Shared by gas voxels and wall slabs.
     Cell MakeCell(const G4ThreeVector (&pn)[4], const G4ThreeVector (&pf)[4]) const;
 
-    /// Half-length of a gas voxel along the strip (local z) axis — the same for every
-    /// voxel of the module (strip depth is v,w-independent), after the strip margin.
-    G4double GasHalfZ() const { return gas_half_z_; }
-
   private:
     G4ThreeVector CornerMm(G4int c) const;  ///< world corner c (mm applied)
 
@@ -151,7 +145,6 @@ class SumoVoxelGrid
     G4double d_strip_ = 0.;    ///< strip span along n (plane separation) [mm]
     G4double d_wire_  = 0.;    ///< wire span |meanA-meanI| [mm]
     G4double d_plane_ = 0.;    ///< plane span |meanR-meanL| [mm]
-    G4double gas_half_z_ = 0.; ///< voxel half-length along local z [mm]
 
     /// Per-w-node face unit normals (index 0..n_planes), oriented toward +w.
     std::vector<G4ThreeVector> w_node_n_;
