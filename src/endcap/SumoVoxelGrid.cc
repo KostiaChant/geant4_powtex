@@ -10,7 +10,6 @@
 #include "G4TwoVector.hh"
 #include "G4VisAttributes.hh"
 
-#include <cmath>
 #include <iomanip>
 #include <sstream>
 
@@ -67,9 +66,6 @@ SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module, G4int moduleN,
   d_strip_ = (H - V).dot(z_hat);   // strip span along the normal (plane separation)
   d_wire_  = (A - I).mag();        // wire span (chord)
   d_plane_ = (R - L).mag();        // plane span (chord)
-
-  // Every strip cell has the same local-z depth (depth is linear in u, v/w-independent).
-  gas_half_z_ = d_strip_ / (2. * n_strips_) - strip_margin_;
 
   // Cache the face normal of every w-node surface (planar to ≤0.1 mm), oriented
   // toward +w. All wall faces and gas w-faces are lattice-line offsets off these quads.
