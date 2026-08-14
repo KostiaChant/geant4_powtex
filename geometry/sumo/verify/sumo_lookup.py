@@ -28,6 +28,16 @@ i.e. 10 whitespace-delimited columns, no header:
 Both endcaps are appended into the same file (detID distinguishes them).
 The file may have been generated with any SumoConfig::n_sectors value
 (include/DetectorConfig.hh); the helpers here are sector-count agnostic.
+
+CAVEAT -- summarize() assumes the two endcaps cover the SAME set of sectors. Since
+SumoConfig gained per-endcap sector windows (sector_first_/sector_count_frontal and
+_rear), that no longer has to hold: one endcap can be full while the other builds a
+half or a quarter arc. summarize() pools both detIDs when it counts sectors, so on
+such an asymmetric build its n_sectors_present is the union of the two windows and its
+expected_per_module is meaningless -- it expects the wider side's row count from both.
+The per-detID row counts in by_detID_module stay correct. Sector numbers are absolute
+(a window starting at slot 12 writes sectors 13..24), so positions remain comparable
+across builds.
 """
 
 from __future__ import annotations

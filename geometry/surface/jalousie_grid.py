@@ -8,7 +8,10 @@ Mirrors:
   include/DetectorConfig.hh          (MantelConfig defaults)
   src/mantel/MantelDetectorBuilder.cc (derivation chain + placement arrays)
   src/JalousieVoxelGrid.cc           (GLx1/GLx2/GLy1/GLy2/GLz loop)
-  src/mantel/MantelLookupTableWriter.cc (world-center formulas)
+  src/mantel/MantelLookupTableWriter.cc (row format only -- since 2026-08-13 the writer
+                                         formats records and computes no geometry; the
+                                         world centres come from the builder's own
+                                         G4Transform3D composition, mirrored here)
 """
 
 from __future__ import annotations
@@ -46,20 +49,26 @@ class MantelConfig:
     # Mirrors a visualisation/debugging knob: the IDF value is 29, and the C++
     # default is changed freely per experiment.  Pass it explicitly rather than
     # tracking whatever DetectorConfig.hh currently holds.
-    no_modulesM: int = 2           # modules around beam axis
+    no_modulesM: int = 2           # FULL ring: modules around beam axis
     n_stripsM: int = 192           # strips per segment (full, mirrored)
     n_wiresM: int = 16             # wire layers per segment depth
+    # Contiguous slice of the module ring actually built, mirroring
+    # MantelConfig::module_first / module_count.  module_count == 0 means all
+    # no_modulesM.  Module numbers stay ABSOLUTE, so a windowed grid and a full one
+    # agree row for row on the modules they share.
+    module_first: int = 0
+    module_count: int = 0
 
     # Distance and angular pitch
     dist_det: float = 800.0 * MM   # sample-to-segment reference distance [mm]
-    init_angleM: float = -36.0     # module ring start angle [degrees, stored bare]
+    init_angleM: float = -54.2827  # module ring start angle [degrees, stored bare]
     dthetaM: float = 0.469 * DEG   # angular pitch between strips [radians]
 
     # Clearances
     margin: float = 10.0 * MM
     marginz: float = 3.0 * MM
     margintb: float = 1.5 * MM
-    seg_dist: float = 2.0 * MM
+    seg_dist: float = 0.2 * MM
 
 
 # ---------------------------------------------------------------------------
@@ -236,10 +245,21 @@ class JalousieGrid:
         # ------------------------------------------------------------------
         # 7.  Segment placement (MantelDetectorBuilder.cc:296-325)
         # ------------------------------------------------------------------
-        distY_seg = (2 * GLy1[1, nw] +
-                     4 * (cfg.Althick + cfg.Bthick) + voxelYd)
+        # Sum of the parts actually placed: two gas banks, the central cathode between
+        # them, and the two haube walls outside.
+        gas_bank_top = GLy1[1, nw] + CathSubstrX1
+        gas_bank_bottom = gas_bank_top + cfg.Bthick
+        central_cathode = cfg.Althick + 2 * cfg.Bthick
+        haube_walls = 2 * (cfg.Althick + cfg.Bthick)
+        distY_seg = gas_bank_top + gas_bank_bottom + central_cathode + haube_walls
         seg_middle = cfg.dist_det + Alz + cfg.shieldz
-        st_angle   = math.asin((distY_seg + cfg.seg_dist) / seg_middle) * 180 / math.pi
+        # A segment is a wedge (2*Alx1 = 15.2 mm thick inside, 2*Alx2 = 22.8 mm outside),
+        # so the OUTER radius is what limits the pitch; measuring the fit at seg_middle
+        # allows a pitch that overlaps further out.  distY_seg is kept above because the
+        # notebook reports it, but it no longer enters the pitch.
+        r_outer = cfg.dist_det + 2 * Alz
+        seg_thick_outer = 2 * Alx2
+        st_angle = math.asin((seg_thick_outer + cfg.seg_dist) / r_outer) * 180 / math.pi
 
         self.distY_seg = distY_seg
         self.seg_middle = seg_middle
@@ -261,7 +281,9 @@ class JalousieGrid:
     def world_centers(self) -> np.ndarray:
         """
         Return the world voxel-center coordinates as a structured numpy array,
-        mirroring MantelLookupTableWriter.cc exactly.
+        mirroring the transform composition in MantelDetectorBuilder.cc: the world
+        centre is Rz(angM) @ (Rz(ang) @ TGL + segment offset), the same product
+        G4AssemblyVolume performs. MantelLookupTableWriter.cc only formats.
 
         Returns
         -------
@@ -272,17 +294,21 @@ class JalousieGrid:
         cfg = self.cfg
         n_half = cfg.n_stripsM // 2
         module_angle = cfg.nM * self.st_angle   # degrees
+        module_count = cfg.module_count or cfg.no_modulesM   # 0 = all
 
         records = []
 
-        for quadrant, sign_z, sign_y in [
-            (1, +1, -1),   # top-left:    sz = +voxelZZM,  transverse = -0.25*vYY
-            (2, -1, -1),   # top-right:   sz = -voxelZZM,  transverse = -0.25*vYY
-            (3, +1, +1),   # bottom-left: sz = +voxelZZM,  transverse = +0.25*vYY
-            (4, -1, +1),   # bottom-right:sz = -voxelZZM,  transverse = +0.25*vYY
+        # TGL as the builder sets it: y is the bank offset, z the strip position.
+        for quadrant, sign_z, transverse in [
+            (1, +1, self.voxelYu),    # top-left
+            (2, -1, self.voxelYu),    # top-right
+            (3, +1, -self.voxelYd),   # bottom-left
+            (4, -1, -self.voxelYd),   # bottom-right
         ]:
-            for md in range(1, cfg.no_modulesM + 1):
-                angM  = -(md - 1) * module_angle + cfg.init_angleM
+            # md is the absolute 1-based module number, as copyMod is in the builder.
+            for md in range(cfg.module_first + 1,
+                            cfg.module_first + module_count + 1):
+                angM  = (md - 1) * module_angle + cfg.init_angleM
                 mZ_s  = math.sin(angM * math.pi / 180)
                 mZ_c  = math.cos(angM * math.pi / 180)
 
@@ -292,7 +318,6 @@ class JalousieGrid:
                     segZ_c = math.cos(ang * math.pi / 180)
 
                     for j in range(1, cfg.n_wiresM + 1):
-                        transverse = sign_y * self.voxelYYM[j] * 0.25
                         sx_base = (self.segX[i] +
                                    self.voxelXXM[j] * segZ_c - transverse * segZ_s)
                         sy_base = (self.segY[i] +
