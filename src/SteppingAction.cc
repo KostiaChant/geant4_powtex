@@ -27,7 +27,10 @@
 using namespace std;
 
 SteppingAction::SteppingAction(const PowtexConstruction& construction)
-  : fno_segments(construction.GetNoSegments()), fn_sectors(construction.GetNoSectors())
+  : fno_segments(construction.GetNoSegments()),
+    fmodule_first(construction.GetMantelModuleFirst()),
+    fsector_first_frontal(construction.GetEndcapSectorFirst(false)),
+    fsector_first_rear(construction.GetEndcapSectorFirst(true))
 { }
 
 
@@ -107,7 +110,12 @@ void SteppingAction::UserSteppingAction(const G4Step* fStep)
 		if (int(str_vol.find("_M_")) > 0)  // Mantel
 		      {  ss_no = PowtexDetectorIds::kMantel;
 		      	 // Convert linear imprint index into module and segment ids.
-		      	 mod_no = abs((imp_no - 1)/(fno_segments+1)) + 1;  // module number
+		      	 // One module imprint advances the counter (fno_segments + 1) times: once
+		      	 // for the module-level call, then once per nested segment assembly, since
+		      	 // G4AssemblyVolume::MakeImprint increments the PARENT assembly's counter on
+		      	 // each recursion. The counter is local to the build, so add module_first
+		      	 // to get the absolute module number.
+		      	 mod_no = abs((imp_no - 1)/(fno_segments+1)) + 1 + fmodule_first;
 				 seg_no = (imp_no - 1) % (fno_segments+1);  // segment number
 				 sec_no = 1;   // this is actually the module number
 
@@ -131,11 +139,15 @@ void SteppingAction::UserSteppingAction(const G4Step* fStep)
 		         G4int aa   = field("_W", 2);
 		         G4int side = field("_C", 1);
 
-		         // One assembly per cassette, imprinted once per phi sector, so the imprint
-		         // counter YY = sector; the cassette index comes from the name (_K).
+		         // One assembly per cassette, imprinted once per slot in that endcap's
+		         // sector window; the cassette index comes from the name (_K).
+		         // G4AssemblyVolume's imprint counter is a per-assembly member, so YY runs
+		         // 1..sector_count_ locally on each side and carries no window offset --
+		         // add the side's first slot to get the absolute sector.
 		         mod_no = N;                           // SUMO module type 1..5
 		         seg_no = K;                           // cassette index (0-based)
-		         sec_no = (imp_no - 1) % fn_sectors + 1;   // phi sector 1..fn_sectors
+		         sec_no = imp_no +
+		                  (is_rear_endcap ? fsector_first_rear : fsector_first_frontal);
 		         vox_no = S * 100 + aa;               // strip*100 + wire
 		         copyS  = side;                       // cathode side 0/1
 				}

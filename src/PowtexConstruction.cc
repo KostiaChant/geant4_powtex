@@ -66,6 +66,27 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
   G4Colour brown(0.7, 0.4, 0.1);
   G4Colour black(0.0, 0.0, 0.0);
 
+  // Print palette used by the builders below (macros/vis_poster.mac).
+  //
+  // Keyed to the POWTEX CAD figure (kammer_mit_wechsler-1.jpg), so a reader who knows
+  // that picture can match the parts without a legend: blue is the shell you see from
+  // outside, green is detector surface, and the endcap discs are green there too.
+  // Values are muted rather than saturated, because large flat areas of a full primary
+  // vibrate on a printed poster and pure red shifts towards orange in CMYK. Each colour
+  // is also separated from its neighbours in brightness, not only in hue, so the figure
+  // still reads in greyscale. B4C is one colour in both detectors, so the same material
+  // looks the same everywhere and marks exactly the neutron-converting surfaces.
+  G4Colour shield_blue(0.13, 0.42, 0.75);       // boron shielding, Mantel outer face
+  G4Colour haube_green(0.28, 0.68, 0.26);       // aluminium haube, Mantel
+  G4Colour converter_bronze(0.66, 0.45, 0.22);  // B4C converter, both detectors
+  G4Colour haube_green_endcap(0.45, 0.74, 0.36); // aluminium haube, endcap cassettes
+  G4Colour cathode_bone(0.86, 0.86, 0.83);      // aluminium cathode substrate, endcap
+  // Gas voxels; only visible when density culling is off (detail views).
+  G4Colour gas_sage(0.44, 0.58, 0.48);
+  G4Colour gas_slate(0.42, 0.51, 0.63);
+  G4Colour gas_wheat(0.76, 0.68, 0.50);
+  G4Colour gas_mauve(0.52, 0.40, 0.52);
+
   // Build all detector materials before creating logical volumes.
   PowtexMaterialsCatalog materials;
   materials.Build();
@@ -89,14 +110,16 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
   std::vector<std::unique_ptr<DetectorComponent>> components;
 
   if (config_.enable_mantel) {
+    // gas_top_left, gas_bottom_left, gas_top_right, gas_bottom_right,
+    // haube, converter, shield
     MantelVisualization mantel_vis{
-        green,
-        brown,
-        cyan,
-        black,
-        brown,
-        red,
-        cyan,
+        gas_sage,
+        gas_wheat,
+        gas_slate,
+        gas_mauve,
+        haube_green,
+        converter_bronze,
+        shield_blue,
     };
 
     components.emplace_back(
@@ -105,7 +128,8 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
 
   if (config_.enable_frontal_endcap || config_.enable_rear_endcap) {
     // gas_side0, gas_side1, haube, converter, cathode
-    EndcapVisualization endcap_vis{green, cyan, lblue, red, lgrey};
+    EndcapVisualization endcap_vis{gas_sage, gas_slate, haube_green_endcap,
+                                   converter_bronze, cathode_bone};
 
     if (config_.enable_frontal_endcap) {
       components.emplace_back(std::make_unique<EndcapDetectorBuilder>(
@@ -130,9 +154,14 @@ int PowtexConstruction::GetNoSegments() const
   return config_.mantel.nM;
 }
 
-int PowtexConstruction::GetNoSectors() const
+int PowtexConstruction::GetMantelModuleFirst() const
 {
-  return config_.sumo.n_sectors;
+  return config_.mantel.module_first;
+}
+
+int PowtexConstruction::GetEndcapSectorFirst(G4bool rear) const
+{
+  return rear ? config_.sumo.sector_first_rear : config_.sumo.sector_first_frontal;
 }
 
 void PowtexConstruction::SetEndcapsEnabled(G4bool frontal, G4bool rear)

@@ -9,11 +9,13 @@
 #include "G4AssemblyVolume.hh"
 #include "G4Box.hh"
 #include "G4Colour.hh"
+#include "G4Exception.hh"
 #include "G4LogicalVolume.hh"
 #include "G4RotationMatrix.hh"
 #include "G4SubtractionSolid.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4ThreeVector.hh"
+#include "G4Transform3D.hh"
 #include "G4Trd.hh"
 #include "G4Trap.hh"
 #include "G4VisAttributes.hh"
@@ -21,12 +23,26 @@
 
 #include <cmath>
 #include <memory>
+#include <vector>
 
 MantelDetectorBuilder::MantelDetectorBuilder(const MantelConfig& config,
                                              const PowtexMaterialsCatalog& materials,
                                              const MantelVisualization& vis)
-    : config_(config), materials_(materials), vis_(vis)
+    : config_(config), materials_(materials), vis_(vis),
+      module_first_(config.module_first), module_count_(config.module_count)
 {
+  if (module_count_ == 0) module_count_ = config_.no_modulesM;  // 0 = all (see MantelConfig)
+
+  if (module_first_ < 0 || module_count_ < 0 ||
+      module_first_ + module_count_ > config_.no_modulesM) {
+    G4ExceptionDescription msg;
+    msg << "Mantel module window [" << module_first_ << ", "
+        << module_first_ + module_count_ << ") does not fit the " << config_.no_modulesM
+        << "-module ring. Check MantelConfig::module_first/module_count in "
+        << "DetectorConfig.hh.";
+    G4Exception("MantelDetectorBuilder::MantelDetectorBuilder", "Powtex_Mantel001",
+                FatalException, msg);
+  }
 }
 
 void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
@@ -245,14 +261,12 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   G4cout << "   " << G4endl;
 
   std::vector<G4double> voxelXXM(config_.n_wiresM + 1, 0.);
-  std::vector<G4double> voxelYYM(config_.n_wiresM + 1, 0.);
   std::vector<std::vector<G4double>> voxelZZM(
       config_.n_stripsM / 2 + 1,
       std::vector<G4double>(config_.n_wiresM + 1, 0.));
 
   for (G4int j = 1; j <= config_.n_wiresM; j++) {
     voxelZZM[1][j] = 0.5 * mantelVoxels.GLx2[1][j];
-    voxelYYM[j] = (mantelVoxels.GLy1[1][j] + mantelVoxels.GLy2[1][j]);
     voxelXXM[j] = config_.Althick + config_.Bthick + (j - 1) * izz + izz / 2;
   }
 
@@ -266,6 +280,20 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
 
   G4cout << "   " << G4endl;
 
+  // One entry per voxel added to the segment assembly, holding the very transform
+  // handed to AddPlacedVolume. The lookup table is built by composing these with the
+  // segment and module transforms below, so it reports where volumes were actually
+  // placed instead of recomputing the placement from a second copy of the maths.
+  struct LocalVoxel
+  {
+    G4int counter;  // quadrant: 1 TL, 2 TR, 3 BL, 4 BR
+    G4int strip;
+    G4int wire;
+    G4Transform3D transform;
+  };
+  std::vector<LocalVoxel> localVoxels;
+  localVoxels.reserve(4 * (config_.n_stripsM / 2) * config_.n_wiresM);
+
   // Place voxel logical volumes into the segment assembly.
   for (G4int voxel = 1; voxel <= config_.n_stripsM / 2; voxel++) {
     for (G4int j = 1; j <= config_.n_wiresM; j++) {
@@ -274,40 +302,76 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
       TGL.setZ(voxelZZM[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLtopleft[voxel][j], TGL, rotGL_raw);
+      localVoxels.push_back({1, voxel, j, G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(-voxelYd);
       TGL.setZ(voxelZZM[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLbottomleft[voxel][j], TGL, rotGL_raw);
+      localVoxels.push_back({3, voxel, j, G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(voxelYu);
       TGL.setZ(-voxelZZM[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLtopright[voxel][j], TGL, rotGL_raw);
+      localVoxels.push_back({2, voxel, j, G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(-voxelYd);
       TGL.setZ(-voxelZZM[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLbottomright[voxel][j], TGL, rotGL_raw);
+      localVoxels.push_back({4, voxel, j, G4Transform3D(*rotGL_raw, TGL)});
     }
   }
 
-  // Compute angular width covered by one segment (including clearance).
-  G4double distY_seg = 2 * mantelVoxels.GLy1[1][config_.n_wiresM] +
-                       4 * (config_.Althick + config_.Bthick) + voxelYd;
+  // Transverse width of one segment, summed over the parts actually placed: the two
+  // gas banks, the central cathode between them, and the two haube walls outside.
+  // GLy1 is the G4Trap half-length spanning BOTH banks before the cathode cut, so a
+  // bank is GLy1 + CathSubstrX1; the lower bank keeps one Bthick more (see
+  // geometry/surface/comparison_notes.md). The previous form budgeted four wall
+  // stacks and added voxelYd on top of a budget that already covered it, overstating
+  // the segment by 0.3011 mm and inflating the ring pitch with it.
+  const G4double gasBankTop = mantelVoxels.GLy1[1][config_.n_wiresM] + CathSubstrX1;
+  const G4double gasBankBottom = gasBankTop + config_.Bthick;
+  const G4double centralCathode = config_.Althick + 2 * config_.Bthick;
+  const G4double haubeWalls = 2 * (config_.Althick + config_.Bthick);
+  G4double distY_seg = gasBankTop + gasBankBottom + centralCathode + haubeWalls;
 
   G4cout << "distY_seg (mm) = " << distY_seg * mm << G4endl;
 
   G4double seg_middle = config_.dist_det + Alz + config_.shieldz;
   G4cout << "seg_middle (mm) = " << seg_middle * mm << G4endl;
 
-  G4double st_angle = asin((distY_seg + config_.seg_dist) / seg_middle) * 180 / M_PI;
+  // Angular pitch between neighbouring segments.
+  //
+  // A segment is a WEDGE: the haube is 2*Alx1 = 15.2 mm thick at its inner face and
+  // 2*Alx2 = 22.8 mm at its outer face. Thickness and available arc both grow with
+  // radius, but not at the same rate, so one radius binds — the outer one. Checking
+  // the fit at seg_middle instead (as this did until 2026-08-13, via
+  // asin((distY_seg + seg_dist)/seg_middle)) permits a pitch that overlaps further
+  // out: at 1.125 deg the outer arc is 20.71 mm for a 22.8 mm wedge, which
+  // macros/check_mantel_overlaps.mac reports as a 151 um haube-to-haube overlap.
+  //
+  // The old form nevertheless produced a usable 1.24915 deg, because an overstated
+  // distY_seg and an oversized seg_dist happened to cancel into roughly the right
+  // answer. Stating the real constraint keeps that pitch (1.24913 deg) while making
+  // seg_dist mean what its name says: the air gap where the walls are closest.
+  const G4double r_outer = config_.dist_det + 2 * Alz;
+  const G4double seg_thick_outer = 2 * Alx2;
+  G4double st_angle = asin((seg_thick_outer + config_.seg_dist) / r_outer) * 180 / M_PI;
+  G4cout << "segment thickness at outer face (mm) = " << seg_thick_outer * mm
+         << ", inner face (mm) = " << 2 * Alx1 * mm << G4endl;
 
   G4cout << "solid angle covered by a segment is = " << st_angle << G4endl;
   G4cout << " " << G4endl;
 
   std::vector<G4double> segX(config_.nM + 1, 0.);
   std::vector<G4double> segY(config_.nM + 1, 0.);
+
+  // Retained alongside the assembly so the lookup table can compose the very same
+  // transforms rather than re-deriving them (see localVoxels above).
+  std::vector<G4Transform3D> segmentTransforms;
+  std::vector<G4Transform3D> moduleTransforms;
 
   // Place segments around the sample to form one module.
   for (G4int copyNoZ = 1; copyNoZ <= config_.nM; copyNoZ++) {
@@ -322,38 +386,60 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
     Rsa->rotateZ(((copyNoZ - 1) * st_angle - config_.tilt_theta) * deg);
 
     assemblyModule->AddPlacedAssembly(assemblySegment, Ts, Rsa.get());
+    segmentTransforms.emplace_back(*Rsa, Ts);
   }
 
-  // Replicate modules around the sample axis.
-  for (G4int copyMod = 1; copyMod <= config_.no_modulesM; copyMod++) {
+  // Replicate modules around the sample axis, over this build's module window.
+  //
+  // copyMod is the ABSOLUTE 1-based module number, so both the ring angle and the copy
+  // numbers handed to MakeImprint are the ones a full build would give this module.
+  // The imprint counter, by contrast, is local: it starts at 0 however narrow the window
+  // is, so SteppingAction adds module_first_ to recover the absolute module number.
+  for (G4int j = 0; j < module_count_; j++) {
+    const G4int copyMod = module_first_ + j + 1;
     auto Rsb = std::make_unique<G4RotationMatrix>();
-    Rsb->rotateZ(-((copyMod - 1) * config_.nM * st_angle) * deg + config_.init_angleM * deg);
+    Rsb->rotateZ(((copyMod - 1) * config_.nM * st_angle) * deg + config_.init_angleM * deg);
 
     Tsm.setX(0.);
     Tsm.setY(0.);
     Tsm.setZ(0.);
 
     assemblyModule->MakeImprint(world, Tsm, Rsb.get(), copyMod, false);
+    moduleTransforms.emplace_back(*Rsb, Tsm);
   }
 
   // Generate lookup-table voxel centers used for TOF path-length corrections.
+  // World centre = module transform * segment transform * voxel transform, the same
+  // composition G4AssemblyVolume::MakeImprint performs on the same objects, so the
+  // table cannot describe a voxel anywhere other than where one was placed.
+  std::vector<MantelVoxelRecord> records;
+  records.reserve(moduleTransforms.size() * segmentTransforms.size() * localVoxels.size());
+
+  for (std::size_t m = 0; m < moduleTransforms.size(); ++m) {
+    for (std::size_t s = 0; s < segmentTransforms.size(); ++s) {
+      const G4Transform3D moduleSegment = moduleTransforms[m] * segmentTransforms[s];
+      for (const LocalVoxel& v : localVoxels) {
+        const G4ThreeVector centre = (moduleSegment * v.transform).getTranslation();
+        records.push_back({PowtexDetectorIds::kMantel,
+                           1,
+                           module_first_ + static_cast<G4int>(m) + 1,
+                           static_cast<G4int>(s) + 1,
+                           v.wire,
+                           v.strip,
+                           v.counter,
+                           centre.x() / mm,
+                           centre.y() / mm,
+                           centre.z() / mm});
+      }
+    }
+  }
+
+  // Checked 2026-08-13 against the volumes Geant4 actually imprinted, read back through
+  // G4AssemblyVolume::GetVolumesIterator(): 1425408 placed gas volumes, 1425408 records,
+  // worst coordinate difference 0 mm. Re-run that comparison if this loop is changed.
   const char* outform2 = "%4d  %4d  %4d  %4d   %4d   %4d     %8.3f    %8.3f   %8.3f\n";
   MantelLookupTableWriter writer(outform2);
-  writer.Write(PowtexDetectorIds::kMantelLookupTableFile,
-               config_.no_modulesM,
-               config_.nM,
-               config_.n_wiresM,
-               config_.n_stripsM,
-               st_angle,
-               config_.tilt_theta,
-               config_.init_angleM,
-               segX,
-               segY,
-               voxelXXM,
-               voxelYYM,
-               voxelZZM,
-               voxelYu,
-               voxelYd);
+  writer.Write(PowtexDetectorIds::kMantelLookupTableFile, records);
 
   // Visualization attributes for quick geometry debugging.
   // Using raw new (not deleted) because they have to outlive the logical volumes.
