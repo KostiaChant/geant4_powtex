@@ -1,0 +1,100 @@
+# CAD-matched camera attitude for the POWTEX detector.
+#
+# Reproduces the camera of the POWTEX CAD figure (kammer_mit_wechsler-1.jpg).
+#
+# This macro sets the VIEWPOINT only — camera, lighting, culling and export. It renders
+# whatever geometry include/DetectorConfig.hh was compiled with: Mantel module count,
+# the per-endcap phi-sector windows and the enable_* flags are all chosen there, then
+# rebuilt (./scripts/compile_Powtex_cmake.sh). To show less than the whole detector —
+# e.g. a rear endcap covering half the arc so the barrel interior is visible through the
+# gap — reduce no_modulesM and set sector_first_rear / sector_count_rear in the header.
+# Building the detector partially gives clean whole-cassette boundaries, which a cutaway
+# plane through the solids cannot.
+#
+# Note the CAD's blue vault is the vacuum CHAMBER ("Kammer"). This Geant4 model builds
+# only the detector, so that shell has no counterpart here; the camera matches, the
+# chamber cannot.
+#
+# Geometry construction takes ~8 s and ~1.2 GB at the full 29 modules / 24 sectors; this
+# macro runs in ~1 min. It DOES fire one event of neutrons (see the trajectory block at
+# the bottom), so it overwrites myfile_info.txt and both lookup tables.
+#
+# Run from the project root:   ./Powtex macros/vis_cad_view.mac
+# Writes into the current directory:
+#     powtex_cad_view.png   6000 px raster
+#     powtex_cad_view.pdf   true vector (gl2ps) — use this for print
+#
+# The three straight-on poster views live in macros/vis_poster.mac.
+#
+# WHY THE CULLING — the detector has ~2.0 million gas voxels, far too many to
+# tessellate. Culling by density drops every Ar-CO2 voxel (1.7 mg/cm3) and keeps only
+# the ~18 000 Al / B4C structural volumes (>2.4 g/cm3), which any renderer handles.
+#
+# COLOURS come from src/PowtexConstruction.cc and follow the CAD figure: blue is the
+# shell seen from outside (boron shielding), green is detector surface (aluminium haube,
+# Mantel and endcap alike), bronze marks the B4C converter, bone the endcap cathodes.
+
+/vis/open TSG_OFFSCREEN 1500x1500
+/vis/drawVolume
+
+# Keep only the structural volumes.
+/vis/viewer/set/culling density true 0.01 g/cm3
+
+/vis/viewer/set/background white
+/vis/viewer/set/style surface
+/vis/viewer/set/upVector 0 1 0
+/vis/viewer/set/projection perspective 25 deg
+/vis/tsg/offscreen/set/size 6000 6000
+
+# Lights fixed to the camera, not to the world — otherwise rotating the view walks the
+# detector into its own shadow. A partially built detector exposes INNER surfaces, whose
+# normals point away from the camera, so a head-on light leaves them black: measured mean
+# brightness over the detector pixels is 22/255 at lightsThetaPhi 0 0 against 50/255 here.
+# Light well off-axis for this view; the near-frontal 22 18 used in vis_poster.mac does not
+# work.
+# /vis/viewer/set/lightsMove with-camera
+/vis/viewer/set/lightsThetaPhi 105 155 deg
+
+/vis/viewer/set/viewpointThetaPhi 130 170 deg
+/vis/viewer/zoomTo 3.2
+
+# ---- Neutron trajectories ------------------------------------------------------
+# NEUTRON COUNT IS SET BY THE INPUT FILE, NOT BY /run/beamOn.
+# PrimaryGenerator::GeneratePrimaryVertex (src/PrimaryGenerator.cc:131) loops over the
+# WHOLE file inside a single event, one primary vertex per line, so `/run/beamOn N`
+# fires N x (every neutron in the file). isotrop_reduced.dat holds 11 352 of them and
+# turns the picture into a solid magenta disc. isotrop_10.dat holds exactly 10, sampled
+# evenly through that file so their directions stay uncorrelated; to change how many
+# neutrons appear, edit or replace that file — leave beamOn at 1.
+#
+# Swap in noutascii_reduced.dat for the collimated incoming beam (99 neutrons, all
+# travelling the same direction) instead of neutrons leaving the sample.
+/powtex/source/inputFile data/input/VitessDataPOWTEX/isotrop_10.dat
+
+# Primaries only: PID is the PARENT id, so 0 keeps the source neutrons and drops every
+# secondary — the alpha and 7Li conversion products, and any scattered neutron. Same
+# filter as macros/vis_qt_single.mac.
+/vis/filtering/trajectories/create/attributeFilter
+/vis/filtering/trajectories/attributeFilter-0/setAttribute PID
+/vis/filtering/trajectories/attributeFilter-0/addValue 0
+/vis/filtering/trajectories/attributeFilter-0/active true
+
+# Magenta: the only hue not already used by the detector palette (blue shielding,
+# green haube, bronze converter, bone cathode), so the tracks never read as structure.
+/vis/modeling/trajectories/create/drawByParticleID
+/vis/modeling/trajectories/drawByParticleID-0/set neutron magenta
+/vis/modeling/trajectories/select drawByParticleID-0
+
+/vis/scene/add/trajectories
+/vis/scene/endOfEventAction accumulate 20
+# A 1 px track is invisible in a 6000 px export; this is ~0.4 % of the frame width.
+/vis/viewer/set/globalLineWidthScale 20
+
+# One event = the whole input file. This DOES run physics and overwrites
+# myfile_info.txt and both lookup tables.
+/run/beamOn 1
+
+/vis/viewer/flush
+
+/vis/tsg/export zb_png powtex_cad_view_endcap_half_mantel_half.png
+/vis/tsg/export gl2ps_pdf powtex_cad_view_endcap_half_mantel_half.pdf

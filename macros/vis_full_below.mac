@@ -1,0 +1,75 @@
+# From-below camera attitude for the POWTEX detector.
+#
+# Looks up the beam axis from just under the midplane (15 deg off -z), so the frontal
+# endcap is seen close to face-on with the barrel behind it.
+#
+# This macro sets the VIEWPOINT only — camera, lighting, culling and export. It renders
+# whatever geometry include/DetectorConfig.hh was compiled with: Mantel module count,
+# the per-endcap phi-sector windows and the enable_* flags are all chosen there, then
+# rebuilt (./scripts/compile_Powtex_cmake.sh). To show less than the whole detector —
+# e.g. a rear endcap covering half the arc so the barrel interior is visible through the
+# gap — reduce no_modulesM and set sector_first_rear / sector_count_rear in the header.
+# Building the detector partially gives clean whole-cassette boundaries, which a cutaway
+# plane through the solids cannot.
+#
+# Note the CAD's blue vault is the vacuum CHAMBER ("Kammer"). This Geant4 model builds
+# only the detector, so that shell has no counterpart here; the camera matches, the
+# chamber cannot.
+#
+# Geometry construction takes ~8 s and ~1.2 GB at the full 29 modules / 24 sectors; this
+# macro runs in ~1 min and starts no simulation.
+#
+# Run from the project root:   ./Powtex macros/vis_full_below.mac
+# Writes into the current directory:
+#     powtex_under_view_full.png   6000 px raster
+# The vector export is commented out at the bottom; enable it for print.
+#
+# The three straight-on poster views live in macros/vis_poster.mac.
+#
+# WHY THE CULLING — the detector has ~2.0 million gas voxels, far too many to
+# tessellate. Culling by density drops every Ar-CO2 voxel (1.7 mg/cm3) and keeps only
+# the ~18 000 Al / B4C structural volumes (>2.4 g/cm3), which any renderer handles.
+#
+# COLOURS come from src/PowtexConstruction.cc and follow the CAD figure: blue is the
+# shell seen from outside (boron shielding), green is detector surface (aluminium haube,
+# Mantel and endcap alike), bronze marks the B4C converter, bone the endcap cathodes.
+
+/vis/open TSG_OFFSCREEN 1500x1500
+/vis/drawVolume
+
+# Keep only the structural volumes.
+/vis/viewer/set/culling density true 0.01 g/cm3
+
+/vis/viewer/set/background white
+/vis/viewer/set/style surface
+/vis/viewer/set/upVector 0 1 0
+/vis/viewer/set/projection perspective 35 deg
+/vis/tsg/offscreen/set/size 6000 6000
+
+# Lights fixed to the camera, not to the world — otherwise rotating the view walks the
+# detector into its own shadow.
+#
+# For lightsThetaPhi, ONLY THE SECOND ANGLE MATTERS. Measured at this camera over the
+# detector pixels (mean brightness / fraction below 60/255):
+#   theta at phi=0 : 5, 10, 22, 60, 90, 120, 158, 175, 180 deg all give 69.1 / 41.2 %
+#                    — byte-identical output, so theta is ignored once it is non-zero
+#   theta = 0      : 23.5 / 100 %  — degenerate, blacks the whole detector out
+#   phi at theta=22: 0 -> 69.1/41.2 %   18 -> 68.9/41.9 %   45 -> 64.8/45.3 %
+#                    90 -> 42.8/75.9 %  135 -> 30.4/94.0 %  225 -> 33.7/85.3 %
+#                    315 -> 61.3/57.3 %
+# So keep phi near 0 and theta merely non-zero. The earlier -45 270 sat in the bad zone
+# (42.8 / 75.9 %) and produced the mottled, half-black cassette rings.
+#
+# The residual dark side is not a settable parameter: the endcap cassettes fan radially,
+# so with one directional light the half facing away is always unlit. /vis/viewer/set/
+# hiddenEdge true raises the mean to 75.3 but hatches the whole image with edge lines and
+# reads worse in print, so it is deliberately not used.
+# /vis/viewer/set/lightsMove with-camera
+/vis/viewer/set/lightsThetaPhi 165 270 deg
+
+/vis/viewer/set/viewpointThetaPhi 165 270 deg
+/vis/viewer/zoomTo 1.0
+/vis/viewer/flush
+
+/vis/tsg/export zb_png powtex_under_view_full.png
+# /vis/tsg/export gl2ps_pdf powtex_under_view_full.pdf
