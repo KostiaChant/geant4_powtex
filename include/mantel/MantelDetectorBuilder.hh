@@ -38,6 +38,9 @@ class MantelDetectorBuilder : public DetectorComponent
     MantelConfig config_;
     PowtexMaterialsCatalog materials_;
     MantelVisualization vis_;
+
+    G4int module_first_;  ///< first ring module built, 0-based
+    G4int module_count_;  ///< modules built; the 0 sentinel is resolved to no_modulesM here
 };
 
 #endif
