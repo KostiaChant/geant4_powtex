@@ -41,8 +41,20 @@ enough. It has to be produced with the geometry the port assumes, which means se
 - `PowtexDetectorConfig::enable_mantel` → `true`
 - `MantelConfig::no_modulesM` → `2` (matches `jalousie_grid.py`'s default; gives 98304 rows =
   2 modules × 8 segments × 16 wires × 96 half-strips × 4 counters)
-- `MantelConfig::init_angleM` → `-36.` — the IDF's own module-ring start angle, which
-  `POWTEXsurface.xml` carries as `rot="-36" rot-end="216"`
+- `MantelConfig::init_angleM` → leave at its default `-39.9375`, which `jalousie_grid.py`
+  also defaults to
+
+`init_angleM` was `-36.` until 2026-08-13, described here as "the IDF's own module-ring start
+angle". That reading does not hold: the only live sweep in `POWTEXsurface.xml` is
+`<locations n-elements="232" rot="-41.625" rot-end="218.250" axis-x="1.0">`, i.e. 232 copies about
+the **x** axis, and `rot="-36" rot-end="216"` appears only inside an XML comment. Probing the file
+through `surface_xml.py` shows a segment spanning x −1034…+1034 (long axis), y 809…1041 (radial),
+z −37…+10 (thickness) — so the file is built with the beam along **x**, matching the
+`<!--along-beam axis="x"-->` alternative that its own header leaves commented out while
+`along-beam z` is active. The IDF start angle therefore cannot be carried into this frame without
+first establishing how the two relate, which no comparison in this folder has done — every
+position check here works inside a single segment. The pitch it pins down, 1.125° exactly, *is*
+frame-independent and is used.
 
 Then rebuild and run from the project root:
 
