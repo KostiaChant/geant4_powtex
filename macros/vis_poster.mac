@@ -1,0 +1,84 @@
+# Poster-quality renders of the full POWTEX detector (Mantel + both endcaps).
+#
+# This macro sets VIEWPOINTS only — camera, lighting, culling and export. It renders
+# whatever geometry include/DetectorConfig.hh was compiled with: Mantel module count, the
+# per-endcap phi-sector windows and the enable_* flags are all chosen there, then rebuilt
+# (./scripts/compile_Powtex_cmake.sh). The three views below are framed for the full
+# detector. Geometry construction takes ~8 s and ~1.2 GB at 29 modules / 24 sectors; the
+# whole macro runs in ~3 min and starts no simulation.
+#
+# Run from the project root:   ./Powtex macros/vis_poster.mac
+# Writes into the current directory, each view as a 6000 px PNG and a vector PDF:
+#     powtex_3q        exterior three-quarter, seen through the ring opening
+#     powtex_axial     straight down the beam axis, orthogonal
+#     powtex_cutaway   upper half only, seen from below
+#
+# The CAD-matched view (half the detector cut away, camera matching
+# kammer_mit_wechsler-1.jpg) is a separate macro: macros/vis_cad_view.mac. It needs a
+# different light angle, so it does not share this macro's setup.
+#
+# WHY THIS WORKS — the detector has ~2.0 million gas voxels, far too many to
+# tessellate. Culling by density drops every Ar-CO2 voxel (1.7 mg/cm3) and keeps only
+# the ~18 000 Al / B4C structural volumes (>2.4 g/cm3), which any renderer handles.
+#
+# COLOURS come from src/PowtexConstruction.cc and follow the POWTEX CAD figure
+# (kammer_mit_wechsler-1.jpg): blue is the shell seen from outside (boron shielding),
+# green is detector surface (aluminium haube, Mantel and endcap alike), bronze marks
+# the B4C converter, bone the endcap cathodes.
+#
+# The PDFs are true vector output (gl2ps) and are what you want for print. Use the
+# PNGs if you make anything transparent — gl2ps has no z-buffer and mis-sorts
+# transparent surfaces.
+
+/vis/open TSG_OFFSCREEN 1500x1500
+/vis/drawVolume
+
+# Keep only the structural volumes.
+/vis/viewer/set/culling density true 0.01 g/cm3
+
+/vis/viewer/set/background white
+/vis/viewer/set/style surface
+/vis/viewer/set/upVector 0 1 0
+# Lights fixed to the camera, not to the world — otherwise rotating the view walks
+# the detector into its own shadow. Near-frontal: steeper angles turn the cassette
+# side faces almost black, which soaks ink and loses the ring structure in print.
+/vis/viewer/set/lightsMove with-camera
+/vis/viewer/set/lightsThetaPhi 22 18 deg
+/vis/tsg/offscreen/set/size 6000 6000
+
+# ---- 1. three-quarter view, looking up through the ring opening -----------------
+# The Mantel's 71 deg opening faces straight down (270 deg), so a camera well below the
+# midplane sees the blue shell, the green detector surface inside it and both endcaps
+# in one frame. A camera above it sees only a closed blue cylinder, and a shallow one
+# (-32 deg, right for the wider opening this ring had before 2026-08-13) only grazes it.
+/vis/viewer/set/projection perspective 25 deg
+/vis/viewer/set/viewpointThetaPhi 115 -58 deg
+/vis/viewer/zoomTo 3.5
+/vis/viewer/flush
+/vis/tsg/export zb_png powtex_3q.png
+/vis/tsg/export gl2ps_pdf powtex_3q.pdf
+
+# ---- 2. axial view: the 24 phi sectors and the five SUMO rings ------------------
+# Orthogonal, so every cassette face is seen head-on and lit equally; in perspective
+# the outer cassettes turn edge-on and go black.
+/vis/viewer/set/projection orthogonal
+/vis/viewer/set/viewpointThetaPhi 180 0 deg
+/vis/viewer/zoomTo 1.5
+/vis/viewer/flush
+/vis/tsg/export zb_png powtex_axial.png
+/vis/tsg/export gl2ps_pdf powtex_axial.pdf
+
+# ---- 3. cutaway: keep the upper half, look at it from below ---------------------
+# Exposes the layer stack — blue shielding, green haube, bronze converter — and the
+# endcap arcs at both ends.
+/vis/viewer/set/projection perspective 25 deg
+/vis/viewer/set/cutawayMode union
+/vis/viewer/addCutawayPlane 0 0 0 m 0 1 0
+/vis/viewer/set/viewpointThetaPhi 110 -35 deg
+/vis/viewer/zoomTo 3.5
+/vis/viewer/panTo 0 0.18 m
+/vis/viewer/flush
+/vis/tsg/export zb_png powtex_cutaway.png
+/vis/tsg/export gl2ps_pdf powtex_cutaway.pdf
+/vis/viewer/panTo 0 0 m
+/vis/viewer/clearCutawayPlanes
