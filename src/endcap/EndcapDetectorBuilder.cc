@@ -7,6 +7,7 @@
 #include "endcap/SumoVoxelGrid.hh"
 
 #include "G4AssemblyVolume.hh"
+#include "G4Exception.hh"
 #include "G4GenericTrap.hh"
 #include "G4LogicalVolume.hh"
 #include "G4RotationMatrix.hh"
@@ -32,9 +33,25 @@ EndcapDetectorBuilder::EndcapDetectorBuilder(const SumoConfig& config,
   if (side_ == Side::kFrontal) {
     tag_ = PowtexDetectorIds::kEndcapFrontalTag;
     det_id_ = PowtexDetectorIds::kEndcapFrontal;
+    sector_first_ = config_.sector_first_frontal;
+    sector_count_ = config_.sector_count_frontal;
   } else {
     tag_ = PowtexDetectorIds::kEndcapRearTag;
     det_id_ = PowtexDetectorIds::kEndcapRear;
+    sector_first_ = config_.sector_first_rear;
+    sector_count_ = config_.sector_count_rear;
+  }
+  if (sector_count_ == 0) sector_count_ = config_.n_sectors;  // 0 = all (see SumoConfig)
+
+  if (sector_first_ < 0 || sector_count_ < 0 ||
+      sector_first_ + sector_count_ > config_.n_sectors) {
+    G4ExceptionDescription msg;
+    msg << "Endcap sector window [" << sector_first_ << ", "
+        << sector_first_ + sector_count_ << ") does not fit the " << config_.n_sectors
+        << "-slot ring. Check SumoConfig::sector_first_/sector_count_"
+        << (side_ == Side::kFrontal ? "frontal" : "rear") << " in DetectorConfig.hh.";
+    G4Exception("EndcapDetectorBuilder::EndcapDetectorBuilder", "Powtex_Endcap001",
+                FatalException, msg);
   }
 }
 
@@ -52,7 +69,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
   // from the config, so reserve once.
   std::size_t n_records = 0;
   for (const SumoModuleConfig& module : config_.modules) {
-    n_records += static_cast<std::size_t>(module.cassettes) * config_.n_sectors *
+    n_records += static_cast<std::size_t>(module.cassettes) * sector_count_ *
                  config_.n_strips * config_.n_wires * 2;
   }
   std::vector<SumoVoxelRecord> records;
@@ -263,9 +280,15 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       coat("_vhi", vSlab(1, 0., Bthick, 0., 1., tw_coat));
 
       // ── Imprint this cassette assembly once per phi sector (+ rear flip) ────────────
-      // One assembly per cassette imprinted n_sectors times → imprint counter = sector;
-      // the cassette index travels in the volume name (_K), decoded by SteppingAction.
-      for (G4int i = 0; i < config_.n_sectors; ++i) {
+      // One assembly per cassette, imprinted once per slot in this endcap's window; the
+      // cassette index travels in the volume name (_K), decoded by SteppingAction.
+      //
+      // j is the LOCAL imprint ordinal — G4AssemblyVolume::fImprintsCounter is a per-assembly
+      // member, so it restarts at 1 for every cassette and knows nothing about the window.
+      // i is the ABSOLUTE ring slot, and i+1 is the sector number recorded; SteppingAction
+      // recovers it as imprint + sector_first.
+      for (G4int j = 0; j < sector_count_; ++j) {
+        const G4int i = sector_first_ + j;
         const G4double phi_i = config_.phi_start + i * config_.phi_step;
         G4RotationMatrix Rsec;
         Rsec.rotateZ(-phi_i);

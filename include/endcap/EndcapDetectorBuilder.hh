@@ -11,8 +11,10 @@
 //   - each SUMO module type (1..5) is built as an assembly of cassettes,
 //     each cassette is built as an assembly of gas voxels, and each voxel is built
 //     as a trilinear cell of the module's 8 world-frame corners (see SumoVoxelGrid).
-//   - the module assembly is imprinted n_sectors times with Rz(-phi_i) (+Ry(180°) for
-//     the rear endcap), reproducing the n_sectors phi sectors.
+//   - the module assembly is imprinted once per phi sector in this endcap's window, with
+//     Rz(-phi_i) (+Ry(180°) for the rear endcap).  The window is the contiguous run of ring
+//     slots [sector_first_, sector_first_ + sector_count_) and is chosen per side in
+//     SumoConfig, so the two endcaps need not cover the same arc.
 //******************************************************************************
 #ifndef EndcapDetectorBuilder_h
 #define EndcapDetectorBuilder_h 1
@@ -54,6 +56,9 @@ class EndcapDetectorBuilder : public DetectorComponent
 
     G4String tag_;     ///< "EF" (forward) or "ER" (rear)
     G4int det_id_;     ///< 8 (forward) or 9 (rear)
+
+    G4int sector_first_;  ///< first ring slot this endcap builds, 0-based
+    G4int sector_count_;  ///< slots built; the 0 sentinel is resolved to n_sectors here
 };
 
 #endif

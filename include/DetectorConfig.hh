@@ -43,22 +43,65 @@ struct MantelConfig
   G4int nM = 8;                  // segments (cassettes) per module
   // From the IDF, number of modules is 29,
   // if you see less or more here, it is for visualisation/debugging purposes
-  G4int no_modulesM = 1;        // modules around the beam axis in mantel
+  G4int no_modulesM = 14;        // FULL ring: modules around the beam axis in mantel
   G4int n_stripsM = 192;         // strips per segment (mirrored around center)
   G4int n_wiresM = 16;           // wire layers per segment depth
 
+  /// Which contiguous slice of the module ring is actually built — the Mantel twin of
+  /// SumoConfig's per-endcap sector window. Module m (1-based) sits at
+  /// init_angleM + (m-1)*nM*st_angle, so a window opens the barrel over a chosen arc.
+  /// The intended use is figures: with fewer modules the opening follows whole module
+  /// boundaries, which a renderer cutaway plane slicing through solids cannot do.
+  ///
+  /// This is a BUILD SELECTION, not a change of geometry: every module built sits exactly
+  /// where it would in a full ring, and st_angle depends only on seg_dist and the segment
+  /// width, so the pitch and every clearance are untouched.
+  ///
+  /// module_count == 0 means "all no_modulesM" — the default. To build NO modules, use
+  /// enable_mantel; 0 is the "all" sentinel, not "none".
+  ///
+  /// Recorded module numbers are ABSOLUTE: first=14, count=15 writes modules 15..29 into
+  /// LookupTablePowtex.txt and myfile_info.txt — the same numbers those angles carry in a
+  /// full build, so tables from different builds line up row for row.
+  ///
+  /// MantelDetectorBuilder rejects first < 0, count < 0, or first + count > no_modulesM.
+  G4int module_first = 0;
+  G4int module_count = 0;
+
   // Distance and angular pitch.
   G4double dist_det = 800. * mm; // sample-to-segment reference distance
-  // From the IDF, the initial placement angle should be -36 degrees
-  // if you see a different value here, it is for visualisation/debugging purposes
-  G4double init_angleM = -36.;    // module ring start angle (degrees)
+  // Module ring start angle (degrees); modules step +nM*st_angle from here.
+  // Chosen so the ring's opening is centred on 270 deg, i.e. straight down, where the
+  // endcap's own 46.6 deg opening sits (measured from its placement transforms). The
+  // 232 segment centres span 231*1.24920 = 288.565 deg, leaving a 71.435 deg
+  // complement: -54.2827 + 288.565 = 234.282, and 234.282 + 71.435/2 = 270.
+  // Recompute this whenever seg_dist changes, since the span depends on the pitch.
+  //
+  // The IDF's -36 was used here previously, but POWTEXsurface.xml sweeps its 232
+  // copies about the x axis in a frame whose relation to this one is unestablished,
+  // so its start angle cannot be carried over directly. See geometry/surface/README.md.
+  G4double init_angleM = -54.2827;
   G4double dthetaM = 0.469 * deg; // angular pitch between neighboring strips
 
   // Clearances.
   G4double margin = 10. * mm;    // internal clearance in segment side directions
   G4double marginz = 3. * mm;    // internal clearance in segment longitudinal direction
   G4double margintb = 1.5 * mm;  // reserved top/bottom clearance for studies
-  G4double seg_dist = 2. * mm;   // minimum spacing between adjacent segments
+  // Air gap between adjacent segments' haube walls, at the outer face where they are
+  // closest — a segment is a wedge, 15.2 mm thick inside and 22.8 mm outside, so that
+  // is the radius that binds. MantelDetectorBuilder turns it into the pitch via
+  // asin((2*Alx2 + seg_dist) / (dist_det + 2*Alz)).
+  //
+  // 0.2 mm reproduces the pitch this detector has always had (1.24920 deg vs 1.24915)
+  // while making the clearance explicit. It replaces a 2 mm value that was measured at
+  // seg_middle against an overstated segment width; those two errors cancelled, so the
+  // resulting pitch was right but for reasons the formula did not state.
+  //
+  // Do not lower this towards the endcap's 0.3 mm cassette_gap seed by analogy: they
+  // are gaps between different things. Verify any change with
+  // macros/check_mantel_overlaps.mac (reduce n_stripsM to ~4 first — the check is
+  // O(n^2) in sibling count and distY_seg does not depend on the strip count).
+  G4double seg_dist = 0.2 * mm;
 };
 
 /// Geometry for one SUMO module type (SUMO1..5), driven by the sensitive-volume envelope.
@@ -187,9 +230,35 @@ struct SumoConfig
   // Phi tiling about the world −z axis (geometry/sumo/extract/endcap_geometry.md §3–4).
   // 24 copies × 12° = 288° centre-to-centre span (276° first-to-last); 84° gap
   // on the far side of the instrument housing (no cassettes there by design).
-  G4int    n_sectors     = 2; // sectors built; 1 for intra-cassette checks, 24 for production
+  //
+  // n_sectors is the FULL ring: slot i sits at phi_start + i*phi_step, i in [0, n_sectors).
+  // Measured from the lookup table, slot i is at azimuth ~223 - 12*i deg, so slots 0..11
+  // occupy x < 0 and slots 12..23 occupy x > 0.
+  G4int    n_sectors     = 24; // full ring; 1 for intra-cassette checks, 24 for production
   G4double phi_start = -60. * deg;  ///< first phi copy angle
   G4double phi_step  =  12. * deg;  ///< step between copies
+
+  /// Which contiguous slice of the ring each endcap actually builds. The two endcaps are
+  /// independent, so one can be full and the other a half or a quarter — the intended use is
+  /// figures where the barrel interior must be visible through a missing arc.
+  ///
+  /// This is a BUILD SELECTION, not a change of geometry: every sector built sits exactly
+  /// where it would in a full ring, so no clearance, gap or overlap property is affected, and
+  /// no re-verification of the wall closure or the overlap census is needed.
+  ///
+  /// sector_count_* == 0 means "all n_sectors" — the default, and what every existing macro
+  /// assumes. To build NO sectors on a side, use enable_frontal_endcap / enable_rear_endcap;
+  /// 0 is the "all" sentinel, not "none".
+  ///
+  /// Recorded sector numbers are ABSOLUTE: first=12, count=12 writes sectors 13..24 into
+  /// SumoLookupTablePowtex.txt and myfile_info.txt — the same numbers those azimuths carry in
+  /// a full build, so tables from different builds line up row for row.
+  ///
+  /// EndcapDetectorBuilder rejects first < 0, count < 0, or first + count > n_sectors.
+  G4int sector_first_frontal = 0;
+  G4int sector_count_frontal = 0;
+  G4int sector_first_rear    = 0;
+  G4int sector_count_rear    = 12;
 
   // Per-module-type envelopes: indices 0..4 → SUMO1..5. The 8 corners and the cassette /
   // plane counts come from SumoEnvelopeData (generated).
@@ -210,9 +279,9 @@ struct PowtexDetectorConfig
   MantelConfig mantel;
   SumoConfig   sumo;
 
-  G4bool enable_mantel = false;
+  G4bool enable_mantel = true;
   G4bool enable_frontal_endcap = true;
-  G4bool enable_rear_endcap = false;
+  G4bool enable_rear_endcap = true;
 };
 
 #endif
