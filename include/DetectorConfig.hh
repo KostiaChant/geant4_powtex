@@ -43,7 +43,7 @@ struct MantelConfig
   G4int nM = 8;                  // segments (cassettes) per module
   // From the IDF, number of modules is 29,
   // if you see less or more here, it is for visualisation/debugging purposes
-  G4int no_modulesM = 14;        // FULL ring: modules around the beam axis in mantel
+  G4int no_modulesM = 17;        // FULL ring: modules around the beam axis in mantel
   G4int n_stripsM = 192;         // strips per segment (mirrored around center)
   G4int n_wiresM = 16;           // wire layers per segment depth
 
@@ -258,7 +258,7 @@ struct SumoConfig
   G4int sector_first_frontal = 0;
   G4int sector_count_frontal = 0;
   G4int sector_first_rear    = 0;
-  G4int sector_count_rear    = 12;
+  G4int sector_count_rear    = 0;
 
   // Per-module-type envelopes: indices 0..4 → SUMO1..5. The 8 corners and the cassette /
   // plane counts come from SumoEnvelopeData (generated).
