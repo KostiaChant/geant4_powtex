@@ -5,7 +5,8 @@
 # per-endcap phi-sector windows and the enable_* flags are all chosen there, then rebuilt
 # (./scripts/compile_Powtex_cmake.sh). The three views below are framed for the full
 # detector. Geometry construction takes ~8 s and ~1.2 GB at 29 modules / 24 sectors; the
-# whole macro runs in ~3 min and starts no simulation.
+# whole macro runs in ~3 min. It DOES fire one event of neutrons (see section 0), so it
+# overwrites myfile_info.txt and both lookup tables.
 #
 # Run from the project root:   ./Powtex macros/vis_poster.mac
 # Writes into the current directory, each view as a 6000 px PNG and a vector PDF:
@@ -23,8 +24,11 @@
 #
 # COLOURS come from src/PowtexConstruction.cc and follow the POWTEX CAD figure
 # (kammer_mit_wechsler-1.jpg): blue is the shell seen from outside (boron shielding),
-# green is detector surface (aluminium haube, Mantel and endcap alike), bronze marks
-# the B4C converter, bone the endcap cathodes.
+# bronze marks the B4C converter, bone the endcap cathodes. Detector surface (aluminium
+# haube) is green on both detectors but in two shades — warm yellow-green on the Mantel,
+# cool sea green on the endcaps — set apart in hue rather than brightness, because the
+# renderer's own shading spans a 4.9x brightness range and would otherwise blur them
+# into one colour.
 #
 # The PDFs are true vector output (gl2ps) and are what you want for print. Use the
 # PNGs if you make anything transparent — gl2ps has no z-buffer and mis-sorts
@@ -44,7 +48,27 @@
 # side faces almost black, which soaks ink and loses the ring structure in print.
 /vis/viewer/set/lightsMove with-camera
 /vis/viewer/set/lightsThetaPhi 22 18 deg
-/vis/tsg/offscreen/set/size 6000 6000
+/vis/tsg/offscreen/set/size 16000 16000
+
+# NO /vis/viewer/zoomTo IN THIS FILE, DELIBERATELY — it does nothing in TSG_OFFSCREEN, and
+# the three views below used to carry 3.5 / 1.5 / 3.5, which never had any effect. Each
+# view is framed entirely by its projection and viewpoint. Measurements are in
+# macros/vis_side_view.mac; the short version is that zoomTo 0.5, 1.0 and 20.0 render
+# byte-identical because toolssg's camera never reads the view parameters' fZoomFactor.
+# This is specific to TSG: the OGL viewer in macros/vis.mac and macros/vis_qt_single.mac
+# does honour zoom, so do not "tidy" the zoom lines out of those.
+#
+# The practical consequence is that FIELD OF VIEW is the only framing control, and view 2
+# below is orthogonal — which has no field angle — so that one cannot be tightened at all
+# and simply fits the bounding extent.
+
+# ---- 0. neutron trajectories ----------------------------------------------------
+# Tracks of the detected neutrons, shared with vis_cad_view.mac and vis_full_below.mac.
+# Fired ONCE, here, before any view: the include sets endOfEventAction accumulate, which
+# keeps the event, so all three cameras below export the same set of tracks. Firing it
+# again per view would stack a second and third copy on top.
+# This runs physics and overwrites myfile_info.txt and both lookup tables.
+/control/execute macros/trajectories_detected.mac
 
 # ---- 1. three-quarter view, looking up through the ring opening -----------------
 # The Mantel's 71 deg opening faces straight down (270 deg), so a camera well below the
@@ -53,7 +77,6 @@
 # (-32 deg, right for the wider opening this ring had before 2026-08-13) only grazes it.
 /vis/viewer/set/projection perspective 25 deg
 /vis/viewer/set/viewpointThetaPhi 115 -58 deg
-/vis/viewer/zoomTo 3.5
 /vis/viewer/flush
 /vis/tsg/export zb_png powtex_3q.png
 /vis/tsg/export gl2ps_pdf powtex_3q.pdf
@@ -63,7 +86,6 @@
 # the outer cassettes turn edge-on and go black.
 /vis/viewer/set/projection orthogonal
 /vis/viewer/set/viewpointThetaPhi 180 0 deg
-/vis/viewer/zoomTo 1.5
 /vis/viewer/flush
 /vis/tsg/export zb_png powtex_axial.png
 /vis/tsg/export gl2ps_pdf powtex_axial.pdf
@@ -75,7 +97,7 @@
 /vis/viewer/set/cutawayMode union
 /vis/viewer/addCutawayPlane 0 0 0 m 0 1 0
 /vis/viewer/set/viewpointThetaPhi 110 -35 deg
-/vis/viewer/zoomTo 3.5
+# panTo is NOT in the same category as zoomTo — it was never tested, so it stays.
 /vis/viewer/panTo 0 0.18 m
 /vis/viewer/flush
 /vis/tsg/export zb_png powtex_cutaway.png

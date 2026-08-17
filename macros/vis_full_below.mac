@@ -17,7 +17,8 @@
 # chamber cannot.
 #
 # Geometry construction takes ~8 s and ~1.2 GB at the full 29 modules / 24 sectors; this
-# macro runs in ~1 min and starts no simulation.
+# macro runs in ~1 min. It DOES fire one event of neutrons (see the trajectory block near
+# the bottom), so it overwrites myfile_info.txt and both lookup tables.
 #
 # Run from the project root:   ./Powtex macros/vis_full_below.mac
 # Writes into the current directory:
@@ -31,8 +32,11 @@
 # the ~18 000 Al / B4C structural volumes (>2.4 g/cm3), which any renderer handles.
 #
 # COLOURS come from src/PowtexConstruction.cc and follow the CAD figure: blue is the
-# shell seen from outside (boron shielding), green is detector surface (aluminium haube,
-# Mantel and endcap alike), bronze marks the B4C converter, bone the endcap cathodes.
+# shell seen from outside (boron shielding), bronze marks the B4C converter, bone the
+# endcap cathodes. Detector surface (aluminium haube) is green on both detectors but in
+# two shades — warm yellow-green on the Mantel, cool sea green on the endcaps — set apart
+# in hue rather than brightness, because the renderer's own shading spans a 4.9x
+# brightness range and would otherwise blur them into one colour.
 
 /vis/open TSG_OFFSCREEN 1500x1500
 /vis/drawVolume
@@ -68,7 +72,18 @@
 /vis/viewer/set/lightsThetaPhi 165 270 deg
 
 /vis/viewer/set/viewpointThetaPhi 165 270 deg
-/vis/viewer/zoomTo 1.0
+
+# NO /vis/viewer/zoomTo HERE, DELIBERATELY — it does nothing in TSG_OFFSCREEN, so the
+# zoomTo 1.0 that used to sit on this line never had any effect. Framing comes entirely
+# from the projection angle above and the viewpoint. Measurements in
+# macros/vis_side_view.mac. TSG-specific: the OGL viewer in macros/vis.mac and
+# macros/vis_qt_single.mac does honour zoom, so leave the zoom lines in those alone.
+
+# ---- Neutron trajectories ------------------------------------------------------
+# Tracks of the detected neutrons, shared with vis_cad_view.mac and vis_poster.mac.
+# Fires one event, so it overwrites myfile_info.txt and both lookup tables.
+/control/execute macros/trajectories_detected.mac
+
 /vis/viewer/flush
 
 /vis/tsg/export zb_png powtex_under_view_full.png

@@ -1,0 +1,67 @@
+# Draw the tracks of the DETECTED neutrons — those that converted in the detector.
+#
+# Shared by macros/vis_cad_view.mac, macros/vis_poster.mac and macros/vis_full_below.mac
+# with   /control/execute macros/trajectories_detected.mac
+# so the three poster macros cannot drift apart. Include it AFTER /vis/drawVolume (the
+# filters need a scene) and after the camera is set, then flush and export.
+#
+# This DOES run physics: it overwrites myfile_info.txt and both lookup tables.
+#
+# NEUTRON COUNT IS SET BY THE INPUT FILE, NOT BY /run/beamOn.
+# PrimaryGenerator::GeneratePrimaryVertex (src/PrimaryGenerator.cc:131) loops over the
+# WHOLE file inside a single event, one primary vertex per line, so `/run/beamOn N`
+# fires N x (every neutron in the file). isotrop_reduced.dat holds 11 352 of them and
+# turns the picture into a solid magenta disc. isotrop_some.dat holds 50, of which only
+# the converted ones are drawn; to change how many appear, edit that file, not beamOn.
+#
+# Swap in noutascii_reduced.dat for the collimated incoming beam (99 neutrons, all
+# travelling the same direction) instead of neutrons leaving the sample.
+/powtex/source/inputFile data/input/VitessDataPOWTEX/isotrop_some.dat
+
+# "rich" trajectories carry the extra attributes the second filter needs; plain ones
+# only expose ID / PID / PN / Ch / PDG / IMom / NTP.
+/vis/scene/add/trajectories rich
+
+# Filter 1 — primaries only. PID is the PARENT id, so 0 keeps the source neutrons and
+# drops every secondary: the alpha and 7Li conversion products, and scattered neutrons.
+# Same filter as macros/vis_qt_single.mac.
+/vis/filtering/trajectories/create/attributeFilter
+/vis/filtering/trajectories/attributeFilter-0/setAttribute PID
+/vis/filtering/trajectories/attributeFilter-0/addValue 0
+/vis/filtering/trajectories/attributeFilter-0/active true
+
+# Filter 2 — DETECTED neutrons only. EPN is the ending process name, so this keeps the
+# neutrons that were absorbed in the detector and drops the ones that flew straight
+# through (those end in Transportation at the world boundary).
+#
+# The value is neutronInelastic, NOT nCapture: 10B(n,alpha)7Li is an inelastic channel.
+# Measured over 400 neutrons — 172 neutronInelastic producing 169 alpha + 169 7Li pairs,
+# against only 4 nCapture — so filtering on nCapture would show almost nothing.
+# Both filters must pass, so what is drawn is "primary neutron that converted".
+/vis/filtering/trajectories/create/attributeFilter
+/vis/filtering/trajectories/attributeFilter-1/setAttribute EPN
+/vis/filtering/trajectories/attributeFilter-1/addValue neutronInelastic
+/vis/filtering/trajectories/attributeFilter-1/active true
+
+# Magenta: the only hue not already used by the detector palette (blue shielding,
+# green haube, bronze converter, bone cathode), so the tracks never read as structure.
+/vis/modeling/trajectories/create/drawByParticleID
+/vis/modeling/trajectories/drawByParticleID-0/set neutron magenta
+/vis/modeling/trajectories/select drawByParticleID-0
+
+# accumulate also KEEPS the events: G4Scene.hh documents that with RefreshAtEndOfEvent
+# false, "events of the current run are kept up to this maximum number ... available for
+# viewing at the end of run, but are deleted just before the start of the next run".
+# So the tracks survive a change of viewpoint and are redrawn on the next
+# /vis/viewer/flush, which is what lets vis_poster.mac fire the beam once and then export
+# three different cameras — and why it must NOT fire again per view.
+/vis/scene/endOfEventAction accumulate 20
+# Both of these are NO-OPS in the TSG z-buffer and gl2ps back ends — verified by exporting
+# at scale 1 / 10 / 40 and line width 1 / 4 / 10 and counting magenta pixels: identical
+# every time. Tracks come out one pixel wide whatever you ask for. Kept because they are
+# correct for the OGL drivers
+/vis/viewer/set/globalLineWidthScale 4
+/vis/modeling/trajectories/drawByParticleID-0/default/setLineWidth 4
+
+# One event = the whole input file.
+/run/beamOn 1
