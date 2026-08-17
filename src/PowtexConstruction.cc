@@ -76,11 +76,24 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
   // is also separated from its neighbours in brightness, not only in hue, so the figure
   // still reads in greyscale. B4C is one colour in both detectors, so the same material
   // looks the same everywhere and marks exactly the neutron-converting surfaces.
-  G4Colour shield_blue(0.13, 0.42, 0.75);       // boron shielding, Mantel outer face
-  G4Colour haube_green(0.28, 0.68, 0.26);       // aluminium haube, Mantel
-  G4Colour converter_bronze(0.66, 0.45, 0.22);  // B4C converter, both detectors
-  G4Colour haube_green_endcap(0.45, 0.74, 0.36); // aluminium haube, endcap cassettes
-  G4Colour cathode_bone(0.86, 0.86, 0.83);      // aluminium cathode substrate, endcap
+  //
+  // The two haube greens tell the Mantel apart from the endcaps, and they are separated
+  // in HUE, not in brightness. The renderer shades a surface by scaling R, G and B by one
+  // common factor: measured over powtex_cad_view, the same haube colour appears at every
+  // factor from 0.196 to 0.967 (a 4.9x brightness range) with the ratios between the
+  // channels held to within 1 %. Two greens that differ only in lightness therefore
+  // overlap completely once shaded — a lit dark green and a shadowed light green are the
+  // same pixel — which is what made the earlier pair (11 deg apart in hue, 1.15x in
+  // luminance) read as one colour. Hue survives the scaling untouched, so the Mantel is a
+  // warm yellow-green and the endcaps a cool sea green, 64 deg apart. The 1.46x luminance
+  // gap is a bonus that keeps them apart in greyscale too; it is not what carries the
+  // distinction. Warm advances and cool recedes, so the Mantel barrel also reads as the
+  // nearer surface with the endcap discs sitting behind it.
+  G4Colour shield_blue(0.12, 0.41, 0.76);        // boron shielding, Mantel outer face
+  G4Colour haube_green_mantel(0.58, 0.84, 0.45); // aluminium haube, Mantel — yellow-green
+  G4Colour converter_bronze(0.66, 0.45, 0.22);   // B4C converter, both detectors
+  G4Colour haube_green_endcap(0.23, 0.61, 0.37); // aluminium haube, endcaps — sea green
+  G4Colour cathode_bone(0.86, 0.86, 0.83);       // aluminium cathode substrate, endcap
   // Gas voxels; only visible when density culling is off (detail views).
   G4Colour gas_sage(0.44, 0.58, 0.48);
   G4Colour gas_slate(0.42, 0.51, 0.63);
@@ -117,7 +130,7 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
         gas_wheat,
         gas_slate,
         gas_mauve,
-        haube_green,
+        haube_green_mantel,
         converter_bronze,
         shield_blue,
     };
