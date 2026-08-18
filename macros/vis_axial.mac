@@ -1,0 +1,90 @@
+# Axial view of the POWTEX detector: the 24 phi sectors and the five SUMO rings.
+#
+# This macro sets the VIEWPOINT only — camera, lighting, culling and export. It renders
+# whatever geometry include/DetectorConfig.hh was compiled with: Mantel module count, the
+# per-endcap phi-sector windows and the enable_* flags are all chosen there, then rebuilt.
+#
+# FRAMED FOR:  no_modulesM = 29, module_first = 6, module_count = 22, all 24 sectors,
+#              all three enable_* true.  scripts/render_figures.sh sets this and restores
+#              include/DetectorConfig.hh afterwards. The window leaves a 141.4 deg opening
+#              centred on 295.0 deg, which is 7 deg off the three-quarter camera and 30 deg
+#              off the cutaway camera, so both look INTO the barrel. At the full 29-module
+#              ring the opening is only 71.4 deg and both of those cameras see mostly the
+#              blue outer shell — measured, and the reason this window exists.
+#
+# Geometry construction takes ~8 s and ~1.2 GB. This macro DOES fire one event of neutrons,
+# so it overwrites myfile_info.txt and both lookup tables.
+#
+# WHY THE CULLING — the detector has ~2.0 million gas voxels, far too many to tessellate.
+# Culling by density drops every Ar-CO2 voxel (1.7 mg/cm3) and keeps only the ~18 000
+# Al / B4C structural volumes (>2.4 g/cm3), which any renderer handles.
+#
+# COLOURS come from src/PowtexConstruction.cc and follow the POWTEX CAD figure
+# (kammer_mit_wechsler-1.jpg): blue is the shell seen from outside (boron shielding),
+# bronze marks the B4C converter, bone the endcap cathodes. Detector surface (aluminium
+# haube) is green on both detectors but in two shades — warm yellow-green on the Mantel,
+# cool sea green on the endcaps — set apart in hue rather than brightness, because the
+# renderer's own shading spans a 4.9x brightness range and would otherwise blur them
+# into one colour.
+#
+# PDF (gl2ps) export is deliberately absent: it roughly doubles the run time, and the
+# neutron tracks are one pixel wide in every back end, so they gain nothing. Add
+# /vis/tsg/export gl2ps_pdf <name>.pdf for print. Use PNG for anything transparent —
+# gl2ps has no z-buffer and mis-sorts transparent surfaces.
+#
+# RESOLUTION IS DELIBERATELY 2500 px, NOT 16000. Track line width is fixed at one pixel
+# (verified in macros/trajectories_detected.mac), while the detector scales with the frame,
+# so the magenta fan falls from 0.215 % of the frame at 2000 px to 0.016 % at 16000 px —
+# invisible unless you zoom in. 2500 px is the band where the tracks still read.
+#
+# NO /vis/viewer/zoomTo, DELIBERATELY — it does nothing in TSG_OFFSCREEN: zoomTo 0.5, 1.0
+# and 20.0 render byte-identical because toolssg's camera never reads the view parameters'
+# fZoomFactor. /vis/viewer/dollyTo IS honoured and is the framing lever used below
+# (measured 68 % frame fill at dolly 0 against 97 % at 0.8 m). This is specific to TSG: the
+# OGL viewer in macros/vis.mac and macros/vis_qt_single.mac does honour zoom, so do not
+# "tidy" the zoom lines out of those.
+#
+# Run from the project root:   ./Powtex macros/vis_axial.mac
+# Writes:  powtex_axial.png   2500 px raster
+#
+# Sibling cameras: macros/vis_3q.mac, macros/vis_cutaway.mac (same geometry window),
+# macros/vis_side_view.mac and macros/vis_cad_view.mac (a different window).
+
+/vis/open TSG_OFFSCREEN 1500x1500
+/vis/drawVolume
+
+# Keep only the structural volumes.
+/vis/viewer/set/culling density true 0.01 g/cm3
+
+/vis/viewer/set/background white
+/vis/viewer/set/style surface
+/vis/viewer/set/upVector 0 1 0
+# Lights fixed to the camera, not to the world — otherwise rotating the view walks
+# the detector into its own shadow. Near-frontal: steeper angles turn the cassette
+# side faces almost black, which soaks ink and loses the ring structure in print.
+/vis/viewer/set/lightsMove with-camera
+/vis/viewer/set/lightsThetaPhi 22 18 deg
+/vis/tsg/offscreen/set/size 2500 2500
+
+# ---- neutron trajectories -------------------------------------------------------
+# Tracks of the detected neutrons, shared with the other vis macros.
+# This runs physics and overwrites myfile_info.txt and both lookup tables.
+/control/execute macros/trajectories_detected.mac
+
+# ---- camera ---------------------------------------------------------------------
+# Straight down the beam axis, so every cassette face is seen close to head-on and lit
+# almost equally.
+#
+# A NARROW PERSPECTIVE, NOT ORTHOGONAL. Orthogonal has no field angle and ignores dolly,
+# so it simply fits the bounding extent and cannot be tightened at all — measured 56 % of
+# the frame height, i.e. nearly half the picture is white margin. A 10 deg field half angle
+# is close enough to parallel projection that the cassette faces are still lit almost
+# evenly, while dolly brings the subject up to 80 % x 69 % of the frame.
+/vis/viewer/set/projection perspective 10 deg
+/vis/viewer/dollyTo 1.8 m
+/vis/viewer/set/viewpointThetaPhi 179.5 270 deg
+
+/vis/viewer/flush
+/vis/tsg/export zb_png powtex_axial.png
+/vis/tsg/export gl2ps_pdf powtex_axial.pdf
+
