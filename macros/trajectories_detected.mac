@@ -1,9 +1,9 @@
 # Draw the tracks of the DETECTED neutrons — those that converted in the detector.
 #
-# Shared by macros/vis_cad_view.mac, macros/vis_poster.mac and macros/vis_full_below.mac
+# Shared by every macros/vis_*.mac camera macro
 # with   /control/execute macros/trajectories_detected.mac
-# so the three poster macros cannot drift apart. Include it AFTER /vis/drawVolume (the
-# filters need a scene) and after the camera is set, then flush and export.
+# so the camera macros cannot drift apart. Include it AFTER /vis/drawVolume (the filters
+# need a scene) and after the camera is set, then flush and export.
 #
 # This DOES run physics: it overwrites myfile_info.txt and both lookup tables.
 #
@@ -53,8 +53,9 @@
 # false, "events of the current run are kept up to this maximum number ... available for
 # viewing at the end of run, but are deleted just before the start of the next run".
 # So the tracks survive a change of viewpoint and are redrawn on the next
-# /vis/viewer/flush, which is what lets vis_poster.mac fire the beam once and then export
-# three different cameras — and why it must NOT fire again per view.
+# /vis/viewer/flush. Each vis macro now renders ONE image and fires the beam once, so this
+# matters only if you /control/execute several camera macros in a single session: the tracks
+# persist across them, and re-including this file would stack a second copy on top.
 /vis/scene/endOfEventAction accumulate 20
 # Both of these are NO-OPS in the TSG z-buffer and gl2ps back ends — verified by exporting
 # at scale 1 / 10 / 40 and line width 1 / 4 / 10 and counting magenta pixels: identical
