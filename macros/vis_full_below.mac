@@ -16,6 +16,12 @@
 # only the detector, so that shell has no counterpart here; the camera matches, the
 # chamber cannot.
 #
+# FRAMED FOR:  no_modulesM = 29, module_first = 4, module_count = 22, all 24 sectors,
+#              all three enable_* true.  scripts/render_figures.sh sets this and restores
+#              include/DetectorConfig.hh afterwards. The window leaves a 141.4 deg opening
+#              centred on 275.0 deg — 5 deg off this camera, which looks almost straight up
+#              the beam, so the barrel forms a ring around the endcap instead of hiding it.
+#
 # Geometry construction takes ~8 s and ~1.2 GB at the full 29 modules / 24 sectors; this
 # macro runs in ~1 min. It DOES fire one event of neutrons (see the trajectory block near
 # the bottom), so it overwrites myfile_info.txt and both lookup tables.
@@ -25,7 +31,8 @@
 #     powtex_under_view_full.png   6000 px raster
 # The vector export is commented out at the bottom; enable it for print.
 #
-# The three straight-on poster views live in macros/vis_poster.mac.
+# The three straight-on views live in macros/vis_3q.mac, macros/vis_axial.mac and
+# macros/vis_cutaway.mac.
 #
 # WHY THE CULLING — the detector has ~2.0 million gas voxels, far too many to
 # tessellate. Culling by density drops every Ar-CO2 voxel (1.7 mg/cm3) and keeps only
@@ -48,7 +55,9 @@
 /vis/viewer/set/style surface
 /vis/viewer/set/upVector 0 1 0
 /vis/viewer/set/projection perspective 35 deg
-/vis/tsg/offscreen/set/size 6000 6000
+# dollyTo DOES work in TSG_OFFSCREEN, unlike zoomTo — see the note lower down.
+/vis/viewer/dollyTo 0.4 m
+/vis/tsg/offscreen/set/size 2500 2500
 
 # Lights fixed to the camera, not to the world — otherwise rotating the view walks the
 # detector into its own shadow.
@@ -80,11 +89,11 @@
 # macros/vis_qt_single.mac does honour zoom, so leave the zoom lines in those alone.
 
 # ---- Neutron trajectories ------------------------------------------------------
-# Tracks of the detected neutrons, shared with vis_cad_view.mac and vis_poster.mac.
+# Tracks of the detected neutrons, shared with the other vis macros.
 # Fires one event, so it overwrites myfile_info.txt and both lookup tables.
 /control/execute macros/trajectories_detected.mac
 
 /vis/viewer/flush
 
 /vis/tsg/export zb_png powtex_under_view_full.png
-# /vis/tsg/export gl2ps_pdf powtex_under_view_full.pdf
+/vis/tsg/export gl2ps_pdf powtex_under_view_full.pdf
