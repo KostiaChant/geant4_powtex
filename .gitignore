@@ -51,6 +51,9 @@ geometry/sumo/SUMO files/
 # Compile commands
 compile_commands.json
 
+# clangd background index
+.cache/
+
 # Pyright configuration file
 pyrightconfig.json
 
