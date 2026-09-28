@@ -13,7 +13,7 @@
 # Single interactive viewer
 /vis/scene/create
 /vis/scene/add/volume World
-/vis/open OGL 1100x850
+/vis/open OGLSQt 1100x850
 /vis/viewer/set/upVector 0 1 0
 /vis/viewer/set/viewpointThetaPhi -35 -25
 /vis/drawVolume
