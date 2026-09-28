@@ -54,6 +54,9 @@ compile_commands.json
 # clangd background index
 .cache/
 
+# clangd local settings (machine-specific paths)
+.clangd
+
 # Pyright configuration file
 pyrightconfig.json
 
