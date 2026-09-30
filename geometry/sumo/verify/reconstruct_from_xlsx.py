@@ -35,7 +35,6 @@ import re
 from pathlib import Path
 
 import numpy as np
-import openpyxl
 
 # Path to where I have the xlsx from CDT and the xml from Andreas Houben
 HERE = Path(__file__).resolve().parent
@@ -66,6 +65,8 @@ CORNER_INDEX = {
 
 
 def load_workbook():
+    import openpyxl  # only needed here; keeps read_envelope_main() usable without it
+
     return openpyxl.load_workbook(XLSX, data_only=True)
 
 

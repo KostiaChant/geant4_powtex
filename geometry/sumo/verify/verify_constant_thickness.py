@@ -4,7 +4,7 @@ Replicates, in the module-local frame, the per-corner lattice-line offset recipe
 SumoVoxelGrid / EndcapDetectorBuilder use to grow the Al cathode substrate, the B4C
 converter coats, and the haube (Al shell + B4C lining) outward from the trilinear gas
 envelope (see src/endcap/SumoVoxelGrid.cc WNodeShift / VSideShift, plus the w-parameter
-inset that EndcapDetectorBuilder.cc:184-189 builds inline as gap/2 + Althick + wall_seam). For
+inset that EndcapDetectorBuilder.cc:204-206 builds inline as gap/2 + Althick + wall_seam). For
 every one of the 5 SUMO module types and every cassette it samples each structural wall
 on a grid, measures its thickness along the face normal, and asserts the deviation from
 the nominal Althick / Bthick stays within tolerance -- the empirical cross-check behind
@@ -128,7 +128,7 @@ for idx in range(5):
 
     def wparam_inset(e, t):
         # t is the wall/coat target (gap/2 + Althick[+ Bthick]); the seam is what keeps the
-        # butt joint off the cap's inner face -- EndcapDetectorBuilder.cc:188-189 adds
+        # butt joint off the cap's inner face -- EndcapDetectorBuilder.cc:205-206 adds
         # config_.wall_seam to exactly these two targets.
         n = node_n(e)
         g = min(n @ (local(i, j, 1) - local(i, j, 0)) for i in (0, 1) for j in (0, 1))

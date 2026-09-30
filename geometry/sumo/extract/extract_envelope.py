@@ -2,7 +2,12 @@
 extract_envelope.py
 --------------------
 Extract the SUMO endcap sensitive volume from the CDT workbook
-``POWTEX SUMOx - Voxelpositionen Rev 04.12.2018.xlsx`` into ``sumo_envelope.json``.
+``POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods`` into ``sumo_envelope.json``.
+
+Rev 16Sep2026 revises the Main sheet's local corner block (orange cells) so that corners
+which should share a plane do; its SUMO5 VIR Yv (Main!G121) was delivered as +61.661 and
+corrected to -61.661 before being placed in ``SUMO files/``. ``POWTEXsumo.xml`` was built
+from the previous revision (Rev 04.12.2018) and is no longer a reference for these corners.
 
 Every voxel of the endcap is an exact trilinear cell of just 8 envelope corners per module
 type (the sensitive volume's outer corners, "Eckpunkte" VIL..HAR in the xlsx), so those
@@ -19,21 +24,72 @@ translation formulas, via ``reconstruct_from_xlsx.read_envelope_main()`` -- not 
 ``Sumo{t}`` sheets' hand-typed Eckpunkte tables, which carry two transcription defects
 (SUMO4 uniform offset, SUMO5 VIR/VAL swap).
 
-Run ``python extract_envelope.py`` (env with openpyxl, e.g. ``powtex-venv``) to regenerate
-``sumo_envelope.json`` and print the verification residual table.
+Run ``python extract_envelope.py`` (numpy + stdlib, e.g. ``cxx_geant4``) to regenerate
+``sumo_envelope.json`` and print the world-frame corners.
 """
 
 from __future__ import annotations
 
 import json
 import sys
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "verify"))
 import reconstruct_from_xlsx as rx  # noqa: E402
+
+WORKBOOK = HERE.parent / "SUMO files" / "POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods"
+
+_ODS = {
+    "table": "urn:oasis:names:tc:opendocument:xmlns:table:1.0",
+    "office": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
+}
+
+
+class _OdsSheet:
+    """Minimal stand-in for an openpyxl worksheet: ``cell(row, col).value``, 1-based."""
+
+    def __init__(self, rows):
+        self.rows = rows
+
+    def cell(self, r, c):
+        row = self.rows[r - 1] if r <= len(self.rows) else []
+        return SimpleNamespace(value=row[c - 1] if c <= len(row) else None)
+
+
+def load_ods(path=WORKBOOK):
+    """Read every sheet's cached cell values from an .ods file: floats and strings.
+
+    Repeated empty rows/cells (ODS run-length encoding) are capped at 1024, far beyond
+    the Main sheet's used range.
+    """
+    tag = lambda ns, name: f"{{{_ODS[ns]}}}{name}"  # noqa: E731
+    with zipfile.ZipFile(path) as z:
+        root = ET.fromstring(z.read("content.xml"))
+    sheets = {}
+    for table in root.iter(tag("table", "table")):
+        rows = []
+        for row in table.iter(tag("table", "table-row")):
+            cells = []
+            for cell in row:
+                if cell.tag not in (tag("table", "table-cell"), tag("table", "covered-table-cell")):
+                    continue
+                kind = cell.get(tag("office", "value-type"))
+                if kind in ("float", "percentage", "currency"):
+                    value = float(cell.get(tag("office", "value")))
+                elif kind == "string":
+                    value = "".join(cell.itertext())
+                else:
+                    value = None
+                cells += [value] * min(int(cell.get(tag("table", "number-columns-repeated"), 1)), 1024)
+            rows += [cells] * min(int(row.get(tag("table", "number-rows-repeated"), 1)), 1024)
+        sheets[table.get(tag("table", "name"))] = _OdsSheet(rows)
+    return sheets
 
 # ---------------------------------------------------------------------------
 # World-frame rotation. Carried over unchanged from the (now-archived)
@@ -65,43 +121,18 @@ PHI_END_DEG = 216.0
 
 CASSETTES_PER_MODULE = {t: n // 2 for t, n in rx.N_ANODE_PLANE.items()}
 
-# Residual thresholds (mm) -- comfortable margins over the observed values in
-# verify/reconstruct_voxelmap_from_xlsx.ipynb Sec 12 (all 5 types max ~0.015mm centers,
-# ~0.02mm shapes, when sourced from the Main sheet).
-_CENTER_MAX_OK = 0.02
-_SHAPE_MAX_OK = 0.03
-
 
 def _round(v, nd=6):
     return [round(float(x), nd) for x in v]
 
 
 def build_envelope() -> dict:
-    wb = rx.load_workbook()
-    xml_text = rx.load_xml_text()
+    wb = load_ods()
 
     modules = {}
-    verify_residuals = {}
     for t in range(1, 6):
         env = rx.read_envelope_main(t, wb)
         world_corners = {name: _round(R_SUMOROT @ xyz) for name, xyz in env.items()}
-
-        center_res = rx.residuals(t, wb, xml_text, source_from_main=True)
-        shape_res = rx.shape_residuals(t, wb, xml_text, source_from_main=True)
-        assert center_res.max() <= _CENTER_MAX_OK, (
-            f"SUMO{t}: center residual max {center_res.max():.4f}mm exceeds "
-            f"threshold {_CENTER_MAX_OK}mm"
-        )
-        assert shape_res.max() <= _SHAPE_MAX_OK, (
-            f"SUMO{t}: shape residual max {shape_res.max():.4f}mm exceeds "
-            f"threshold {_SHAPE_MAX_OK}mm"
-        )
-        verify_residuals[f"SUMO{t}"] = {
-            "center_mean_mm": round(float(center_res.mean()), 4),
-            "center_max_mm": round(float(center_res.max()), 4),
-            "shape_mean_mm": round(float(shape_res.mean()), 4),
-            "shape_max_mm": round(float(shape_res.max()), 4),
-        }
 
         cassettes = CASSETTES_PER_MODULE[t]
         modules[f"SUMO{t}"] = {
@@ -115,8 +146,7 @@ def build_envelope() -> dict:
 
     out = {
         "_provenance": {
-            "source_xlsx": rx.XLSX.name,
-            "source_xml_for_verification": rx.XML.name,
+            "source_workbook": WORKBOOK.name,
             "units": "mm",
             "coordinate_frame": "Mantid/Geant4 IDF: beam=z, up=y, right-handed; "
                                  "phi=0, forward-endcap reference sector",
@@ -130,11 +160,9 @@ def build_envelope() -> dict:
             "envelope_source": (
                 "Main sheet's local corner block + its own live rotation-matrix/"
                 "translation formulas (reconstruct_from_xlsx.read_envelope_main), "
-                "not the Sumo{t} sheets' hand-typed Eckpunkte tables. The latter carry "
-                "two transcription defects (SUMO4 uniform ~0.44mm offset, SUMO5 VIR/VAL "
-                "cell swap) that the Main sheet does not; see "
-                "verify/reconstruct_voxelmap_from_xlsx.ipynb Sec 12. Verified against "
-                "POWTEXsumo.xml to <=0.02mm centers / <=0.03mm shapes for all 5 types."
+                "not the Sumo{t} sheets' hand-typed Eckpunkte tables, which were not "
+                "revised in Rev 16Sep2026. POWTEXsumo.xml was built from the previous "
+                "revision and does not match these corners."
             ),
             "corner_index_convention": {
                 "V/H": "front/back (Vorne/Hinten) -> strip axis; V=strip 0, H=strip 15",
@@ -143,7 +171,6 @@ def build_envelope() -> dict:
                 "note": "Nc = n_planes = 2 * cassettes (2 anode planes per physical "
                         "cassette; cassette k occupies planes {2k, 2k+1}).",
             },
-            "verify_residuals_mm": verify_residuals,
         },
         "placement": {
             "phi": {
@@ -170,13 +197,11 @@ def main() -> None:
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
 
-    print(f"Wrote {out_path}\n")
-    print(f"{'type':>6} {'center_mean':>12} {'center_max':>11} "
-          f"{'shape_mean':>11} {'shape_max':>10}  (mm)")
+    print(f"Wrote {out_path}")
     for t in range(1, 6):
-        r = out["_provenance"]["verify_residuals_mm"][f"SUMO{t}"]
-        print(f"SUMO{t:<2} {r['center_mean_mm']:>12} {r['center_max_mm']:>11} "
-              f"{r['shape_mean_mm']:>11} {r['shape_max_mm']:>10}")
+        print(f"SUMO{t}")
+        for name, xyz in out[f"SUMO{t}"]["corners_mm"].items():
+            print(f"  {name}  {xyz[0]:12.6f} {xyz[1]:12.6f} {xyz[2]:12.6f}")
 
 
 if __name__ == "__main__":
