@@ -23,7 +23,7 @@ sector, centres and shapes, to the IDF's own storage rounding.
 ## The data chain
 
 ```
-SUMO files/POWTEX SUMOx - Voxelpositionen Rev 04.12.2018.xlsx   (CDT, NOT tracked)
+SUMO files/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods   (CDT, NOT tracked)
       │   extract/extract_envelope.py   ← reads the Main sheet's live formulas
       ▼
 extract/sumo_envelope.json          40 corners + phi tiling      (NOT tracked, .gitignore:58)
@@ -32,8 +32,11 @@ extract/sumo_envelope.json          40 corners + phi tiling      (NOT tracked, .
 include/endcap/SumoEnvelopeData.hh  constexpr corner arrays      (tracked)
 ```
 
-`extract/POWTEXsumo.xml` (the Mantid IDF, A. Houben 2019) is tracked and is the
-**authoritative** voxel map; everything above is verified against it.
+`extract/POWTEXsumo.xml` (the Mantid IDF, A. Houben 2019) is tracked. It was built from the
+previous workbook revision (Rev 04.12.2018), whose corners left some cassette faces
+non-planar. Since Rev 16Sep2026 (revised Main-sheet corner block; SUMO5 VIR Yv sign typo in
+`Main!G121` corrected to −61.661 before use) the C++ follows the workbook, and corners
+differ from the XML by up to ~2.3 mm. The XML-based checks below describe the old revision.
 
 > **Two links in this chain are not in git.** The CDT workbook is excluded as supplied
 > material (`.gitignore:49`) and the envelope JSON with it (`.gitignore:58`). So a fresh

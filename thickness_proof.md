@@ -1,453 +1,598 @@
 # Proof: the endcap Al cathodes and B₄C converters have constant thickness
 
-This document proves that the cathode substrate and the two converter coats built by
-`EndcapDetectorBuilder::Construct()` (`src/endcap/EndcapDetectorBuilder.cc:116-148`)
-are slabs of constant physical thickness — exactly `Althick` (300 µm) and `Bthick`
-(1.1 µm) from `DetectorConfig.hh` — up to quantified residuals below 8·10⁻⁵ of the
-nominal value. The same argument covers the haube w-caps verbatim (§8), and, in a
-weaker quantified form, the wire-side walls.
+## Summary
 
-Every measured number quoted below is reproduced by
-`geometry/sumo/verify/verify_constant_thickness.py`, which prints both the as-built
-wall deviations (§6) and the Theorem 2 inputs they must respect (§5).
+Each cassette of the endcap (SUMO) detector has a central cathode: an aluminium plate,
+`Althick` = 300 µm thick, coated on both sides with a boron-carbide converter layer,
+`Bthick` = 1.1 µm thick. The surfaces these plates sit on fan out and are slightly
+curved, and Geant4 builds every plate from only 8 corner points (`G4GenericTrap`).
+This document proves that the plates built by `EndcapDetectorBuilder::Construct()`
+nevertheless have the intended thickness everywhere, and extends the argument to the
+aluminium shell around each cassette (the *haube*).
 
-The proof has two layers, and it is important to keep them apart:
+All figures refer to the corner table generated from the revised CDT workbook
+`POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods` (see `geometry/sumo/README.md`).
+That revision made the module faces that should be flat actually flat, to the rounding of
+the workbook's values (1 µm).
 
-* **Theorem 1** is *exact* — an algebraic identity about the constructed corner
-  points, with **no geometric assumptions** about the SUMO envelopes at all.
-* **Theorem 2** converts Theorem 1 into a statement about *physical* thickness
-  (distance along the plate's surface normal); only here do small, *measured*
-  geometric quantities enter, each with an explicit error bound.
+| Part | Proven limit on the deviation | Measured worst deviation |
+|---|---|---|
+| Al cathode substrate (300 µm) | 0.00085 % (2.5 nm) | 0.00041 % |
+| B₄C cathode coats (1.1 µm) | 0.00085 % (0.009 nm) | 0.00041 % |
+| Haube caps, Al and B₄C | 0.00085 % | 0.00041 % |
+| Haube side walls, Al and B₄C | 0.00032 % | 0.00024 % |
+| Haube strip-end rails, Al and B₄C | exact (§7) | 0.0000 % |
+
+The measured numbers come from `geometry/sumo/verify/verify_constant_thickness.py`
+(§6). It was run on 2026-09-29 against the revised corner table, reproduced every figure
+in this document, and passed. With the previous corner table (Rev 04.12.2018), the worst
+side wall deviated by 0.3988 %; the revised table brings that down about 1 700-fold (§7).
+
+The proof has two steps:
+
+1. **Theorem 1 (exact).** Measured along one fixed direction, the normal n̂ of the
+   cathode surface, the plate has exactly the intended thickness at every point. This
+   is pure algebra and needs no assumption about the shape of the module.
+2. **Theorem 2 (estimate).** The true thickness is measured perpendicular to the plate
+   itself, which tilts slightly away from n̂ because the cathode surface is not exactly
+   flat. Theorem 2 limits the difference using three small measured angles and lengths.
+
+It relies on two assumptions, both checked (§2):
+**(A)** the front and back faces of every module are parallel, and
+**(B)** Geant4's `G4GenericTrap` (11.3 and later, installed: 11.4.2) builds its side
+faces in a known way.
 
 ---
 
-## 1. Map between the mathematics and the code
+## 1. Geometry and terms
 
-| Symbol | Meaning | Code |
+A SUMO module is a six-sided solid with 8 corners C_ijk, taken from
+`SumoEnvelopeData.hh`. Its faces are flat, but in general not parallel to each other.
+Every point inside is labelled by three numbers (u, v, w), each from 0 to 1, and computed
+by trilinear interpolation between the corners (`SumoVoxelGrid::LocalCorner`):
+
+    P(u,v,w) = Σ_{i,j,k ∈ {0,1}} λᵢ(u) λⱼ(v) λₖ(w) · C_ijk ,     λ₀(x) = 1 − x,  λ₁(x) = x
+
+- **u** runs along the strips, from the front face V (u = 0) to the back face H (u = 1).
+- **v** runs along the wires, from side I (v = 0) to side A (v = 1).
+- **w** runs across the anode planes. The module has N_c planes and cassette k occupies
+  w from 2k/N_c to (2k+2)/N_c. The surfaces w = e/N_c are numbered by e.
+
+All coordinates are in the module's local frame, whose z axis ẑ is perpendicular to the
+front face.
+
+Terms used below:
+
+- **Cathode surface** of cassette k: the surface w = w_c = (2k+1)/N_c. Its four corners
+  P(u, v, w_c) with u, v ∈ {0, 1} form a quadrilateral that is almost, but not exactly,
+  flat. The module's two outer w faces (w = 0 and w = 1) are flat, but they are not
+  parallel and not the same shape, so the surfaces in between, which blend the two, curve
+  slightly (§5).
+- **n̂**: the unit normal of that quadrilateral, computed once from the cross product of
+  its two diagonals and stored per surface (`FaceNormal`, cached in `w_node_n_[e]`).
+- **w-line** through (u, v): all points P(u, v, w) with u, v fixed and w varying. Because
+  P is linear in w when u and v are fixed, this is a straight line, with direction
+
+      D(u,v) = P(u,v,1) − P(u,v,0).
+
+  Neighbouring w-lines are not parallel: they fan out. Each crosses the cathode surface
+  at an angle θ from n̂, and θ differs from corner to corner (0.25°–11.32°).
+  **v-lines** (u, w fixed, v varying) are defined the same way.
+- **Height** of a point x: n̂·x, i.e. its position measured along n̂.
+- **Haube**: the aluminium shell, with an inner B₄C lining, around each cassette. It
+  consists of two *caps* (at the cassette's w boundaries), two *side walls* (at v = 0 and
+  v = 1) and two *rails* (at the strip ends u = 0 and u = 1).
+
+---
+
+## 2. The two assumptions
+
+### Assumption A: local z depends only on u
+
+`G4GenericTrap` requires its 8 corners to lie on two planes perpendicular to local z:
+four corners at −halfz and four at +halfz. Our slabs have four corners at one strip end
+and four at the other. So all points with the same u must have the same z.
+
+This holds because each module's front face (the four corners with i = 0) is flat and
+parallel to its back face (i = 1). Both are measured to within 3·10⁻⁶ mm and 10⁻⁶°.
+Group the interpolation by u:
+
+    P(u,v,w) = (1 − u) · A(v,w) + u · B(v,w)
+
+A is a weighted average of the four front corners, with weights that add up to 1. All
+front corners have the same z, so every such average has that z too; call it c_V.
+Likewise B has z = c_H. Therefore
+
+    z(P(u,v,w)) = (1 − u) · c_V + u · c_H        — independent of v and w.
+
+Two consequences are used below:
+
+- w-lines and v-lines have no z component, so moving a corner along them leaves its z
+  unchanged.
+- All four corners at the same strip end share one z value, so the two end faces are
+  valid `G4GenericTrap` input.
+
+**What happens to the small residual.** The parallelism is only good to 3·10⁻⁶ mm.
+`CellAbout` takes `halfz` from corner 0 alone and keeps only the (x, y) of the other
+three corners, which moves them onto corner 0's z plane. The largest z spread within any
+end face, over all cassettes of all 5 modules, is 2.0·10⁻⁶ mm (audit row
+`Fact A z-slip`). So a corner moves by at most 2.0 nm. Both thickness faces of a slab
+move together, so the effect on the thickness itself is about 10⁻⁵ nm. The slab's
+placement point, the centroid of its corners, agrees with the middle of its two end
+planes to the same accuracy.
+
+### Assumption B: the shape of `G4GenericTrap`'s side faces
+
+`G4GenericTrap(halfz, xy)` takes corners 0–3 on the bottom plane (−halfz) and corners 4–7
+on the top plane (+halfz), and joins corner i to corner i+4. The solid has two flat end
+faces and four side faces. The side face between corners i and i+1 is swept by a
+straight segment: at every height it is the straight line joining the two points where
+the edges i→i+4 and (i+1)→(i+5) reach that height. With bottom corners pnᵢ, top corners
+pfᵢ, s the position along the edge and τ the fraction of the height:
+
+    x(s,τ) = (1−τ) · [ (1−s)·pnᵢ + s·pnᵢ₊₁ ]  +  τ · [ (1−s)·pfᵢ + s·pfᵢ₊₁ ]
+
+This is the standard *bilinear patch* through four corners: a weighted average of them
+with weights (1−s)(1−τ), s(1−τ), (1−s)τ and sτ. These weights are never negative and
+**always add up to 1**. That is the only property of the side faces the proof uses.
+
+Checked in the source of the installed Geant4 11.4.2 (`G4GenericTrap.hh`, revised
+2024-05-27 by E. Tcherniaev, first shipped in 11.3). Each side face is stored as the
+surface `Axz + Byz + Czz + Dx + Ey + Fz + G = 0`. At fixed z this is a straight line, so
+it is exactly the swept surface above. No triangulated approximation is involved. Older
+versions have not been checked: if one of them approximates twisted side faces with
+triangles, this assumption fails there. Re-check the header before relying on this proof
+with another Geant4 version.
+
+This assumption is about the *shape* Geant4 defines. How accurately Geant4 then decides
+whether a point lies inside that shape is a separate question, and for some of these
+solids the answer is measurably wrong (§9). That does not affect the thickness of the
+solids, which is what this document proves.
+
+`CellAbout` may reverse the corner order to make it clockwise. It reverses both end faces
+the same way, so neighbouring corners stay neighbours and the solid has the same four
+side faces.
+
+---
+
+## 3. How the cathode plate is built
+
+A slab is the region between two surfaces at heights t_near and t_far above the cathode
+surface. `nodeSlab(t_near, t_far)` builds it from 8 corners: four at each strip end
+u = 0 and u = 1.
+
+| corner | v | height offset |
 |---|---|---|
-| C_ijk | the 8 envelope corners of one SUMO module | `SumoEnvelopeData::kSumoCorners`, indices i·4+j·2+k |
-| P(u,v,w) | trilinear interpolation of the C_ijk, module-local frame | `SumoVoxelGrid::LocalCorner`, `SumoVoxelGrid.cc:100` |
-| ẑ | module-local z axis = common normal of the V/H corner faces | frame construction, `SumoVoxelGrid.cc:59-66` |
-| D(u,v) | lattice w-line direction P(u,v,1) − P(u,v,0) | local `D` in `WNodeShift`, `SumoVoxelGrid.cc:137` |
-| n̂ₑ | unit normal of w-node quad e (diagonal cross product) | `FaceNormal` (`:124`) cached as `w_node_n_[e]` (`:78-84`) |
-| s(e,t,u,v) | corner offset t·D/(n̂ₑ·D) | `WNodeShift`, `SumoVoxelGrid.cc:132-139` |
-| slab corners | 8 points Qᵢᵘ (4 lateral corners × 2 strip ends) | `cellOf`, `EndcapDetectorBuilder.cc:89-97` |
-| cathode slabs | corner tables for substrate/coats | `nodeSlab` + 3 calls, `EndcapDetectorBuilder.cc:121-131` |
-| the solid | `G4GenericTrap(halfz, xy[8])` | `MakeCell`/`CellAbout` (`SumoVoxelGrid.cc:168-199`) + `trap` (`EndcapDetectorBuilder.cc:84-86`) |
+| 0 | 0 | t_near |
+| 1 | 1 | t_near |
+| 2 | 1 | t_far |
+| 3 | 0 | t_far |
 
-Thicknesses asserted, from the `nodeSlab` calls (`EndcapDetectorBuilder.cc:129-131`):
+Each corner is a point of the cathode surface, moved along its own w-line (`WNodeShift`):
 
-| Volume | t_near | t_far | Δt = t_far − t_near |
+    Q = P(u, v, w_c)  +  t · D(u,v) / (n̂ · D(u,v))
+
+The three cathode parts use these offsets:
+
+| Volume | t_near | t_far | thickness Δt = t_far − t_near |
 |---|---|---|---|
 | `Cathode Substrate E…` | −Althick/2 | +Althick/2 | **Althick** |
 | `Converter Cathode E…_P` | +Althick/2 | +Althick/2 + Bthick | **Bthick** |
 | `Converter Cathode E…_M` | −Althick/2 − Bthick | −Althick/2 | **Bthick** |
 
----
+In the resulting `G4GenericTrap`:
 
-## 2. Setup
+- side face (0,1) contains the four t_near corners: it is the plate's **near face**;
+- side face (2,3) contains the four t_far corners: it is the plate's **far face**;
+- side faces (1,2) and (3,0) are the plate's thin edges at v = 1 and v = 0;
+- the two end faces are the cuts at the strip ends.
 
-Work in the module-local frame. `LocalCorner` implements the standard trilinear map
+Only the near and far faces determine the thickness.
 
-    P(u,v,w) = Σ_{i,j,k ∈ {0,1}} λᵢ(u) λⱼ(v) λₖ(w) · C_ijk ,   λ₀(x)=1−x, λ₁(x)=x .
+### Why each corner is moved by t / (n̂·D)
 
-The cathode of cassette k sits at the **node surface** w = w_c = (2k+1)/N_c
-(`wc`, `EndcapDetectorBuilder.cc:119`). Its **node quad** is the 4-point set
-{P(u,v,w_c) : u,v ∈ {0,1}}, with unit normal n̂ₑ computed once from the quad's
-diagonals (`FaceNormal`) and cached (`w_node_n_`).
+This is the key step. The height change of a moved corner is
 
-### Fact A — the local z-coordinate depends on u only
+    n̂ · [ t · D / (n̂·D) ]  =  t        for every corner.        (★)
 
-Regroup the trilinear sum by the u-factor: P(u,v,w) = (1−u)·A(v,w) + u·B(v,w),
-where A is the bilinear interpolation of the four V-corners (i=0) and B of the four
-H-corners (i=1). A(v,w) is an affine combination (weights sum to 1) of the
-V-corners; the V-corners lie in a common plane with normal ẑ (this is the *measured*
-input: planarity and V∥H parallelism verified ≤ 2·10⁻⁶ mm and < 10⁻⁴ ° for all 5
-modules — the property the whole local frame is built on, `SumoVoxelGrid.hh`
-header). Hence ẑ·A = c_V and ẑ·B = c_H are constants, and
+In words: the w-line is tilted by θ from n̂, so moving a distance t / cos θ along it
+raises the corner by exactly t. This is the same `Althick / cos θ` correction the Mantel
+builder uses, applied separately at each corner.
 
-    ẑ·P(u,v,w) = (1−u)·c_V + u·c_H          — independent of v and w.     (A)
-
-**Corollary A1.** ẑ·D(u,v) = 0: every lattice w-line is horizontal in local z.
-**Corollary A2.** All corners generated by `cellOf` at the same strip end u share one
-z value, so the two z-polygons handed to `G4GenericTrap` are legitimate (planar,
-horizontal), and `halfz = (z(u_B) − z(u_A))/2` (`CellAbout`, `SumoVoxelGrid.cc:181`)
-is consistent with every corner simultaneously.
-
-Note precisely what the code does when (A) holds only to its measured residual:
-`CellAbout` takes `halfz` from **corner 0 alone** (`pf[0].z() − pn[0].z()`) and then
-keeps only the (x,y) of the other three, so those corners are silently *projected*
-onto the two z-planes. This is the single point at which the measured input of
-Fact A enters the built solid, so it is worth a number rather than an assertion: the
-largest z-spread within any slab z-polygon, over all cassettes of all 5 modules, is
-**1.7·10⁻⁶ mm** (audit row `Fact A z-slip`). The projection therefore displaces a
-corner by at most 1.7 nm, and it displaces the near and far faces of a slab
-*together* — the differential effect on Δt is smaller still, of order
-Δt·(z-slip)/(n̂ₑ·D) ≈ 10⁻⁵ nm. `MakeCell`'s centroid, which supplies the placement
-z, coincides with the midpoint of the two planes to the same order.
-
-### Fact B — lattice w-lines are straight
-
-P is affine in w at fixed (u,v): P(u,v,w) = P(u,v,0) + w·D(u,v). The offset
-`WNodeShift` therefore moves a corner **along its own lattice line** — it never
-changes the corner's (u,v).
-
-### Fact C — bilinear patches are affine combinations
-
-The bilinear patch through 4 points Q₀…Q₃ is b(s,τ) = Σ μᵢ(s,τ) Qᵢ with the standard
-weights μ = {(1−s)(1−τ), s(1−τ), sτ, (1−s)τ}. On the unit square all μᵢ ≥ 0 and
-**Σ μᵢ = 1**. Consequences used below: (i) any linear functional (like x ↦ n̂·x)
-evaluated on the patch is the same affine combination of its corner values;
-(ii) if the 4 corners lie in a plane, the entire patch lies in that plane.
-
-### Fact D — what G4GenericTrap builds from the 8 corners
-
-`G4GenericTrap(halfz, xy)` (vertex connectivity: bottom polygon 0-1-2-3 at −halfz,
-top polygon 4-5-6-7 at +halfz, vertex i joined to i+4) creates:
-
-* the two horizontal z-polygons, and
-* four **lateral faces**; lateral face (i, i+1) is the ruled surface between the
-  straight bottom edge pnᵢ→pnᵢ₊₁ and the straight top edge pfᵢ→pfᵢ₊₁ with linear
-  interpolation in z. Writing that surface out,
-
-      x(s,τ) = (1−τ)[(1−s)pnᵢ + s·pnᵢ₊₁] + τ[(1−s)pfᵢ + s·pfᵢ₊₁] ,
-
-  which is **exactly the bilinear patch (Fact C) on the corners
-  (pnᵢ, pnᵢ₊₁, pfᵢ, pfᵢ₊₁)**. (Geant4 represents a twisted lateral face as the
-  hyperbolic paraboloid through the 4 vertices with straight z-edges — the same
-  point set.)
-
-**This step is Geant4-version-dependent, and it is the only bridge from the 8 corner
-points to the physical solid — so pin it.** Verified against the `cxx_geant4`
-environment's `G4GenericTrap.hh` (Geant4 11.3.2, header banner
-`27.05.2024 - Evgueni Tcherniaev, complete revision`): the class stores its lateral
-faces as `G4GenericTrapSurface`, the analytic quadric `Axz + Byz + Czz + Dx + Ey +
-Fz + G = 0`. At fixed z that reduces to `(Az+D)x + (Bz+E)y + const = 0`, a straight
-line — so every z-slice of a lateral face is the straight edge interpolating bottom
-to top, which is the ruled surface above. There is **no** `G4TessellatedSolid`
-member. Before that revision `G4GenericTrap` delegated twisted solids to a
-tessellated approximation whose lateral faces are *triangles* through the 4
-vertices — a genuinely different point set, deviating from the bilinear patch by the
-twist sagitta. On Geant4 ≤ 11.1 Fact D, and with it everything downstream, fails.
-
-The clockwise normalization in `CellAbout` (`SumoVoxelGrid.cc:171-179`) applies one
-order reversal {0,3,2,1} *identically to both polygons*: it relabels the corners
-without changing the point set or which corners are adjacent, so the facet inventory
-above is unaffected.
+The length of D, which is the local spacing of the planes, drops out. That matters,
+because on SUMO1 this spacing varies by −38 % / +45 % across the cathode surface. An
+earlier construction moved every corner by the same step in w. The height change was
+then proportional to the local plane spacing, which produced thickness errors of ±40 %.
+(★) removes that defect.
 
 ---
 
-## 3. The constructed corners
+## 4. Theorem 1: exact thickness along n̂
 
-`nodeSlab(t_near, t_far)` (`EndcapDetectorBuilder.cc:121-128`) fixes the lateral
-corner tables
+**Theorem 1.** Take any point on the near face and the matching point on the far face.
+The far point is higher by exactly Δt = t_far − t_near.
 
-    cv = {0, 1, 1, 0},  cw = {w_c, w_c, w_c, w_c},  tt = {t_near, t_near, t_far, t_far}
+"Matching" means built with the same weights from matching corners. Corner 0 matches
+corner 3 (both at v = 0), and corner 1 matches corner 2 (both at v = 1), at each strip
+end. The far face lists its corners in the opposite v order, so position s along the
+near face matches position 1 − s along the far face.
 
-and `cellOf` (`:89-97`) evaluates, for u ∈ {0, 1} (the two strip ends) and
-i ∈ {0..3}:
+*Proof.* By Assumption B, each face point is a weighted average of its four corners, so
+the difference of two matching points is the weighted average of the corner
+differences:
 
-    Qᵢᵘ = P(u, cvᵢ, w_c) + s(e_c, ttᵢ, u, cvᵢ),        s(e,t,u,v) = t · D(u,v) / (n̂ₑ·D(u,v)).
+    x_far − x_near = Σᵢ weightᵢ · (Q_far,i − Q_near,i)
+                   = Σᵢ weightᵢ · (t_far − t_near) · Dᵢ / (n̂·Dᵢ)
 
-By Fact D, the slab's two **large faces** are the lateral faces on index pairs
-(0,1) and (2,3):
+The cathode-surface point P(u, v, w_c) cancels, because matching corners start from the
+same one. By (★) each term raises the height by Δt, and the weights add up to 1:
 
-* face F(t_near): bilinear patch on {P(u,v,w_c) + s(e_c, t_near, u, v) : u,v ∈ {0,1}},
-* face F(t_far): the same with t_far.
+    n̂ · (x_far − x_near) = Δt · Σᵢ weightᵢ = Δt.        ∎
 
-The remaining facets are the plate's narrow side cuts (two z-polygons = strip-end
-cuts, two thin lateral ribbons at v = 0, 1 = wire-side edge cuts); they bound the
-plate's outline, not its thickness.
+The proof uses only two things: the weights add up to 1, and (★). It holds whatever the
+module's shape, fan or twist. The only requirement is that the w-lines are not parallel
+to the cathode surface (n̂·D ≠ 0). In practice they cross it at 78.7°–89.7°.
 
-**The one-line key identity.** From the definition of s (`WNodeShift`,
-`SumoVoxelGrid.cc:138` — `return (t / w_node_n_[e].dot(D)) * D;`):
-
-    n̂ₑ · s(e, t, u, v) = t · (n̂ₑ·D)/(n̂ₑ·D) = t        for every (u,v).       (★)
-
-This is the Mantel's `Althick/cos θ` correction, applied per corner: the offset
-runs along the (skewed) lattice line, but its *component along the face normal* is
-exactly t. Note what cancels: |D(u,v)| — the local fan chord, which varies by
-−38 %/+45 % across a SUMO1 face — never appears. (The previous parameter-space
-construction used a constant Δw so that the offset was Δw·D(u,v); its normal
-component was Δw·(n̂·D), *proportional to the local chord* — that was the ±40 %
-thickness defect this construction removes.)
-
-**(★) is a statement about the whole face, not just its corners.** Because
-n̂ₑ·s ≡ t is a *constant* function of (u,v), and because n̂ₑ·P(u,v,w_c) is bilinear in
-(u,v) at fixed w — so bilinear interpolation reproduces it exactly on any rectangular
-sub-footprint — the elevation of the interpolated face is exact everywhere:
-
-    n̂ₑ · x(s,τ) = n̂ₑ·P(u,v,w_c) + t     at every point of the patch,        (★★)
-
-for **any** footprint [u₀,u₁]×[v₀,v₁] the face is built on. Two consequences: the
-elevation is footprint-independent (Corollary 1b), and Theorem 2(i) below is an
-immediate corollary rather than a separate case.
-
-**What (★) does not give, and does not need to.** The shift s(e,t,u,v) = t·D/(n̂ₑ·D)
-is a ratio of affine functions — projective in (u,v), not affine. The constructed
-face is therefore a **chord** of the ideal parallel surface, not that surface: the
-offset magnitude t/cos θ varies across a SUMO1 node face from t·1.00001 to t·1.0134,
-and the bilinear patch through the 4 corner offsets cuts across that variation. This
-is harmless — by (★★) the mismatch is purely *tangential*, every n̂ₑ-elevation stays
-exact — and it is unavoidable anyway, since G4GenericTrap's facets are ruled surfaces
-through the corners whatever we intend (Fact D). It surfaces only in §6/§9, where two
-faces built on *different* footprints are compared.
+**Corollary 1a: the coats sit flush on the substrate.** The substrate's far face and the
++ coat's near face are computed from the same formula (offset +Althick/2 from the same
+cathode surface), so they are the same surface: there is no gap and no overlap. Their
+(x, y) corners agree to rounding error. Their z extents can differ by up to 2.0 nm,
+because each slab takes `halfz` from its own corner 0 (Assumption A). The same holds for
+the − coat.
 
 ---
 
-## 4. Theorem 1 — exact constant thickness along n̂ₑ
+## 5. Theorem 2: true thickness
 
-**Theorem 1.** For every patch parameter (s,τ) ∈ [0,1]², the corresponding points of
-the two large faces satisfy
+Theorem 1 measures along n̂, one fixed direction. The true thickness at a point is
+measured perpendicular to the plate at that point.
 
-    n̂ₑ · [ x_far(s,τ) − x_near(s,τ) ] = Δt = t_far − t_near,     exactly.
+**Flat case.** If the cathode quadrilateral were exactly flat, all four near-face corners
+would be at the same height. A weighted average of points in a plane stays in that
+plane, so the whole near face would be a plane perpendicular to n̂, and likewise the far
+face. Two parallel planes Δt apart: the thickness would be exactly Δt everywhere.
 
-*Proof.* The two faces are bilinear patches over corner sets that correspond
-pairwise at equal (u,v) — pn₀↔pn₃, pn₁↔pn₂, pf₀↔pf₃, pf₁↔pf₂ in the `cellOf`
-indexing. Parameterize both by (s,τ) with τ along z and s along the v-edge, and note
-that the cyclic corner table runs face (2,3) in the *reverse* v-order (corner 2 is at
-v = 1, corner 3 at v = 0): the correspondence is therefore s ↔ 1 − s, i.e. read
-x_far(s,τ) as the point of face (2,3) at parameter (1 − s, τ). With that relabeling
-the two patches carry identical weights μᵢ at corresponding points. By Fact C,
+**General case.** The cathode surface is slightly curved. Three measured quantities
+describe this:
 
-    x_far(s,τ) − x_near(s,τ) = Σᵢ μᵢ(s,τ) · [Qᵢ(t_far) − Qᵢ(t_near)]
-                             = Σᵢ μᵢ(s,τ) · (t_far − t_near) · D(uᵢ,vᵢ)/(n̂ₑ·D(uᵢ,vᵢ)).
+- **δ, non-flatness**: the distance of the fourth corner of a surface quadrilateral from
+  the plane through the other three.
+- **α, tilt**: the largest angle between the local normal of the curved surface and n̂.
+  This is the deviation from n̂ itself, not the full spread of the normal across the
+  surface (about twice as large), because n̂ is the direction the offsets were built with.
+- **θ, obliquity**: the angle between a w-line and n̂, taken at the corners.
 
-Dot with n̂ₑ and use (★) on each term:
+The true thickness T differs from Δt through two small effects:
 
-    n̂ₑ·[x_far − x_near] = (t_far − t_near) · Σᵢ μᵢ(s,τ) = Δt · 1 = Δt.  ∎
+1. A corner does not move straight along n̂. Its movement has a component Δt along n̂ and
+   a sideways component of length Δt · tan θ. The difference between matching points is
+   a weighted average of such movements, so its sideways part is at most Δt · tan θ_max.
+2. The plate's local normal is tilted by up to α from n̂.
 
-This uses **only** Σμᵢ = 1 and (★). It holds for arbitrary envelope corners, any
-fan, any twist, any footprint (including the extrapolated u,v of the haube caps);
-the only requirement is n̂ₑ·D ≠ 0 (the lattice lines are not parallel to the node
-plane — they cross it at 78.6–89.7°, far from degenerate).
+Measuring the difference between matching points along the tilted normal, the part
+along n̂ contributes at least Δt · cos α ≥ Δt · (1 − α²/2), and the sideways part adds at
+most Δt · tan θ_max · sin α. Therefore
 
-**Corollary 1a (stack continuity).** `cvP`'s near face and `subC`'s far face are
-built from *identical* corner formulas (both are the t = +Althick/2 offset of the
-same node quad, `EndcapDetectorBuilder.cc:129-130`). The coat therefore sits flush
-on the substrate — no gap and no overlap, to machine precision. Likewise `cvM` on
-the −side.
+    |T − Δt|  ≤  Δt · ( tan θ_max · tan α  +  ½ α² )
 
-**Corollary 1b (clearances are footprint-independent).** By (★★) the n̂ₑ-elevation of
-a face is n̂ₑ·P(u,v,w_e) + t regardless of the (u,v) rectangle it was built on. Two
-faces offset off the *same* node e are therefore separated by exactly the difference
-of their t's at every (u,v) — even when one spans the whole module and the other one
-voxel cell. This is precisely the gas-to-wall case: `SumoVoxelGrid::Build` gives a gas
-plane's cathode-facing face the offset t_gas_cathode = Althick/2 + Bthick +
-`gas_side_margin_inner` off node 2k+1 (`SumoVoxelGrid.cc:42, 226-241`), while `cvP`'s
-far face is the Althick/2 + Bthick offset of the *same* node. The clearance is exactly
-`gas_side_margin_inner`, uniformly, independent of the plane fan — which is what
-`DetectorConfig.hh:118-122` claims and what §9 needs. Likewise `gas_conv_gap` against
-the haube lining at nodes 2k and 2k+2.
+The main term is a *product* of two small quantities: the sideways movement matters only
+as far as the surface is tilted, and the tilt only as far as there is sideways movement.
 
-The one caveat is the chord mismatch of §3: because the two faces are different
-chords of one offset surface, the gap is exact along n̂ₑ but its projection on the
-*local* face normal picks up (tangential mismatch)·tan α. Measured worst case over
-all modules and cassettes: **0.70 nm on a 1 µm clearance** (§6).
+(Strictly, this is the distance to the plane touching the far face at the matching
+point, not to the curved face itself. The difference is second order in the curvature
+and negligible at α ≈ 6·10⁻⁵ rad over faces about 100 mm wide.)
 
----
-
-## 5. Theorem 2 — physical thickness
-
-Physical thickness is measured along the plate's *local surface normal* ν, not along
-the fixed n̂ₑ. Three measured geometric quantities describe the difference; only the
-latter two enter the bound, δₑ being the underlying cause of αₑ rather than an
-independent term:
-
-* **δₑ — node-quad non-planarity**: distance of the 4th corner from the plane of the
-  other three, max over all nodes of the module.
-* **αₑ — normal spread**: the maximal angle between the local normal of the node
-  patch and **n̂ₑ itself**. Note the definition: not the peak-to-peak spread of the
-  normal across the patch, which is roughly twice as large; the bound needs the
-  deviation from the cached normal the offsets are actually built on.
-* **θ — lattice-line obliquity**: angle between D(u,v) and n̂ₑ, over the four corners
-  of every node quad.
-
-Measured from `SumoEnvelopeData.hh` (`verify_constant_thickness.py`, rows `node …`):
+**Measured values**, maximum over all cathode and cap surfaces of each module (audit
+rows `node …`):
 
 | | SUMO1 | SUMO2 | SUMO3 | SUMO4 | SUMO5 |
 |---|---|---|---|---|---|
-| δₑ [mm] | 0.0991 | 0.0474 | 0.0010 | 0.0112 | 0.0106 |
-| αₑ [°] | 0.0275 | 0.0127 | 0.0002 | 0.0026 | 0.0023 |
-| θ [°] | 0.28–9.31 | 1.52–9.10 | 1.06–9.35 | 1.78–10.40 | 2.39–11.44 |
-| **bound [%]** | **0.0079** | 0.0036 | 0.0001 | 0.0008 | 0.0008 |
+| δ [mm] | 0.0123 | 0.0115 | 0.0104 | 0.0109 | 0.0102 |
+| α [°] | 0.0035 | 0.0031 | 0.0026 | 0.0026 | 0.0022 |
+| θ [°] | 0.25–7.17 | 1.67–8.13 | 1.07–9.42 | 1.80–10.62 | 2.34–11.32 |
+| **limit [%]** | 0.00076 | 0.00078 | 0.00076 | **0.00085** | 0.00077 |
 
-Node quads run 113–323 mm across (d_wire 113–147 mm, d_strip 256–323 mm), so
-δₑ = 0.099 mm is a slope of ≈9·10⁻⁴ and the resulting normal tilt αₑ about half of
-that, ≈4.8·10⁻⁴ rad.
+For scale: the edges of these surfaces are 94–326 mm long, so δ = 0.012 mm is a slope of
+about 10⁻⁴, and the tilt α is about half of that, at most 6.0·10⁻⁵ rad.
 
-**Theorem 2(i) — planar case.** If the node quad is exactly planar (δₑ = 0) this is
-immediate from (★★): every point of F(t) has n̂ₑ-elevation exactly (base) + t, so with
-a planar base each face lies **entirely in a plane** (Fact C(ii)), the two planes are
-parallel, and the physical thickness is Δt exactly, everywhere.
+The five modules now have nearly the same δ, about 0.01 mm. This is not rounding: the
+module's outer w faces are flat, but the surfaces between them blend two flat faces that
+are neither parallel nor the same shape, and such a blend is slightly curved. Under the
+previous corner table δ ranged from 0.0010 mm (SUMO3) to 0.099 mm (SUMO1); the revision
+lowered it about eightfold on SUMO1 and raised it about tenfold on SUMO3, with limits well below
+0.001 % either way.
 
-**Theorem 2(ii) — general bound.** Write the offset field between corresponding
-points (Theorem 1) as V = Δt·n̂ₑ + V_tan. Each corner term has
-|tangential part| = Δt·tan θᵢ, and V is a convex combination of those terms (μᵢ ≥ 0,
-Σμᵢ = 1), so |V_tan| ≤ Δt·tan θ_max. Treating face F(t_far) as a graph over the
-n̂ₑ-plane with slope ≤ tan αₑ, the distance from a point of F(t_near) to F(t_far)
-along the local normal deviates from Δt by at most
+**Why SUMO3 used to be so flat.** The curvature of an in-between surface has two sources:
 
-    |T − Δt| ≤ Δt · ( tan θ_max · tan αₑ  +  ½ αₑ² ).
+1. **Built in.** The outer w faces are about 12° apart, and because the module fans out,
+   one face's quadrilateral is about 7 mm more distorted than the other's (the difference
+   of their twist vectors C₀₀ − C₁₀ − C₀₁ + C₁₁). Blending them curves the middle surface
+   by about −10 to −12 µm in every module. The revised table shows this directly, since its
+   I and A faces are flat; so did the previous table's SUMO4, whose I/A faces were already
+   flat to about 2 µm.
+2. **Inherited from bent I/A faces.** The in-between surfaces span from the I face to the
+   A face, so a bend in those faces carries over into them.
 
-(The two terms are |V_tan·ν| ≤ Δt·tan θ·sin αₑ and Δt·(1 − cos αₑ). Strictly this
-bounds the distance to F(t_far)'s *tangent plane* at the corresponding point rather
-than to the surface; the difference is second order in the patch curvature and, at
-αₑ ~ 5·10⁻⁴ rad over a face of ~10² mm, far below every figure quoted here.)
-
-**Form the bound per module** — θ and αₑ are both per-module quantities, and the
-worst of each lives on a different module (θ_max = 11.44° on SUMO5, αₑ = 0.0275° on
-SUMO1). Pairing the two global worst cases gives a valid but needlessly loose
-0.0097 %; evaluated honestly per module the maximum is **SUMO1 at 0.0079 %**:
-
-    |T − Δt| / Δt ≤ tan(9.31°)·tan(0.0275°) + ½(4.80·10⁻⁴)² ≈ 7.9·10⁻⁵ = 0.0079 %,
-
-i.e. **≤ 24 nm on the 300 µm substrate and ≤ 0.09 nm on the 1.1 µm converter**. The
-two error factors are a *product* of small terms: the tangential slack of the offset
-only matters to the extent that the face is not flat, and vice versa. ∎
-
----
-
-## 6. Independent numerical cross-check
-
-`geometry/sumo/verify/verify_constant_thickness.py` rebuilds each slab's 8 corners in
-python from `SumoEnvelopeData.hh` using the recipe of §3, forms the two large faces as
-bilinear patches, and evaluates |(x_far − x_near) · ν| on a 7×7 grid per face for
-**every cassette of all 5 modules**. It exits nonzero if any wall breaches its own
-module's analytic bound, so §5 is enforced rather than asserted.
-
-| part | worst deviation (all modules, all cassettes) | applicable bound |
-|---|---|---|
-| Cathode Al substrate | 0.0027 % (SUMO1) | 0.0079 % |
-| Cathode B₄C coats | 0.0027 % (SUMO1) | 0.0079 % |
-| Haube Al w-caps | 0.0019 % (SUMO1) | 0.0079 % |
-| Haube/lining B₄C w-caps | 0.0019 % (SUMO1) | 0.0079 % |
-| Inter-cassette air gap | 0.0019 % (SUMO1) | 0.0079 % |
-| u-rails (Al and B₄C) | 0.0000 % | — (Fact A, not Theorem 2) |
-| wire-side walls (twisted faces) | 0.3988 % (SUMO1) | 0.4586 % |
-
-**The wire-side row needs its own bound, not §5's.** Those envelope faces are
-genuinely twisted, so the band quads carry a much larger αₑ; 0.39 % is *not* inside
-the 0.0079 % of the node faces and never was. Evaluating Theorem 2(ii) with the band
-quantities (audit rows `band …`) gives the comparison that actually holds:
+Signed δ of the middle surface (w = 0.5), with the bend of the I and A faces (the same
+fourth-corner distance, measured on those faces):
 
 | | SUMO1 | SUMO2 | SUMO3 | SUMO4 | SUMO5 |
 |---|---|---|---|---|---|
-| band δ [mm] | 0.5384 | 0.0710 | 0.0268 | 0.0004 | 0.0015 |
-| band αₑ [°] | 1.5909 | 0.0873 | 0.0417 | 0.0006 | 0.0024 |
-| band bound [%] | 0.4586 | 0.0263 | 0.0128 | 0.0002 | 0.0009 |
-| **measured [%]** | 0.3988 | 0.0231 | 0.0104 | 0.0002 | 0.0008 |
+| previous table: middle surface [µm] | +99.1 | −47.4 | **−0.6** | −11.2 | −10.6 |
+| previous table: I / A face [µm] | −1077 / +1070 | +135 / −213 | −107 / +105 | −2 / −1 | −12 / +10 |
+| revised table: middle surface [µm] | −12.3 | −11.6 | −10.4 | −10.9 | −10.2 |
+| revised table: I / A face [µm] | −0.9 / +0.9 | −0.4 / −0.7 | −0.4 / −0.5 | +1.1 / −0.5 | −0.1 / +0.1 |
 
-Every row sits inside its own module's bound — 11–19 % headroom on SUMO1–3 and SUMO5;
-SUMO4's measurement and bound agree to the printed four decimals.
+SUMO1 and SUMO3 had the same pattern of I/A bending, SUMO1's about ten times larger. On
+SUMO1 it added about +111 µm to the built-in −12 µm. On SUMO3 it added about +10 µm, which
+almost exactly cancelled the built-in −10.5 µm and left −0.6 µm. So SUMO3's flatness was a
+coincidence caused by the bent faces the revision corrected; its present δ is the normal
+value for a module of this design, not a defect.
 
-**Gas clearances (Corollary 1b).** Here the gas face and the wall face it looks at are
-built on *different* footprints — one voxel cell against the whole module (coat) or
-the extrapolated cap footprint (lining) — so the audit maps both to matched (u,v)
-before measuring. Theorem 2's same-footprint bound does not apply; what remains is the
-chord mismatch of §3 times tan αₑ, gated on absolute deviation instead:
+The worst module is SUMO4:
 
-| clearance | nominal | worst deviation |
+    |T − Δt| / Δt  ≤  tan(10.62°) · tan(0.0026°) + ½ (4.5·10⁻⁵)²  ≈  8.5·10⁻⁶  =  0.00085 %
+
+That is **at most 2.5 nm on the 300 µm substrate and 0.009 nm on the 1.1 µm coat**. The
+limit is evaluated per module. Combining the worst θ (SUMO5) with the worst α (SUMO1)
+would give 0.0012 %, which is still valid but looser than necessary.
+
+---
+
+## 6. Numerical check
+
+`geometry/sumo/verify/verify_constant_thickness.py` rebuilds the thickness faces in
+Python from `SumoEnvelopeData.hh`, as bilinear patches. For **every cassette of all 5
+modules** it samples each pair of faces on a 7 × 7 grid and measures the distance between
+matching points along the local normal. It reads all thicknesses and clearances from
+`DetectorConfig.hh`, so it always checks the configuration that is actually built. It
+fails if any wall deviates by more than 1 %, or by more than 5 % above its own limit
+from §5 or §7.
+
+| Part | Worst deviation (all modules, all cassettes) | Limit |
 |---|---|---|
-| gas ↔ cathode B₄C coat (`gas_side_margin_inner`) | 1 µm | 0.0266 % = **0.27 nm** |
-| gas ↔ haube B₄C lining (`gas_conv_gap`) | 1 µm | 0.0704 % = **0.70 nm** |
+| Al cathode substrate | 0.00041 % (SUMO4) | 0.00085 % |
+| B₄C cathode coat | 0.00041 % (SUMO4) | 0.00085 % |
+| Haube Al caps | 0.00041 % (SUMO4) | 0.00085 % |
+| Haube B₄C lining caps | 0.00041 % (SUMO4) | 0.00085 % |
+| Air gap between neighbouring cassettes | 0.00041 % (SUMO4) | 0.00085 % |
+| Strip-end rails, Al and B₄C | 0.0000 % | exact (§7) |
+| Side walls, Al and B₄C | 0.00024 % (SUMO1) | 0.00032 % (§7) |
 
-The percentages here are larger than they were at the earlier 10 µm clearances while the
-physical deviations are *smaller*: the mismatch is set by envelope curvature, not by the
-clearance, so shrinking the clearance shrinks only the denominator. This is why the audit
-gates these two rows on a fixed 10 nm absolute budget rather than a relative one
-(`verify_constant_thickness.py`, `row_tolerance`).
+The script prints percentages to four decimals, so most of these rows show as 0.0003 %–
+0.0004 % in its own output; the figures above carry one more digit.
 
-**What the audit does and does not cover.** It now also measures the Fact A residual
-that `CellAbout` silently absorbs (row `Fact A z-slip`, ≤ 1.7·10⁻⁶ mm, Corollary A2),
-and the u-rail row measures the real z-extent off `local()` rather than re-evaluating
-(p_wall − p_conv)·d_strip, which is Althick by construction and would test nothing. It
-does **not** instantiate `G4GenericTrap`: Fact D remains a source-inspection argument
-(§2), not a measurement. Numbers above regenerated 2026-08-07, at the 1 µm clearances
-of commit dd5ce44; the audit now parses them from DetectorConfig.hh rather than
-mirroring them, so this table cannot silently describe a retired configuration again.
+How closely the script copies the C++ builder differs by part:
 
----
+- **Cathode substrate and + coat**: exactly the recipe of §3. The − coat is its mirror
+  image and is not measured separately; Theorem 1 covers it.
+- **Caps, side walls, rails**: a simplified version. For the caps, the script uses a
+  rectangular (u, v) range instead of the builder's per-corner edge push (§7). For side
+  walls and rails, it trims the w range with a fixed step instead of the builder's
+  per-corner offset. By Theorem 1 the thickness does not depend on either choice, but
+  these rows measure a slightly different solid from the one Geant4 builds.
 
-## 7. What you need to check in the code
-
-The entire proof reduces to five mechanical checks:
-
-1. **(★)**: `WNodeShift` returns `(t / w_node_n_[e].dot(D)) * D` with
-   `D = LocalCorner(u,v,1) − LocalCorner(u,v,0)` (`SumoVoxelGrid.cc:132-139`).
-   Dotting with `w_node_n_[e]` gives t — by inspection.
-2. **Corner tables**: `nodeSlab` assigns t_near to lateral corners 0,1 and t_far to
-   corners 2,3, all at w = w_c (`EndcapDetectorBuilder.cc:122-124`), and `cellOf`
-   evaluates them at both strip ends u ∈ {0,1} (`:89-97`). Hence the lateral faces
-   (0,1) and (2,3) are precisely the t_near and t_far offset patches.
-   **This index pattern is not universal — check which pair carries the thickness for
-   each slab family.** `capSlab` (`:184-186`) repeats it, but `vSlab` (`:212-214`)
-   pairs `tt = {t0,t1,t1,t0}` against `cw = {wA,wA,wB,wB}`, rotating the table by one
-   index: its two large faces are the lateral pairs **(1,2) and (3,0)**, with the
-   corner correspondence 0↔1, 3↔2. Theorem 1 applies unchanged under that pairing, but
-   a reader who inspects facets (0,1) and (2,3) on a v-wall is looking at its narrow
-   end cuts, not its thickness.
-3. **Δt values**: the three `nodeSlab` calls (`:129-131`) — differences are
-   Althick, Bthick, Bthick (table in §1).
-4. **Facet identification**: `CellAbout` places `pn` at −halfz and `pf` at +halfz
-   with a joint relabeling only (`SumoVoxelGrid.cc:168-190`); `G4GenericTrap`'s
-   lateral faces are the ruled surfaces through consecutive corner pairs (Fact D).
-5. **Horizontality**: Fact A rests on the measured V∥H planarity (≤2·10⁻⁶ mm), which
-   makes `WNodeShift` offsets z-free and the z-polygons valid (Corollaries A1, A2).
-   Its residual is absorbed silently — `CellAbout` keeps only corner 0's z — so the
-   quantity to watch is the audit's `Fact A z-slip` row, ≤1.7·10⁻⁶ mm.
-
-Everything else is the arithmetic of §4–§5.
+The script does **not** create `G4GenericTrap` objects: Assumption B rests on reading the
+Geant4 source, not on a measurement. The numbers above were produced on 2026-09-29 from
+the header generated from Rev 16Sep2026, at the 1 µm clearances of commit dd5ce44. Run on
+the previous header, the same script reproduces the previous edition of this document
+exactly (e.g. 0.3988 % on SUMO1's side walls, limit 0.4586 %), so the changes above come
+from the corner table alone.
 
 ---
 
-## 8. Extensions and limits of the theorem
+## 7. The other haube parts
 
-* **Haube w-caps** (`capSlab`, `EndcapDetectorBuilder.cc:182-196`): identical
-  structure — same `WNodeShift`, same corner-table pattern, offsets
-  (±gap/2, ±(gap/2+Althick)) and (±(gap/2+Althick), ±(gap/2+Althick+Bthick)).
-  Theorems 1 and 2 apply verbatim; the extrapolated footprint (−p_v … 1+p_v) is
-  harmless because Facts A–C are polynomial identities valid for all (u,v). Theorem 1
-  in particular is untouched: (★) is per corner and depends only on n̂ₑ, which is
-  cached from the un-extrapolated quad. Theorem 2 is likewise unaffected in practice —
-  the extrapolation is p_u, p_v ~ 10⁻³, far too small to move the sampled αₑ at the
-  quoted precision — and the caps measure 0.0019 % (§6).
-* **Wire-side walls** (`vSlab`, `:210-222`, via `VSideShift`,
-  `SumoVoxelGrid.cc:141-155`): Theorem 1 holds *exactly* with the band-quad normal
-  in place of n̂ₑ and lattice v-lines in place of w-lines — the identity (★) is the
-  same one line, and Fact A gives ẑ·D = 0 for the v-lines just as for the w-lines, so
-  the z-polygons stay valid. Two differences from the node slabs, both real:
-  the corner table is **rotated by one index** (large faces are the lateral pairs
-  (1,2) and (3,0) — see §7 check 2), and the band normal is recomputed per cassette
-  from `(w_lo, w_hi)` rather than taken from `w_node_n_`. Only Theorem 2 weakens:
-  those envelope faces are genuinely twisted (band non-planarity 0.5384 mm on SUMO1
-  against 0.0991 mm for its node quads), so αₑ rises to 1.59° and the bound to
-  0.4586 %; the measured deviation is 0.3988 % on SUMO1, inside it (§6) — and still
-  ~100× better than the ±40 % of the superseded construction.
-* **u-rails** (`zSlab`, `:199-207`): thickness is a z-extent, not an offset pair, so
-  neither Theorem applies and no `WNodeShift` is involved. By Fact A z is affine in u,
-  so (p_wall − p_conv)·d_strip = Althick and p_conv·d_strip = Bthick identically. The
-  one residual is that `CellAbout` reads the extent off corner 0's (v,w) while
-  `d_strip` is defined from the quad *centroids*: the two agree only to the Fact A
-  residual, which is why §6 measures this row off `local()` instead of re-evaluating
-  the identity. Measured deviation: 0.0000 % (below 10⁻⁶ relative) on all 5 modules.
+### Caps
 
-## 9. Caveat on "verifying" with the overlap census
+A cap is built like the cathode plate (`capSlab`): offsets from the cassette's boundary
+surface (w = 2k/N_c or (2k+2)/N_c) instead of the cathode surface, with the same corner
+table. The Al cap spans heights gap/2 to gap/2 + Althick, and its B₄C lining
+gap/2 + Althick to gap/2 + Althick + Bthick, both measured inward.
 
-The `/geometry/test` census **cannot resolve these tolerances**, and it has a
-documented false-positive mode on twisted `G4GenericTrap` pairs (reports of 8–44 µm
-"overlaps" on volumes proven separated by exactly 11.1 µm — including an impossible
-"44 µm depth" inside the 1.1 µm coat). See the memory note
-`census-checker-false-positives` (2026-07-17) for the full evidence chain.
+There is one addition. The cap's edges at v = 0 and v = 1 are pushed outward so that they
+reach the outer surface of the side walls (`VSideShift`). The push is along the v-line
+through the corner. P is linear in v, so pushing along the v-line is the same as
+extending v slightly beyond [0, 1]. The cap's u range is similarly extended slightly
+beyond [0, 1].
 
-Corollary 1b now puts a number on the mismatch. The gas-to-coat clearance is
-`gas_side_margin_inner` = 1 µm uniformly, deviating by at most **0.27 nm** over every
-cassette of all 5 modules (§6). The census's largest reported overlap on that pair is
-44 µm — wrong by a factor of ~3·10⁴, and larger than the entire clearance it claims to
-have consumed. The constructive guarantees proven here are strictly stronger than
-anything the census can resolve.
+- **Theorem 1 still holds exactly.** The push depends only on the corner's v side, its u
+  and the wall thickness. So matching corners of the near and far faces get the same
+  push, and it cancels in x_far − x_near.
+- **Theorem 2 is unaffected** in practice. The extension is about 10⁻³ in u and v, far too
+  small to change α at the quoted precision.
 
-This is a statement about *scale*, not a blanket dismissal. The census remains the
-right tool for gross errors and would have caught the ±40 % defect this construction
-replaced. Cite this section against sub-µm reports on constant-thickness pairs — not
-against a census finding in general.
+### Side walls
+
+A side wall is built with the same method, applied to the side face v = 0 or v = 1
+instead of a w surface (`vSlab`). Corners move outward along v-lines, and n̂ is replaced
+by the normal of the side face between the cassette's two boundary surfaces, recomputed
+for each cassette. Theorem 1 holds exactly, with the same proof. By Assumption A,
+v-lines have no z component either, so the end faces stay valid.
+
+Two details differ from the cathode:
+
+- The corner table is rotated by one position: offsets `{t0, t1, t1, t0}` against
+  w = `{w_lo, w_lo, w_hi, w_hi}`. The thickness faces are therefore side faces (1,2) and
+  (3,0), with corner 0 matching 1 and 3 matching 2. Side faces (0,1) and (2,3) are the
+  wall's narrow ends. Keep this in mind when inspecting the code.
+- The wall's ends stop just short of the caps (per-corner offset `WNodeShift(ce, ±tw)`).
+  This offset is the same for matching corners and cancels.
+
+Theorem 2 is **tighter** here than for the cathode. The side faces v = 0 and v = 1 are
+among the faces the revised workbook made flat, and each wall covers only one cassette's
+strip of such a face. So δ is at most 0.45 µm, which is the 1 µm rounding of the
+workbook's corner values, against about 10 µm for the cathode surfaces. The measured values
+stay inside their own module's limit (audit rows `band …`):
+
+| | SUMO1 | SUMO2 | SUMO3 | SUMO4 | SUMO5 |
+|---|---|---|---|---|---|
+| δ [µm] | 0.445 | 0.241 | 0.123 | 0.180 | 0.012 |
+| α [°] | 0.00131 | 0.00030 | 0.00017 | 0.00030 | 0.00002 |
+| θ_max [°] | 8.05 | 9.00 | 9.89 | 10.92 | 11.45 |
+| limit [%] | 0.00032 | 0.000083 | 0.000051 | 0.00010 | 0.0000073 |
+| **measured [%]** | 0.00024 | 0.000071 | 0.000042 | 0.000086 | 0.0000063 |
+
+The margin below the limit is 14–26 %. With the previous corner table these faces were
+the most twisted surfaces in the module: δ was 0.54 mm on SUMO1, the limit 0.4586 % and
+the measured deviation 0.3988 %. The revised table lowers that deviation about 1 700-fold,
+to 0.7 nm on the 300 µm wall.
+
+### Strip-end rails
+
+A rail's thickness runs along z, not along an offset direction (`zSlab`). Neither
+theorem is needed. By Assumption A, z is linear in u, so a rail from u = −p_wall to
+u = −p_conv has z extent (p_wall − p_conv) · d_strip = Althick exactly, where d_strip is
+the z distance between front and back faces. The only residual is that `CellAbout` reads
+the z extent at corner 0 while d_strip is computed from face centroids. These agree to
+the Assumption A residual, so the audit measures the actual z extent: 0.0000 %
+(below 10⁻⁶ relative) on all 5 modules.
+
+---
+
+## 8. Gas clearances
+
+The gas volumes are kept a small distance (1 µm) away from the walls they face, so that
+no two surfaces coincide. Both sides of each clearance are built with the method of §3,
+as offsets from the same surface:
+
+- gas ↔ cathode coat: the gas face is at height Althick/2 + Bthick +
+  `gas_side_margin_inner` from the cathode surface, and the coat's outer face at
+  Althick/2 + Bthick;
+- gas ↔ haube lining: the gas face is at gap/2 + Althick + Bthick + `gas_conv_gap` from
+  the boundary surface, and the lining's inner face at gap/2 + Althick + Bthick.
+
+The two faces cover different (u, v) ranges: the gas face spans one voxel, the coat
+spans the whole module. So Theorem 1, which compares faces over the same range, does not
+apply directly. A second fact does:
+
+**Height is exact over any rectangular (u, v) range.** At fixed w, the height of
+P(u, v, w) is a bilinear function of (u, v), and a weighted average of four corners
+reproduces a bilinear function exactly. Each corner then adds exactly t, by (★). So a
+face built as an offset t from a surface, over any rectangle [u₀, u₁] × [v₀, v₁], has
+
+    n̂ · x  =  n̂ · P(u, v, w)  +  t        at every (u, v) of the face.
+
+Two faces offset from the same surface are therefore separated in height by exactly
+the difference of their offsets at every (u, v), even when one spans one voxel and the
+other the whole module. So the gas ↔ coat clearance is exactly `gas_side_margin_inner`
+along n̂, uniformly across the module.
+
+For the gas ↔ lining clearance this holds only approximately. The cap's edge push (§7)
+makes its (u, v) range not quite a rectangle, which leaves a residual equal to the
+product of two tiny quantities (the non-flatness of the surface times how much the push
+changes between the two strip ends).
+
+**Why the measured clearances still deviate slightly.** The offset distance along a
+w-line, t / cos θ, changes across the surface (on SUMO1 from t · 1.00001 to t · 1.0079),
+and not linearly in (u, v). The built face passes through the correct corners and, at
+every (u, v), sits at the correct height. But it is shifted sideways relative to the
+ideal surface at constant distance t. Within one plate this does not matter, because both
+faces are built over the same range and shift together. Between faces built over
+different ranges, the sideways shifts differ. Measured along the local normal instead of
+n̂, that difference times the tilt gives:
+
+| Clearance | Nominal | Worst deviation |
+|---|---|---|
+| gas ↔ cathode B₄C coat (`gas_side_margin_inner`) | 1 µm | **0.010 nm** (0.0010 %, SUMO1) |
+| gas ↔ haube B₄C lining (`gas_conv_gap`) | 1 µm | **0.023 nm** (0.0023 %, SUMO1) |
+
+These deviations come from the surface shape, not from the clearance. When the
+clearances were reduced from 10 µm to 1 µm (under the previous corner table), the
+deviation in nm barely changed while the percentage grew about 7.6-fold. The audit
+therefore checks these two rows against a fixed 10 nm budget rather than a percentage
+(`row_tolerance` in the script). With the previous corner table the two deviations were
+0.27 nm and 0.70 nm; they shrank about 26- and 31-fold because the tilt α on SUMO1 fell
+about eightfold (§5).
+
+---
+
+## 9. Why the Geant4 overlap check cannot confirm this
+
+The Geant4 overlap check (`/geometry/test`, run by
+`macros/check_endcap_overlaps_census.mac`) reports overlaps on these solids that do not
+exist. The cause is not the geometry but `G4GenericTrap::Inside()`, which for some
+nearly-flat twisted solids classifies points up to about 50 µm *outside* the solid as
+inside.
+
+Measured on 2026-09-29 with Geant4 11.4.2 (frontal endcap, 2 sectors):
+
+- **Overlap census.** With the revised corner table it reports 89 endcap overlaps, all
+  between SUMO5's outermost gas voxels (wire 15) and the adjacent haube side wall or its
+  lining, up to 36 µm deep. One report has a gas voxel "fully encapsulating" a 1.1 µm
+  lining slab. With the previous corner table it reported 103, all between SUMO3 gas
+  voxels and the cathode plate or its coats. The ~50 µm Mantel haube/shielding overlaps
+  (42 reports) are the same in both runs and unrelated.
+- **The exact geometry has none of them.** Sampling every SUMO5 wire-15 gas voxel's
+  surface against its side wall gives 0.00 µm penetration. The point Geant4 reported for
+  the 30.4 µm case lies on the wall's inner surface and 2.08 µm *outside* the gas voxel,
+  computed from the solid's exact cross-section at that height.
+- **`G4GenericTrap` misjudges it.** Built as a standalone `G4GenericTrap` from the same
+  8 vertices, that gas voxel answers `Inside() = kInside`, `DistanceToOut() = 30.4 µm`
+  for the reported point. Moving one of its vertices by 10⁻⁷ mm changes the answer to
+  `kOutside`, `DistanceToIn() = 2.08 µm`, which is correct.
+- **Scope.** 19.3 million test points placed 5 µm outside the side faces of every endcap
+  solid (one copy per cassette): Geant4 calls 5 624 of them inside with the revised table
+  (SUMO5 wire-15 gas voxels up to 36 µm, Al haube slabs of SUMO2–5 up to 8 µm) and 5 733
+  with the previous table (SUMO3 gas voxels up to 52 µm, SUMO4 Al haube slabs up to 8 µm). The defect is as
+  common with either table; the revision only moves where it occurs.
+
+The gas voxel examined in detail is flagged as twisted by Geant4 and has one side face
+whose reported twist angle is exactly 0. That pattern alone does not predict the failure:
+134 endcap solids share it with the revised table, and the 48 SUMO5 cathode-coat and
+lining slabs among them have no misjudged points. The census logs are not in the
+repository; re-run the macro and the probe before quoting these figures again.
+
+For comparison: the gas ↔ lining clearance is 1 µm and uniform to within 0.023 nm (§8).
+A 36 µm report on that pair exceeds the entire clearance 36-fold.
+
+This does not make the overlap check useless. It is the right tool for large errors, and
+it would have caught the ±40 % defect of the earlier construction. Use this section to
+answer overlap reports of up to ~50 µm on the solids proven here, not to dismiss the
+check in general. Because tracking uses the same `Inside()` method, the defect can also
+misplace particles by similar distances near the affected faces; that is a Geant4 matter
+outside the scope of this proof.
+
+---
+
+## 10. What to check in the code
+
+The proof depends on five things in the code:
+
+1. **(★)**: `WNodeShift` returns `(t / w_node_n_[e].dot(D)) * D`, with
+   `D = LocalCorner(u,v,1) − LocalCorner(u,v,0)`. Its component along `w_node_n_[e]` is t.
+2. **Corner tables**: `nodeSlab` gives t_near to corners 0, 1 and t_far to corners 2, 3,
+   all at w = w_c, and `cellOf` evaluates them at both strip ends. So side faces (0,1) and
+   (2,3) are the near and far faces. `capSlab` uses the same pattern. `vSlab` is rotated
+   by one position (§7): its thickness faces are (1,2) and (3,0).
+3. **Offsets**: the three `nodeSlab` calls give thicknesses Althick, Bthick, Bthick (§3).
+4. **Face assignment**: `CellAbout` puts `pn` at −halfz and `pf` at +halfz and reorders
+   both end faces the same way. `G4GenericTrap` side faces are the bilinear patches
+   between consecutive corners (Assumption B).
+5. **Parallel front and back faces**: Assumption A makes the offsets free of z and the
+   end faces valid. Its residual is absorbed silently when `CellAbout` keeps only corner
+   0's z. Watch the audit row `Fact A z-slip` (currently ≤ 2.0·10⁻⁶ mm).
+
+Everything else is the arithmetic of §4 and §5.
+
+---
+
+## Appendix: where each piece is in the code
+
+| Item | Code |
+|---|---|
+| module corners C_ijk | `SumoEnvelopeData::kSumoCorners`, index i·4 + j·2 + k |
+| P(u,v,w) | `SumoVoxelGrid::LocalCorner`, `SumoVoxelGrid.cc:94-109` |
+| local frame, ẑ | `SumoVoxelGrid.cc:56-63` |
+| n̂ | `FaceNormal` (`SumoVoxelGrid.cc:118-124`), cached in `w_node_n_` (`:72-79`) |
+| w-line direction D and offset t·D/(n̂·D) | `WNodeShift`, `SumoVoxelGrid.cc:126-133` |
+| v-line offset for side walls and cap edges | `VSideShift`, `SumoVoxelGrid.cc:135-149` |
+| corners → `G4GenericTrap` input | `MakeCell` / `CellAbout`, `SumoVoxelGrid.cc:151-182`; `halfz` at `:166`; clockwise reordering at `:155-162` |
+| 8 corners of a slab | `cellOf`, `EndcapDetectorBuilder.cc:121-129` |
+| cathode surface w_c | `wc`, `EndcapDetectorBuilder.cc:162` |
+| cathode plate | `nodeSlab` and its three calls, `EndcapDetectorBuilder.cc:164-174` |
+| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:227-236` |
+| haube rails | `zSlab`, `EndcapDetectorBuilder.cc:255-261` |
+| haube side walls | `vSlab`, `EndcapDetectorBuilder.cc:268-276` |
+| gas-face offsets | `SumoVoxelGrid.cc:39-40` (distances), `:209-225` (corners) |
+| clearance values | `DetectorConfig.hh:192-228` |
