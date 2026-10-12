@@ -60,15 +60,14 @@ void CreatePowtexTree()
      
      cout<<"Reading the data file..."<<endl;
      
-      while (!fin.eof())
+      // read an entire row and store it in a string variable 'line';
+      // getline() returns the stream which has conversion to bool
+      // for if-like usage indicating whether the read was successful
+      while (getline(fin, line))
        {
         
         row.clear();
         
-        // read an entire row and store it in a string variable 'line'
-        
-        getline(fin, line);
-
        // used for breaking words
         
         stringstream s(line);
