@@ -84,6 +84,9 @@ void CreatePowtexTree()
         
         	}
 
+        // #TODO decide what to do with the blank or truncated lines
+        // if (row.size() < 14) continue;   // blank or truncated line
+
 	    tof=stol(row[0]);
         step_no=stod(row[1]);           // step number of the track
         coat=stod(row[2]);           // event origin =10 if cathode, =20 if housing 
