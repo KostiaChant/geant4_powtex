@@ -81,6 +81,8 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
   // G4GenericTrap input this builder produced. geometry/sumo/verify/check_wall_closure.py
   // measures THIS instead of re-deriving the construction, so it cannot drift from the
   // builder. Enable with POWTEX_DUMP_SOLIDS=<path>; off (and free) otherwise.
+  // PowtexConstruction::Construct deletes the file before each geometry build, and
+  // the frontal and rear builders then both append to it.
   std::ofstream dump;
   if (const char* path = std::getenv("POWTEX_DUMP_SOLIDS")) {
     dump.open(path, std::ios::app);

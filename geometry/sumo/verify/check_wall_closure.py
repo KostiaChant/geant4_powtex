@@ -1,43 +1,58 @@
 #!/usr/bin/env python3
-"""Verify that every SUMO haube wall closes onto its cap, with constant thickness.
+"""Check that the walls of every SUMO cassette housing meet without gaps.
 
-Two layers, because neither alone is enough:
+Each endcap cassette sits in an aluminium housing ("Haube"), lined on the inside with B4C.
+The housing has:
+  - two caps: the large walls facing the neighbouring cassettes   (solid names _wlo, _whi)
+  - two side walls, at the ends of the wire direction              (_vlo, _vhi)
+  - a front and a back wall, at the ends of the strip direction     (_ulo, _uhi)
+The side, front and back walls must reach the caps, leaving only the 1 um clearance
+`wall_seam`.
 
-  ASSERTIONS  reconstruct the intended geometry from the envelope
-              (include/endcap/SumoEnvelopeData.hh) and check closure / thickness /
-              footprint / gas flanking. Every measurement is PER CORNER along that
-              corner's own lattice line, which is the only correct metric here: the side
-              walls are twisted and the node quads are non-planar, so a constant-normal
-              -thickness slab is a curved shell. Projecting such a solid onto any single
-              fitted direction over-measures its thickness (0.57 mm instead of 0.30 mm on
-              SUMO1's _vlo) -- global-projection checks report false failures.
+The check has two steps.
 
-  AGREEMENT   compare that reconstruction, vertex for vertex, against the solids the
-              builder ACTUALLY created. `EndcapDetectorBuilder` dumps every placed
-              G4GenericTrap when POWTEX_DUMP_SOLIDS is set. This is what stops the
-              reconstruction from silently drifting away from the C++: if the builder
-              changes and this file does not, the agreement layer fails even though the
-              assertions still pass.
+1. Rebuild and measure. Python rebuilds the intended solids from the 8 corner points of
+   each module type (include/endcap/SumoEnvelopeData.hh) and the thicknesses in
+   DetectorConfig.hh, then checks (allowed error/tolerance TOL):
 
-Generate the dump (about a second, geometry only, no beamOn):
+     closure    the side, front and back walls end exactly at the cap's inner surface
+     thickness  the side wall's aluminium is exactly Althick thick
+     footprint  the cap reaches exactly to the side wall's outer surface
+     flanking   the B4C lining reaches at least as close to the cap as the gas does
+     gas min    the thinnest gas plane is still thicker than zero
+
+   Every distance is measured at each corner separately, along that corner's own grid
+   line. The module's faces are slightly twisted, so a wall of constant thickness is a
+   curved shell. Measuring it along one common direction overstates its thickness
+   (0.57 mm instead of 0.30 mm for SUMO1's _vlo wall) and reports errors that are not there.
+
+2. Compare with the C++ (printed as "agreement" / "vs built"). The rebuilt solids are
+   compared, corner by corner, with the solids EndcapDetectorBuilder actually created; it
+   writes them to a file when POWTEX_DUMP_SOLIDS is set (allowed difference AGREE_TOL).
+   Without this step, a change to the C++ that is not repeated here would go unnoticed,
+   because step 1 would still pass.
+
+Create the file (about a second; it builds the geometry and simulates no neutrons). It
+holds every endcap side enabled in DetectorConfig.hh, and each side found is checked:
 
     POWTEX_DUMP_SOLIDS=SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
 
-then run:
+Then run (also needs numpy):
 
-    /home/kostiantyn/miniforge3/envs/powtex-venv/bin/python3 \
-        geometry/sumo/verify/check_wall_closure.py [--dump PATH]
+    mamba run -n cxx_geant4 python geometry/sumo/verify/check_wall_closure.py [--dump PATH]
 
-Without a dump the assertions still run, and the agreement layer reports SKIPPED.
+If the file is missing or holds no solids, the check stops with an error before running
+either step.
 
-Why this exists: the wall/cap butt joints are separations of a few micrometres, far below
-what `macros/check_endcap_overlaps_census.mac` can see -- and the census only reports
-*overlaps*, never holes. A wall that stops short of its cap leaves the gas laterally
-uncovered and the census stays silent. That is the defect this catches.
+Why this check exists: the gaps it looks for are a few micrometres wide, and Geant4's
+overlap check (macros/check_endcap_overlaps_census.mac) reports only volumes that overlap,
+never gaps. A side wall that stops short of its cap leaves the gas uncovered at the side,
+and the overlap check says nothing.
 """
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -50,28 +65,38 @@ from read_headers import (  # noqa: E402
 
 DEFAULT_DUMP = ROOT / "SumoSolidDump.txt"
 
-TOL = 0.010      # mm; residual budget for the assertions
-# Reconstruction vs. built geometry. The floor is not round-off: G4GenericTrap forces both
-# z-faces onto a single z, so the builder collapses the V/H faces' residual non-planarity
-# (<=1.9 nm here) while this reconstruction keeps each corner's own z. Measured deviation
-# is half that spread (correlation 0.99, ratio 0.53) -- unavoidable and physically
-# irrelevant. 100 nm sits 50x above it and 100x below TOL, so it still catches any real
-# recipe drift, which would show up at micrometres or more.
+TOL = 0.010      # mm; largest allowed error in step 1
+# Largest allowed difference between the rebuilt and the built solids (step 2).
+# The difference is not zero, and not because of rounding. G4GenericTrap needs its 4 front
+# corners at one common z, and its 4 back corners at another. The real front and back
+# faces are not perfectly flat (up to 1.9 nm), so the C++ moves the corners onto a common
+# z, while this script keeps each corner's own z. The measured difference is about half
+# that spread (ratio 0.53, correlation 0.99): unavoidable, and too small to matter.
+# 100 nm is 50x above it and 100x below TOL, so a real difference between the two
+# constructions, which would be micrometres or more, is still caught.
 AGREE_TOL = 1e-4  # mm
-SAMPLES = np.linspace(0., 1., 5)
+SAMPLES = np.linspace(0., 1., 5)  # grid positions 0, 0.25, ..., 1 where step 1 measures
 
 
-# ── Module-local geometry (mirrors SumoVoxelGrid) ─────────────────────────────────────
-# `at` and the frame below are re-derived here rather than shared with the sibling audit
-# scripts on purpose: they ARE the recipe under test, so importing one copy would make the
-# three scripts agree by construction instead of by agreement. Only the header parsing is
-# shared (read_headers.py).
+# ── Module coordinate frame and grid (same as SumoVoxelGrid) ──────────────────────────
+# This code is deliberately written out here instead of being shared with
+# verify_constant_thickness.py and verify_grid_from_header.py: it is what is being tested.
+# If all three imported one copy, they would agree automatically and an error in it would
+# go unnoticed. Only reading the C++ headers is shared (read_headers.py).
 class Module:
-    """The trilinear envelope of one SUMO module type, in its local frame."""
+    """One SUMO module type: its 8 corners, and points on the grid between them.
+
+    Grid positions run from 0 to 1 in three directions: u steps from strip to strip (front
+    face V to back face H), v from wire to wire (inner I to outer A), and w across all gas
+    planes of the module (L to R). Plane boundary e sits at w = e / Np. All points are
+    returned in the module's own coordinate frame.
+    """
 
     def __init__(self, corners, n_planes):
         self.C = corners
         self.Np = n_planes
+        # Module frame: origin at the centre of the 8 corners; z along the common normal of
+        # the front and back faces; y along the wire direction, made perpendicular to z.
         self.origin = corners.mean(0)
         V, H = corners[0:4].mean(0), corners[4:8].mean(0)
         I, A = corners[[0, 1, 4, 5]].mean(0), corners[[2, 3, 6, 7]].mean(0)
@@ -85,6 +110,7 @@ class Module:
         self.Rinv = np.column_stack([x, y, z]).T
         self.d_strip = (H - V) @ z
         self.d_wire = np.linalg.norm(A - I)
+        # Unit normal of every plane boundary e = 0..Np, pointing towards increasing w.
         toward_w = self.at(.5, .5, 1.) - self.at(.5, .5, 0.)
         self.wn = [self._quad_normal(
             [self.at(0, 0, e / self.Np), self.at(1, 0, e / self.Np),
@@ -92,7 +118,7 @@ class Module:
             for e in range(self.Np + 1)]
 
     def at(self, u, v, w):
-        """Trilinear point at (u,v,w), in the module-local frame."""
+        """Point at grid position (u, v, w): trilinear interpolation of the 8 corners."""
         world = np.zeros(3)
         for i in (0, 1):
             for j in (0, 1):
@@ -103,51 +129,67 @@ class Module:
 
     @staticmethod
     def _quad_normal(q, toward):
+        """Unit normal of the quadrilateral q, turned to point along `toward`."""
         n = np.cross(q[2] - q[0], q[3] - q[1])
         n /= np.linalg.norm(n)
         return -n if n @ toward < 0 else n
 
     def w_shift(self, e, t, u, v):
-        """WNodeShift: offset (u,v) on node e to normal distance t, along its w-line."""
+        """Shift that moves point (u, v) of plane boundary e to distance t from it,
+        measured along the boundary's normal. The point moves along its own grid line
+        in w. Same as SumoVoxelGrid::WNodeShift."""
         D = self.at(u, v, 1.) - self.at(u, v, 0.)
         return (t / (self.wn[e] @ D)) * D
 
     def v_normal(self, side, w0, w1):
-        """Outward unit normal of the side face v=side over the w-band [w0,w1]."""
+        """Outward unit normal of side face v = side (0 or 1), between w0 and w1."""
         q = [self.at(0, side, w0), self.at(1, side, w0),
              self.at(1, side, w1), self.at(0, side, w1)]
         a_dir = self.at(.5, 1., .5) - self.at(.5, 0., .5)
         return self._quad_normal(q, -a_dir if side == 0 else a_dir)
 
     def v_shift(self, side, w0, w1, t, u, w):
-        """VSideShift: offset (u,w) on side face v=side outward by normal distance t."""
+        """Shift that moves point (u, w) of side face v = side outwards, to distance t from
+        the face along its normal. The point moves along its own grid line in v.
+        Same as SumoVoxelGrid::VSideShift."""
         D = self.at(u, 1., w) - self.at(u, 0., w)
-        if side == 0:
-            D = -D
         return (t / (self.v_normal(side, w0, w1) @ D)) * D
 
 
-# ── Reconstruction of every solid EndcapDetectorBuilder creates ───────────────────────
+# ── Step 1a: rebuild every solid that EndcapDetectorBuilder creates ───────────────────
 def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
-    """{solid name: (8,3) module-local vertices}, mirroring EndcapDetectorBuilder."""
+    """Rebuild the solids of one module type, the same way EndcapDetectorBuilder does.
+
+    Returns {solid name: (8, 3) corners in the module frame}. `gap` is the module's
+    cassette_gap, `modN` its type 1..5, and `tag` the endcap side ("EF" or "ER").
+    """
     Al, B, Np = cfg.Althick, cfg.Bthick, mod.Np
     gap2 = gap / 2
+    # Distances of the gas faces from their plane boundary: t_cath on the side of the
+    # central cathode, t_bnd on the side of the cap (cassette boundary).
     t_cath = Al / 2 + B + cfg.gas_side_margin_inner
     t_bnd = gap2 + Al + B + cfg.gas_conv_gap
+    # Where the side, front and back walls end, measured from the cassette boundary:
+    # wall_seam past the inner surface of the cap's aluminium (tw_wall) or of its B4C
+    # lining (tw_coat).
     tw_wall, tw_coat = gap2 + Al + cfg.wall_seam, gap2 + Al + B + cfg.wall_seam
+    # The same lengths as fractions of the grid (u or v from 0 to 1).
     du, dv = cfg.gas_strip_margin / mod.d_strip, cfg.gas_wire_margin / mod.d_wire
     pu_conv, pu_wall = B / mod.d_strip, (B + Al) / mod.d_strip
     out = {}
 
     def cell(uA, uB, cv, cw, sh):
+        """Solid with 4 corners at u = uA and 4 at u = uB; corner i sits at grid position
+        (cv[i], cw[i]), moved by sh(u, i)."""
         return np.array([mod.at(uA, cv[i], cw[i]) + sh(uA, i) for i in range(4)] +
                         [mod.at(uB, cv[i], cw[i]) + sh(uB, i) for i in range(4)])
 
-    for k in range(Np // 2):
+    for k in range(Np // 2):  # cassette k holds gas planes 2k and 2k+1
         sfx = f"_{tag}_M{modN}_K{k}"
         w_lo, w_hi, e_lo, e_hi = 2 * k / Np, (2 * k + 2) / Np, 2 * k, 2 * k + 2
         ce, sg, cwn = [e_lo, e_lo, e_hi, e_hi], [1., 1., -1., -1.], [w_lo, w_lo, w_hi, w_hi]
 
+        # Gas voxels: 16 strips x 16 wires, on both sides (C0/C1) of the central cathode.
         for S in range(16):
             for a in range(16):
                 for side in (0, 1):
@@ -161,6 +203,7 @@ def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
                         lambda u, i, cv=cv, e=e, t_lo=t_lo, t_hi=t_hi:
                         mod.w_shift(e if i < 2 else e + 1, t_lo if i < 2 else -t_hi, u, cv[i]))
 
+        # Central cathode (plane boundary 2k+1): aluminium, with B4C on both sides.
         wc, ec = (2 * k + 1) / Np, 2 * k + 1
 
         def node_slab(tn, tf, wc=wc, ec=ec):
@@ -171,6 +214,10 @@ def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
         out[f"Converter_Cathode_E{sfx}_P"] = node_slab(Al / 2, Al / 2 + B)
         out[f"Converter_Cathode_E{sfx}_M"] = node_slab(-Al / 2 - B, -Al / 2)
 
+        # Housing. cap_slab: a cap at cassette boundary e, from t0 to t1 inside it, reaching
+        # sideways to the side walls' outer surface. z_slab: the front or back wall.
+        # v_slab: a side wall at a wire end. Each wall exists twice: aluminium (Haube_E)
+        # and its B4C lining (Converter_Haube_E).
         def cap_slab(e, wn, sgn, t0, t1, pu, tv):
             cv, tt = [0., 1., 1., 0.], [sgn * t0, sgn * t0, sgn * t1, sgn * t1]
             return cell(-pu, 1. + pu, cv, [wn] * 4,
@@ -209,9 +256,13 @@ def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
     return out
 
 
-# ── Layer 1: assertions on the reconstructed geometry ─────────────────────────────────
+# ── Step 1b: measure the rebuilt geometry ─────────────────────────────────────────────
 def check_module(mod: Module, cfg: Cfg, gap: float):
-    """Worst residual [mm] of each check, and the thinnest gas plane [mm]."""
+    """Run the step 1 checks for one module type.
+
+    Returns the largest error of each check [mm], and the thickness of the thinnest gas
+    plane [mm].
+    """
     Al, B, seam = cfg.Althick, cfg.Bthick, cfg.wall_seam
     gap2 = gap / 2
     t_wall, t_coat = gap2 + Al + seam, gap2 + Al + B + seam
@@ -220,9 +271,9 @@ def check_module(mod: Module, cfg: Cfg, gap: float):
     worst = dict(closure=0., thickness=0., footprint=0., flanking=0.)
     gas_min = np.inf
 
-    # Thinnest gas plane: both w-faces of plane e sit on the same lattice w-line at (u,v),
-    # so their signed separation along it is the plane's local thickness. <= 0 means the
-    # wall stack has eaten the whole plane -- the hard upper bound on cassette_gap.
+    # Thinnest gas plane: the two faces of gas plane e lie on the same grid line through
+    # (u, v), so their distance along that line is the plane's thickness there. Zero or
+    # less means the walls fill the whole plane; this sets the upper limit on cassette_gap.
     for e in range(mod.Np):
         t_lo = t_gas if e % 2 == 0 else t_cat
         t_hi = t_cat if e % 2 == 0 else t_gas
@@ -235,7 +286,11 @@ def check_module(mod: Module, cfg: Cfg, gap: float):
 
     for k in range(mod.Np // 2):
         w_lo, w_hi = 2 * k / mod.Np, (2 * k + 2) / mod.Np
+        # The cassette's two caps: at boundary 2k (w_lo) and 2k+2 (w_hi). sgn points inwards.
         for e, w_node, sgn in ((2 * k, w_lo, +1.), (2 * k + 2, w_hi, -1.)):
+            # closure: shift the end of each side wall by its intended distance from the
+            # cap, then measure the distance actually reached, along the cap's normal.
+            # flanking: the same for the end of the B4C lining.
             for target, key in ((t_wall, "closure"), (t_coat, "flanking")):
                 for v in (0., 1.):
                     for u in SAMPLES:
@@ -244,11 +299,12 @@ def check_module(mod: Module, cfg: Cfg, gap: float):
                         if key == "closure":
                             worst["closure"] = max(worst["closure"], abs(inset - target))
                         else:
-                            # the lining must start no later than the gas, else the gas
-                            # is laterally uncovered over (inset - t_gas)
+                            # The lining must end no farther from the cap than the gas
+                            # does; otherwise a strip of gas (inset - t_gas) wide has no
+                            # lining beside it.
                             worst["flanking"] = max(worst["flanking"], inset - t_gas)
 
-            # side-wall Al thickness across the face
+            # thickness: the side wall's aluminium, measured along the side face's normal
             n = mod.v_normal(0, w_lo, w_hi)
             for u in SAMPLES:
                 w = 0.5 * (w_lo + w_hi)
@@ -256,7 +312,7 @@ def check_module(mod: Module, cfg: Cfg, gap: float):
                 outer = mod.v_shift(0, w_lo, w_hi, B + Al, u, w)
                 worst["thickness"] = max(worst["thickness"], abs(n @ (outer - inner) - Al))
 
-            # cap footprint edge vs the side wall's outer surface
+            # footprint: the cap's edge must reach the side wall's outer surface
             for side in (0., 1.):
                 n = mod.v_normal(int(side), w_lo, w_hi)
                 for u in SAMPLES:
@@ -267,10 +323,14 @@ def check_module(mod: Module, cfg: Cfg, gap: float):
     return worst, gas_min
 
 
-# ── Layer 2: reconstruction vs. the solids the builder actually created ───────────────
+# ── Step 2: compare with the solids the C++ actually built ────────────────────────────
 def load_dump(path: Path):
-    """{solid name: (8,3) module-local vertices}; last record wins, so an appended dump
-    from several geometry builds still resolves to one copy of each solid."""
+    """Read the solid dump: {solid name: (8, 3) corners in the module frame}.
+
+    Each line holds the module type, cassette, name, centre (x y z), half-length in z, and
+    the x, y offsets of the 8 corners from the centre. If a name appears twice, the last
+    line wins.
+    """
     out = {}
     for line in path.read_text().splitlines():
         f = line.split()
@@ -287,13 +347,18 @@ def load_dump(path: Path):
 
 
 def agreement(built: dict, recon: dict):
-    """(max vertex deviation [mm], n compared, names only one side knows about)."""
+    """Compare built and rebuilt solids that have the same name.
+
+    Returns the largest corner distance [mm], the number of solids compared, and the
+    names found in only one of the two.
+    """
     worst, n = 0., 0
     for name, R in recon.items():
         B = built.get(name)
         if B is None:
             continue
-        # order-independent: G4GenericTrap may cycle the vertices for clockwise-ness
+        # G4GenericTrap may reorder the corners so that they run clockwise, so match each
+        # built corner to its nearest rebuilt corner instead of comparing in list order.
         worst = max(worst, np.linalg.norm(B[:, None, :] - R[None, :, :], axis=2).min(1).max())
         n += 1
     return worst, n, sorted(set(recon) ^ set(built))
@@ -305,10 +370,18 @@ def main():
     ap.add_argument("--dump", type=Path, default=DEFAULT_DUMP,
                     help=f"solid dump for the agreement layer (default {DEFAULT_DUMP.name})")
     args = ap.parse_args()
+    if not args.dump.exists():
+        raise FileNotFoundError(
+            f"solid dump {args.dump} not found. Create it with\n"
+            f"    POWTEX_DUMP_SOLIDS={args.dump} ./Powtex macros/dump_endcap_solids.mac")
 
     corners, n_planes = read_envelope()
     cfg = read_config()
-    built = load_dump(args.dump) if args.dump.exists() else None
+    built = load_dump(args.dump)
+    if not built:
+        raise ValueError(
+            f"solid dump {args.dump} contains no endcap solids. Create it again with\n"
+            f"    POWTEX_DUMP_SOLIDS={args.dump} ./Powtex macros/dump_endcap_solids.mac")
 
     print(f"envelope : {ENVELOPE_HH.relative_to(ROOT)}")
     print(f"config   : Althick={cfg.Althick:.4f}  Bthick={cfg.Bthick:.5f}  "
@@ -316,45 +389,44 @@ def main():
           f"cassette_gap={cfg.cassette_gap}  (mm)")
     print(f"tolerance: assertions {TOL * 1000:.0f} um, "
           f"agreement {AGREE_TOL * 1e6:.0f} nm\n")
-    # (agreement floor is the G4GenericTrap common-z collapse, ~1 nm -- see AGREE_TOL)
+    # (step 2 differences of ~1 nm are expected, see AGREE_TOL)
     keys = ("closure", "thickness", "footprint", "flanking")
     head = (f"{'module':>7} " + " ".join(f"{k:>10}" for k in keys) +
             f" {'gas min':>10} {'vs built':>10}")
     print(head)
     print("-" * len(head))
 
+    # Endcap sides found in the dump: frontal "EF" and/or rear "ER". In the module frame
+    # both sides have identical solids; they differ only in the name and the placement.
+    tags = sorted({re.search(r"_([A-Z]+)_M\d+_K", name).group(1) for name in built})
     failed, compared, unmatched = False, 0, []
     for m in range(5):
         mod = Module(corners[m], n_planes[m])
         w, gas_min = check_module(mod, cfg, cfg.cassette_gap[m])
-        dev = "  SKIPPED"
-        if built is not None:
-            d, n, extra = agreement(built, reconstruct(mod, cfg, cfg.cassette_gap[m],
-                                                       m + 1, "EF"))
+        d = 0.
+        for tag in tags:
+            d_tag, n, extra = agreement(
+                {name: v for name, v in built.items() if f"_{tag}_M" in name},
+                reconstruct(mod, cfg, cfg.cassette_gap[m], m + 1, tag))
+            d = max(d, d_tag)
             compared += n
             unmatched += [e for e in extra if f"_M{m + 1}_" in e]
-            dev = f"{d * 1e6:9.1f}" + ("*" if d > AGREE_TOL else " ")
-            failed |= d > AGREE_TOL
+        dev = f"{d * 1e6:9.1f}" + ("*" if d > AGREE_TOL else " ")
+        failed |= d > AGREE_TOL
         failed |= any(v > TOL for v in w.values()) or gas_min <= 0.
         print(f"{'SUMO' + str(m + 1):>7} " +
               " ".join(f"{w[k] * 1000:9.1f}{'*' if w[k] > TOL else ' '}" for k in keys) +
               f" {gas_min:9.3f}{'*' if gas_min <= 0. else ' '} {dev}")
     print("-" * len(head))
     print("assertion residuals in um, gas min in mm, 'vs built' in nm; * out of bounds")
-    if built is None:
-        print(f"\nagreement layer SKIPPED: no {args.dump.name}. Generate it with\n"
-              f"    POWTEX_DUMP_SOLIDS={args.dump} ./Powtex macros/dump_endcap_solids.mac")
-    else:
-        print(f"agreement: {compared} solids matched against the built geometry")
-        if unmatched:
-            failed = True
-            print(f"MISMATCH: {len(unmatched)} solids in only one of the two: "
-                  f"{unmatched[:4]}{' ...' if len(unmatched) > 4 else ''}")
+    print(f"agreement: {compared} solids matched against the built geometry "
+          f"(sides: {', '.join(tags)})")
+    if unmatched:
+        failed = True
+        print(f"MISMATCH: {len(unmatched)} solids in only one of the two: "
+              f"{unmatched[:4]}{' ...' if len(unmatched) > 4 else ''}")
     if failed:
         print("\nFAIL: wall geometry does not close, or drifted from the builder")
-    elif built is None:
-        print("\nPASS (assertions only): every wall closes onto its cap. NOT checked "
-              "against the built geometry -- generate a dump to catch builder drift.")
     else:
         print("\nPASS: every wall closes onto its cap, and matches the built geometry")
     return 1 if failed else 0
