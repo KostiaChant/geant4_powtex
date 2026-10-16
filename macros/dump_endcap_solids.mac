@@ -3,12 +3,10 @@
 #
 #   POWTEX_DUMP_SOLIDS=SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
 #
-# Builds the frontal endcap once (enableEndcap must match the default to avoid a
-# geometry rebuild, which would append a second copy of every record).
+# Powtex.cc builds the geometry before running this macro, so the dump is written at
+# startup and holds every endcap side enabled in DetectorConfig.hh. Do not add
+# /powtex/detector/enableEndcap here: choose the sides in DetectorConfig.hh instead.
 /run/verbose 0
 /event/verbose 0
 /control/verbose 0
 /process/em/verbose 0
-
-/powtex/detector/enableEndcap frontal
-/run/initialize

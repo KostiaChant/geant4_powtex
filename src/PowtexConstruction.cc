@@ -26,6 +26,7 @@
 #include "G4VisAttributes.hh"
 
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <vector>
 
@@ -49,6 +50,9 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
   // and does not duplicate rows.  Powtex.cc also clears them at startup.
   std::remove(PowtexDetectorIds::kMantelLookupTableFile);
   std::remove(PowtexDetectorIds::kSumoLookupTableFile);
+  // Same for the optional endcap solid dump (see EndcapDetectorBuilder), so it
+  // always holds exactly the last geometry build.
+  if (const char* dumpPath = std::getenv("POWTEX_DUMP_SOLIDS")) std::remove(dumpPath);
 
   // Visualization palette for geometry inspection runs.
   G4Colour white(1.0, 1.0, 1.0);
