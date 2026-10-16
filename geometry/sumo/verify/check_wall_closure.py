@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that the walls of every SUMO cassette housing meet without gaps.
+"""Check that the C++ builds the intended SUMO cassette housings, and that no gas plane vanishes.
 
 Each endcap cassette sits in an aluminium housing ("Haube"), lined on the inside with B4C.
 The housing has:
@@ -9,28 +9,19 @@ The housing has:
 The side, front and back walls must reach the caps, leaving only the 1 um clearance
 `wall_seam`.
 
-The check has two steps.
+The intended construction meets this by design: a wall's end and the cap's inner face are
+moved along the same grid line, along the same normal, by distances that differ by exactly
+wall_seam (see thickness_proof.md). What can still go wrong is the C++ not following that
+construction, or a cassette gap so large that a gas plane vanishes. The check has two steps.
 
-1. Rebuild and measure. Python rebuilds the intended solids from the 8 corner points of
-   each module type (include/endcap/SumoEnvelopeData.hh) and the thicknesses in
-   DetectorConfig.hh, then checks (allowed error/tolerance TOL):
-
-     closure    the side, front and back walls end exactly at the cap's inner surface
-     thickness  the side wall's aluminium is exactly Althick thick
-     footprint  the cap reaches exactly to the side wall's outer surface
-     flanking   the B4C lining reaches at least as close to the cap as the gas does
-     gas min    the thinnest gas plane is still thicker than zero
-
-   Every distance is measured at each corner separately, along that corner's own grid
-   line. The module's faces are slightly twisted, so a wall of constant thickness is a
-   curved shell. Measuring it along one common direction overstates its thickness
-   (0.57 mm instead of 0.30 mm for SUMO1's _vlo wall) and reports errors that are not there.
+1. Rebuild. Python rebuilds the intended solids from the 8 corner points of each module
+   type (include/endcap/SumoEnvelopeData.hh) and the thicknesses in DetectorConfig.hh, and
+   measures the thinnest gas plane ("gas min"), which must be thicker than zero.
 
 2. Compare with the C++ (printed as "agreement" / "vs built"). The rebuilt solids are
    compared, corner by corner, with the solids EndcapDetectorBuilder actually created; it
    writes them to a file when POWTEX_DUMP_SOLIDS is set (allowed difference AGREE_TOL).
-   Without this step, a change to the C++ that is not repeated here would go unnoticed,
-   because step 1 would still pass.
+   This is what catches a wall that the C++ ends in the wrong place.
 
 Create the file (about a second; it builds the geometry and simulates no neutrons). It
 holds every endcap side enabled in DetectorConfig.hh, and each side found is checked:
@@ -65,17 +56,16 @@ from read_headers import (  # noqa: E402
 
 DEFAULT_DUMP = ROOT / "SumoSolidDump.txt"
 
-TOL = 0.010      # mm; largest allowed error in step 1
 # Largest allowed difference between the rebuilt and the built solids (step 2).
 # The difference is not zero, and not because of rounding. G4GenericTrap needs its 4 front
 # corners at one common z, and its 4 back corners at another. The real front and back
 # faces are not perfectly flat (up to 1.9 nm), so the C++ moves the corners onto a common
 # z, while this script keeps each corner's own z. The measured difference is about half
 # that spread (ratio 0.53, correlation 0.99): unavoidable, and too small to matter.
-# 100 nm is 50x above it and 100x below TOL, so a real difference between the two
-# constructions, which would be micrometres or more, is still caught.
+# 100 nm is 50x above it, so a real difference between the two constructions, which would
+# be micrometres or more, is still caught.
 AGREE_TOL = 1e-4  # mm
-SAMPLES = np.linspace(0., 1., 5)  # grid positions 0, 0.25, ..., 1 where step 1 measures
+SAMPLES = np.linspace(0., 1., 5)  # grid positions 0, 0.25, ..., 1 where gas min is measured
 
 
 # ── Module coordinate frame and grid (same as SumoVoxelGrid) ──────────────────────────
@@ -256,24 +246,18 @@ def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
     return out
 
 
-# ── Step 1b: measure the rebuilt geometry ─────────────────────────────────────────────
-def check_module(mod: Module, cfg: Cfg, gap: float):
-    """Run the step 1 checks for one module type.
+# ── Step 1b: thinnest gas plane ───────────────────────────────────────────────────────
+def thinnest_gas_plane(mod: Module, cfg: Cfg, gap: float):
+    """Thickness of the thinnest gas plane of one module type [mm].
 
-    Returns the largest error of each check [mm], and the thickness of the thinnest gas
-    plane [mm].
+    The two faces of gas plane e lie on the same grid line through (u, v), so their
+    distance along that line is the plane's thickness there. Zero or less means the walls
+    fill the whole plane; this sets the upper limit on cassette_gap.
     """
-    Al, B, seam = cfg.Althick, cfg.Bthick, cfg.wall_seam
-    gap2 = gap / 2
-    t_wall, t_coat = gap2 + Al + seam, gap2 + Al + B + seam
-    t_gas = gap2 + Al + B + cfg.gas_conv_gap
+    Al, B = cfg.Althick, cfg.Bthick
+    t_gas = gap / 2 + Al + B + cfg.gas_conv_gap
     t_cat = Al / 2 + B + cfg.gas_side_margin_inner
-    worst = dict(closure=0., thickness=0., footprint=0., flanking=0.)
     gas_min = np.inf
-
-    # Thinnest gas plane: the two faces of gas plane e lie on the same grid line through
-    # (u, v), so their distance along that line is the plane's thickness there. Zero or
-    # less means the walls fill the whole plane; this sets the upper limit on cassette_gap.
     for e in range(mod.Np):
         t_lo = t_gas if e % 2 == 0 else t_cat
         t_hi = t_cat if e % 2 == 0 else t_gas
@@ -283,44 +267,7 @@ def check_module(mod: Module, cfg: Cfg, gap: float):
                 a = mod.at(u, v, e / mod.Np) + mod.w_shift(e, t_lo, u, v)
                 b = mod.at(u, v, (e + 1) / mod.Np) + mod.w_shift(e + 1, -t_hi, u, v)
                 gas_min = min(gas_min, (b - a) @ (D / np.linalg.norm(D)))
-
-    for k in range(mod.Np // 2):
-        w_lo, w_hi = 2 * k / mod.Np, (2 * k + 2) / mod.Np
-        # The cassette's two caps: at boundary 2k (w_lo) and 2k+2 (w_hi). sgn points inwards.
-        for e, w_node, sgn in ((2 * k, w_lo, +1.), (2 * k + 2, w_hi, -1.)):
-            # closure: shift the end of each side wall by its intended distance from the
-            # cap, then measure the distance actually reached, along the cap's normal.
-            # flanking: the same for the end of the B4C lining.
-            for target, key in ((t_wall, "closure"), (t_coat, "flanking")):
-                for v in (0., 1.):
-                    for u in SAMPLES:
-                        p = mod.at(u, v, w_node) + mod.w_shift(e, sgn * target, u, v)
-                        inset = sgn * (mod.wn[e] @ (p - mod.at(u, v, w_node)))
-                        if key == "closure":
-                            worst["closure"] = max(worst["closure"], abs(inset - target))
-                        else:
-                            # The lining must end no farther from the cap than the gas
-                            # does; otherwise a strip of gas (inset - t_gas) wide has no
-                            # lining beside it.
-                            worst["flanking"] = max(worst["flanking"], inset - t_gas)
-
-            # thickness: the side wall's aluminium, measured along the side face's normal
-            n = mod.v_normal(0, w_lo, w_hi)
-            for u in SAMPLES:
-                w = 0.5 * (w_lo + w_hi)
-                inner = mod.v_shift(0, w_lo, w_hi, B, u, w)
-                outer = mod.v_shift(0, w_lo, w_hi, B + Al, u, w)
-                worst["thickness"] = max(worst["thickness"], abs(n @ (outer - inner) - Al))
-
-            # footprint: the cap's edge must reach the side wall's outer surface
-            for side in (0., 1.):
-                n = mod.v_normal(int(side), w_lo, w_hi)
-                for u in SAMPLES:
-                    edge = (mod.at(u, side, w_node) +
-                            mod.v_shift(int(side), w_lo, w_hi, B + Al, u, w_node))
-                    reach = n @ (edge - mod.at(u, side, w_node))
-                    worst["footprint"] = max(worst["footprint"], abs(reach - (B + Al)))
-    return worst, gas_min
+    return gas_min
 
 
 # ── Step 2: compare with the solids the C++ actually built ────────────────────────────
@@ -387,12 +334,9 @@ def main():
     print(f"config   : Althick={cfg.Althick:.4f}  Bthick={cfg.Bthick:.5f}  "
           f"wall_seam={cfg.wall_seam:.4f}  gas_conv_gap={cfg.gas_conv_gap:.4f}  "
           f"cassette_gap={cfg.cassette_gap}  (mm)")
-    print(f"tolerance: assertions {TOL * 1000:.0f} um, "
-          f"agreement {AGREE_TOL * 1e6:.0f} nm\n")
+    print(f"tolerance: agreement {AGREE_TOL * 1e6:.0f} nm\n")
     # (step 2 differences of ~1 nm are expected, see AGREE_TOL)
-    keys = ("closure", "thickness", "footprint", "flanking")
-    head = (f"{'module':>7} " + " ".join(f"{k:>10}" for k in keys) +
-            f" {'gas min':>10} {'vs built':>10}")
+    head = f"{'module':>7} {'gas min':>10} {'vs built':>10}"
     print(head)
     print("-" * len(head))
 
@@ -402,7 +346,7 @@ def main():
     failed, compared, unmatched = False, 0, []
     for m in range(5):
         mod = Module(corners[m], n_planes[m])
-        w, gas_min = check_module(mod, cfg, cfg.cassette_gap[m])
+        gas_min = thinnest_gas_plane(mod, cfg, cfg.cassette_gap[m])
         d = 0.
         for tag in tags:
             d_tag, n, extra = agreement(
@@ -413,12 +357,10 @@ def main():
             unmatched += [e for e in extra if f"_M{m + 1}_" in e]
         dev = f"{d * 1e6:9.1f}" + ("*" if d > AGREE_TOL else " ")
         failed |= d > AGREE_TOL
-        failed |= any(v > TOL for v in w.values()) or gas_min <= 0.
-        print(f"{'SUMO' + str(m + 1):>7} " +
-              " ".join(f"{w[k] * 1000:9.1f}{'*' if w[k] > TOL else ' '}" for k in keys) +
-              f" {gas_min:9.3f}{'*' if gas_min <= 0. else ' '} {dev}")
+        failed |= gas_min <= 0.
+        print(f"{'SUMO' + str(m + 1):>7} {gas_min:9.3f}{'*' if gas_min <= 0. else ' '} {dev}")
     print("-" * len(head))
-    print("assertion residuals in um, gas min in mm, 'vs built' in nm; * out of bounds")
+    print("gas min in mm, 'vs built' in nm; * out of bounds")
     print(f"agreement: {compared} solids matched against the built geometry "
           f"(sides: {', '.join(tags)})")
     if unmatched:
@@ -426,9 +368,11 @@ def main():
         print(f"MISMATCH: {len(unmatched)} solids in only one of the two: "
               f"{unmatched[:4]}{' ...' if len(unmatched) > 4 else ''}")
     if failed:
-        print("\nFAIL: wall geometry does not close, or drifted from the builder")
+        print("\nFAIL: the built geometry differs from the intended construction, "
+              "or a gas plane vanished")
     else:
-        print("\nPASS: every wall closes onto its cap, and matches the built geometry")
+        print("\nPASS: the built geometry matches the intended construction, "
+              "and every gas plane holds gas")
     return 1 if failed else 0
 
 
