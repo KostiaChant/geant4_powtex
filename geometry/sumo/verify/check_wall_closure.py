@@ -116,8 +116,8 @@ SAMPLES = np.linspace(0., 1., 5)  # grid positions 0, 0.25, ..., 1 where steps 1
 
 # ── Module coordinate frame and grid (same as SumoVoxelGrid) ──────────────────────────
 # This code is deliberately written out here instead of being shared with
-# verify_constant_thickness.py and verify_grid_from_header.py: it is what is being tested.
-# If all three imported one copy, they would agree automatically and an error in it would
+# verify_constant_thickness.py: it is what is being tested.
+# If both imported one copy, they would agree automatically and an error in it would
 # go unnoticed. Only reading the C++ headers is shared (read_headers.py).
 class Module:
     """One SUMO module type: its 8 corners, and points on the grid between them.
