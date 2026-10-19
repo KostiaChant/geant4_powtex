@@ -158,7 +158,8 @@ cathode/haube, clearance margins) is `EndcapDetectorBuilder`'s carve-out chain, 
 and proved constant-thickness in `../../../thickness_proof.md`. The five numerical
 clearances that survived (`gas_side_margin_inner`, `gas_conv_gap`, `gas_wire_margin`,
 `gas_strip_margin`, `wall_seam`, all 1 µm) are verified by
-`../verify/check_wall_closure.py` and `macros/check_endcap_overlaps_census.mac`.
+`../verify/verify_constant_thickness.py` (gas clearances), `../verify/check_wall_closure.py`
+(`wall_seam`) and `macros/check_endcap_overlaps_census.mac`.
 
 ## See also
 

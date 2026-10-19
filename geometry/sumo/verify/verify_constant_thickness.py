@@ -4,7 +4,7 @@ Replicates, in the module-local frame, the per-corner lattice-line offset recipe
 SumoVoxelGrid / EndcapDetectorBuilder use to grow the Al cathode substrate, the B4C
 converter coats, and the haube (Al shell + B4C lining) outward from the trilinear gas
 envelope (see src/endcap/SumoVoxelGrid.cc WNodeShift / VSideShift, plus the w-parameter
-inset that EndcapDetectorBuilder.cc:204-206 builds inline as gap/2 + Althick + wall_seam). For
+inset that EndcapDetectorBuilder.cc:207-209 builds inline as gap/2 + Althick + wall_seam). For
 every one of the 5 SUMO module types and every cassette it samples each structural wall
 on a grid, measures its thickness along the face normal, and asserts the deviation from
 the nominal Althick / Bthick stays within tolerance -- the empirical cross-check behind
@@ -128,7 +128,7 @@ for idx in range(5):
 
     def wparam_inset(e, t):
         # t is the wall/coat target (gap/2 + Althick[+ Bthick]); the seam is what keeps the
-        # butt joint off the cap's inner face -- EndcapDetectorBuilder.cc:205-206 adds
+        # butt joint off the cap's inner face -- EndcapDetectorBuilder.cc:208-209 adds
         # config_.wall_seam to exactly these two targets.
         n = node_n(e)
         g = min(n @ (local(i, j, 1) - local(i, j, 0)) for i in (0, 1) for j in (0, 1))
@@ -186,26 +186,27 @@ for idx in range(5):
                                          wface(e, wn, sg*(GAP/2+AL), ucW, vcW)), AL)
             rec("lining B4C cap", pair_gap(wface(e, wn, sg*(GAP/2+AL), ucB, vcB),
                                            wface(e, wn, sg*(GAP/2+AL+B), ucB, vcB)), B)
-        # v-walls / v-rails (w-trimmed footprints)
+        # side walls, Al and B4C lining (w-trimmed footprints)
         wbl, wbh = wl + wparam_inset(e_lo, GAP/2+AL), wh - wparam_inset(e_hi, GAP/2+AL)
         wcl, wch = wl + wparam_inset(e_lo, GAP/2+AL+B), wh - wparam_inset(e_hi, GAP/2+AL+B)
         for side in (0, 1):
             rec("haube Al v-wall",
                 pair_gap(vface(side, wl, wh, B, (-pu_conv, 1+pu_conv), (wbl, wbh)),
                          vface(side, wl, wh, B+AL, (-pu_conv, 1+pu_conv), (wbl, wbh))), AL)
-            rec("lining B4C v-rail",
+            rec("lining B4C v-wall",
                 pair_gap(vface(side, wl, wh, 0., (0., 1.), (wcl, wch)),
                          vface(side, wl, wh, B, (0., 1.), (wcl, wch))), B)
-        # u-rails: thickness is the z-extent CellAbout derives from the corners, so measure it
-        # off local() rather than re-evaluating (pu_wall-pu_conv)*d_strip, which is AL by
-        # construction and would test nothing. The spread over the four corners is the Fact A
-        # residual (d_strip uses the quad centroids, a corner sits marginally off them).
+        # front/back walls: thickness is the z-extent CellAbout derives from the corners, so
+        # measure it off local() rather than re-evaluating (pu_wall-pu_conv)*d_strip, which
+        # is AL by construction and would test nothing. The spread over the four corners is
+        # the Fact A residual (d_strip uses the quad centroids, a corner sits marginally off
+        # them).
         def zext(uA, uB, pv, wA, wB):
             zs = [local(uB, v, w)[2] - local(uA, v, w)[2]
                   for v, w in ((-pv, wA), (1+pv, wA), (1+pv, wB), (-pv, wB))]
             return min(zs), max(zs)
-        rec("haube Al u-rail", zext(-pu_wall, -pu_conv, pv_wall, wbl, wbh), AL)
-        rec("lining B4C u-rail", zext(-pu_conv, 0., pv_conv, wcl, wch), B)
+        rec("haube Al front/back", zext(-pu_wall, -pu_conv, pv_wall, wbl, wbh), AL)
+        rec("lining B4C front/back", zext(-pu_conv, 0., pv_conv, wcl, wch), B)
         # gas clearances for corner + central voxels, both sides
         du, dv = DU/d_strip, DV/d_wire
         for (S, a) in ((0, 0), (7, 7), (15, 15), (0, 15), (15, 0)):
@@ -336,7 +337,7 @@ for i, (lab, fmt) in enumerate([("node delta [mm]", "8.4f"), ("node alpha [deg]"
 for m, w in results.items():
     nb, bb, fl = theo[m][4]/100, theo[m][8]/100, theo[m][9]
     for lab, (err, nom) in w.items():
-        if "u-rail" in lab:  # a z-extent: governed by Fact A, not by Theorem 2
+        if "front/back" in lab:  # a z-extent: governed by Fact A, not by Theorem 2
             continue
         if "eps" in lab:
             # A gas face and the wall face it looks at are different CHORDS of one offset
@@ -347,7 +348,7 @@ for m, w in results.items():
                 print(f"! SUMO{m} {lab}: {err*nom*1e6:.2f} nm deviation exceeds 10 nm")
                 fail = True
             continue
-        lim = bb if "v-wall" in lab or "v-rail" in lab else nb
+        lim = bb if "v-wall" in lab else nb
         if err > lim * 1.05:
             print(f"! SUMO{m} {lab}: {err*100:.4f}% exceeds bound {lim*100:.4f}%")
             fail = True
