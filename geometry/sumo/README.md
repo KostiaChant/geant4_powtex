@@ -54,16 +54,14 @@ include/endcap/SumoEnvelopeData.hh    the corners as C++ constants   (in git)
 (SUMO5, corner `VIR`, value `Yv`) reads +61.661. This is a sign typo: it bends two faces of
 SUMO5 by 11 and 34 mm. The copy in `SUMO files/` has it corrected to −61.661.
 
-### The old reference file, `POWTEXsumo.xml`
+### The old reference file, `POWTEXsumo.xml` (removed)
 
-`extract/POWTEXsumo.xml` is the Mantid instrument definition (IDF) of the endcap,
-A. Houben 2019, and it is in git. It was built from the **previous** workbook revision
-(Rev 04.12.2018), whose corners left some cassette faces slightly bent. The C++ now follows
-Rev 16Sep2026 instead, so:
-
-- corners differ from the XML by up to ~2.3 mm, and voxel centres by up to ~2.5 mm;
-- every check that compares against the XML (`verify_grid_from_header.py`, the notebooks)
-  now **measures that difference**. A large number there is expected, not a failure.
+`POWTEXsumo.xml` was the Mantid instrument definition (IDF) of the endcap, A. Houben 2019,
+built from the **previous** workbook revision (Rev 04.12.2018). The C++ follows Rev 16Sep2026,
+whose corners differ from the XML by up to ~2.3 mm (voxel centres up to ~2.5 mm). The XML and
+every script, notebook and note that compared against it were removed on 2026-10-19
+(issue #4): the CDT workbook is the only source now. They are in git up to commit
+`f325bbd`, e.g. `git show f325bbd:geometry/sumo/extract/POWTEXsumo.xml`.
 
 ### Two errors in the workbook, avoided by reading a different sheet
 
@@ -85,11 +83,8 @@ five types. Details in [`geometry_from_xlsx.md`](geometry_from_xlsx.md) §3.
 | File | What it does |
 |---|---|
 | `ods_to_envelope_header.py` | Workbook → `include/endcap/SumoEnvelopeData.hh`: the 40 corners in world coordinates. Self-contained; needs only numpy. |
-| `sumo_xml.py` | Reads `POWTEXsumo.xml` into pandas tables (voxel positions and shapes), converted from metres to mm. |
 | `endcap_geometry.md` | How a voxel is computed from the 8 corners; corner numbering; placement in the world. |
 | `sumo_info.md` | What a SUMO detector is, in plain language. |
-| `POWTEXsumo.xml` | The old reference voxel map (see above). |
-| `legacy/` | The first, retired extraction method. Kept as a record only, but `sumo_placement.py` is still imported by `verify/sumo_compare.py`. See `legacy/README.md`. |
 
 ### `verify/` — checking the construction
 
@@ -97,19 +92,16 @@ five types. Details in [`geometry_from_xlsx.md`](geometry_from_xlsx.md) §3.
 |---|---|
 | `check_wall_closure.py` | **The main check of the current construction.** Rebuilds the intended solids from the corners and compares them, corner point by corner point, with the solids the C++ actually built (read from `SumoSolidDump.txt`). Then measures, on the built solids, the seam between every wall and the cap it meets (must be `wall_seam`), checks that every side wall meets the front and back walls without a gap, and checks that no gas plane vanishes. |
 | `verify_constant_thickness.py` | Numerical check behind `thickness_proof.md`: walls and gaps have the intended thickness everywhere. |
-| `verify_grid_from_header.py` | Recomputes the C++ voxel centres (`SumoVoxelGrid::Center`) in Python from the header and compares them with the XML (see above: now measures the revision difference). |
-| `read_headers.py` | Reads `SumoEnvelopeData.hh` and `DetectorConfig.hh` for the three checks above. |
-| `reconstruct_from_xlsx.py` | Rebuilds the XML voxel map from the workbook. `extract/ods_to_envelope_header.py` holds its own copy of the `Main`-sheet corner reader; a change to the sheet layout must be made in both. |
-| `sumo_lookup.py` | Reads `SumoLookupTablePowtex.txt`, the lookup table the simulation writes. |
-| `sumo_compare.py` | Compares that lookup table with the XML. Since the switch to trilinear cells this only tests the data path, so near-zero differences are expected. `asbuilt_side_width()` and the helpers it re-exports from `sumo_cassette` belong to the retired model and are not called. |
-| `verify_endcap.ipynb`, `sumo_provenance_and_shape.ipynb`, `reconstruct_voxelmap_from_xlsx.ipynb` | Notebooks; kernel `powtex-venv`. |
-| `legacy/` | Checks of the retired construction (`endcap_comparison_notes.md`, §1–§16). See `legacy/README.md`. |
+| `read_headers.py` | Reads `SumoEnvelopeData.hh` and `DetectorConfig.hh` for the two checks above. |
 
-### Why the three checks each have their own copy of the interpolation
+Neither check compares the header with the workbook: `ods_to_envelope_header.py` is
+trusted to copy the corners correctly.
 
-`check_wall_closure.py`, `verify_constant_thickness.py` and `verify_grid_from_header.py`
+### Why the two checks each have their own copy of the interpolation
+
+`check_wall_closure.py` and `verify_constant_thickness.py`
 each implement the trilinear interpolation and the module coordinate frame themselves, on
-purpose. That code is what is being tested. If all three imported one shared copy, they
+purpose. That code is what is being tested. If both imported one shared copy, they
 would agree with each other automatically, and an error in it would go unnoticed.
 
 Only reading the C++ headers is shared (`read_headers.py`): it involves no geometry, and
@@ -127,7 +119,6 @@ PY="mamba run -n cxx_geant4 python"
 
 $PY geometry/sumo/verify/check_wall_closure.py         # prints PASS or FAIL
 $PY geometry/sumo/verify/verify_constant_thickness.py  # prints AUDIT PASSED or FAILED
-$PY geometry/sumo/verify/verify_grid_from_header.py    # prints the difference to the XML, ~2.5 mm today
 ```
 
 ### The solid dump for `check_wall_closure.py`
@@ -164,21 +155,22 @@ geometry error, test the reported point against the exact solid.
 
 ## History of this folder
 
-Three rounds of work live here. Only the last two describe the detector that is built
-today. The first is kept because it records why the current method was chosen.
+Three rounds of work happened here. Only the last two describe the detector that is built
+today. Files marked *removed* are in git up to commit `f325bbd`.
 
 | When | Method | Files | Status |
 |---|---|---|---|
-| 2026-06-11 … 06-29 | a fitted shape per module type, plus a separate rotation and shift per cassette | `extract/legacy/`, `verify/legacy/` | **retired** in commit `1da041c` |
-| 2026-07-14 … 07-27 | read the workbook, describe each module by its 8 corners | `geometry_from_xlsx.md`, `SUMO_files_review.md`, `extract/endcap_geometry.md`, `verify/reconstruct_from_xlsx.py` (and `extract/extract_envelope.py`, replaced 2026-10-19) | **current** |
-| 2026-07-28/29 | switch the C++ to 8 corners, and check the result | `verify/check_wall_closure.py`, `verify/verify_constant_thickness.py`, `verify/verify_grid_from_header.py` | **current** |
+| 2026-06-11 … 06-29 | a fitted shape per module type, plus a separate rotation and shift per cassette | `extract/legacy/`, `verify/legacy/` (*removed*) | **retired** in commit `1da041c` |
+| 2026-07-14 … 07-27 | read the workbook, describe each module by its 8 corners | `geometry_from_xlsx.md`, `SUMO_files_review.md`, `extract/endcap_geometry.md`; `verify/reconstruct_from_xlsx.py` and the notebooks (*removed*) | **current** |
+| 2026-07-28/29 | switch the C++ to 8 corners, and check the result | `verify/check_wall_closure.py`, `verify/verify_constant_thickness.py`; `verify/verify_grid_from_header.py` (*removed*) | **current** |
 | 2026-09-28/29 | switch to workbook Rev 16Sep2026 | `include/endcap/SumoEnvelopeData.hh` regenerated | **current** |
 | 2026-10-19 | one script, workbook → header, replaces `extract_envelope.py` + `sumo_envelope.json` + `gen_envelope_header.py` | `extract/ods_to_envelope_header.py` | **current** |
+| 2026-10-19 | remove `POWTEXsumo.xml` and everything that compared against it (issue #4) | — | — |
 
 ### "Step N" and "Stage N" in older documents
 
 Several documents refer to steps of a project plan that has since been deleted. All of
-these steps belong to the retired method:
+these steps belong to the retired method, and all the files named below are *removed*:
 
 | Label | What it was |
 |---|---|

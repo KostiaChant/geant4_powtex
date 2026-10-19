@@ -1,7 +1,7 @@
 """Read the endcap geometry inputs straight out of the C++ headers.
 
-The two parsers here are shared by `check_wall_closure.py`,
-`verify_constant_thickness.py` and `verify_grid_from_header.py` so that no audit can
+The two parsers here are shared by `check_wall_closure.py` and
+`verify_constant_thickness.py` so that no audit can
 measure a configuration the build no longer uses. That is not hypothetical: commit
 `dd5ce44` cut every clearance to 1 um, and `verify_constant_thickness.py` — which
 mirrored the same values as literals — went on reporting PASS against a 0.3 mm

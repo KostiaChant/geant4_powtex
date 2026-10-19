@@ -79,7 +79,7 @@ struct MantelConfig
   //
   // The IDF's -36 was used here previously, but POWTEXsurface.xml sweeps its 232
   // copies about the x axis in a frame whose relation to this one is unestablished,
-  // so its start angle cannot be carried over directly. See geometry/surface/README.md.
+  // so its start angle cannot be carried over directly. See plans/mantel_comparison_notes.md.
   G4double init_angleM = -54.2827;
   G4double dthetaM = 0.469 * deg; // angular pitch between neighboring strips
 
