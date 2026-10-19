@@ -21,7 +21,7 @@ the workbook's values (1 µm).
 | B₄C cathode coats (1.1 µm) | 0.00085 % (0.009 nm) | 0.00041 % |
 | Haube caps, Al and B₄C | 0.00085 % | 0.00041 % |
 | Haube side walls, Al and B₄C | 0.00032 % | 0.00024 % |
-| Haube strip-end rails, Al and B₄C | exact (§7) | 0.0000 % |
+| Haube front and back walls, Al and B₄C | exact (§7) | 0.0000 % |
 
 The measured numbers come from `geometry/sumo/verify/verify_constant_thickness.py`
 (§6). It was run on 2026-09-29 against the revised corner table, reproduced every figure
@@ -81,7 +81,7 @@ Terms used below:
 - **Height** of a point x: n̂·x, i.e. its position measured along n̂.
 - **Haube**: the aluminium shell, with an inner B₄C lining, around each cassette. It
   consists of two *caps* (at the cassette's w boundaries), two *side walls* (at v = 0 and
-  v = 1) and two *rails* (at the strip ends u = 0 and u = 1).
+  v = 1) and a *front* and a *back wall* (at the strip ends u = 0 and u = 1).
 
 ---
 
@@ -356,7 +356,7 @@ from §5 or §7.
 | Haube Al caps | 0.00041 % (SUMO4) | 0.00085 % |
 | Haube B₄C lining caps | 0.00041 % (SUMO4) | 0.00085 % |
 | Air gap between neighbouring cassettes | 0.00041 % (SUMO4) | 0.00085 % |
-| Strip-end rails, Al and B₄C | 0.0000 % | exact (§7) |
+| Front and back walls, Al and B₄C | 0.0000 % | exact (§7) |
 | Side walls, Al and B₄C | 0.00024 % (SUMO1) | 0.00032 % (§7) |
 
 The script prints percentages to four decimals, so most of these rows show as 0.0003 %–
@@ -366,10 +366,10 @@ How closely the script copies the C++ builder differs by part:
 
 - **Cathode substrate and + coat**: exactly the recipe of §3. The − coat is its mirror
   image and is not measured separately; Theorem 1 covers it.
-- **Caps, side walls, rails**: a simplified version. For the caps, the script uses a
-  rectangular (u, v) range instead of the builder's per-corner edge push (§7). For side
-  walls and rails, it trims the w range with a fixed step instead of the builder's
-  per-corner offset. By Theorem 1 the thickness does not depend on either choice, but
+- **Caps, side walls, front and back walls**: a simplified version. For the caps, the
+  script uses a rectangular (u, v) range instead of the builder's per-corner edge push
+  (§7). For side walls and front/back walls, it trims the w range with a fixed step
+  instead of the builder's per-corner offset. By Theorem 1 the thickness does not depend on either choice, but
   these rows measure a slightly different solid from the one Geant4 builds.
 
 The script does **not** create `G4GenericTrap` objects: Assumption B rests on reading the
@@ -438,10 +438,10 @@ the most twisted surfaces in the module: δ was 0.54 mm on SUMO1, the limit 0.45
 the measured deviation 0.3988 %. The revised table lowers that deviation about 1 700-fold,
 to 0.7 nm on the 300 µm wall.
 
-### Strip-end rails
+### Front and back walls
 
-A rail's thickness runs along z, not along an offset direction (`zSlab`). Neither
-theorem is needed. By Assumption A, z is linear in u, so a rail from u = −p_wall to
+The thickness of a front or back wall runs along z, not along an offset direction
+(`zSlab`). Neither theorem is needed. By Assumption A, z is linear in u, so a front wall from u = −p_wall to
 u = −p_conv has z extent (p_wall − p_conv) · d_strip = Althick exactly, where d_strip is
 the z distance between front and back faces. The only residual is that `CellAbout` reads
 the z extent at corner 0 while d_strip is computed from face centroids. These agree to
@@ -588,11 +588,11 @@ Everything else is the arithmetic of §4 and §5.
 | w-line direction D and offset t·D/(n̂·D) | `WNodeShift`, `SumoVoxelGrid.cc:126-133` |
 | v-line offset for side walls and cap edges | `VSideShift`, `SumoVoxelGrid.cc:135-149` |
 | corners → `G4GenericTrap` input | `MakeCell` / `CellAbout`, `SumoVoxelGrid.cc:151-182`; `halfz` at `:166`; clockwise reordering at `:155-162` |
-| 8 corners of a slab | `cellOf`, `EndcapDetectorBuilder.cc:121-129` |
-| cathode surface w_c | `wc`, `EndcapDetectorBuilder.cc:162` |
-| cathode plate | `nodeSlab` and its three calls, `EndcapDetectorBuilder.cc:164-174` |
-| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:227-236` |
-| haube rails | `zSlab`, `EndcapDetectorBuilder.cc:255-261` |
-| haube side walls | `vSlab`, `EndcapDetectorBuilder.cc:268-276` |
+| 8 corners of a slab | `cellOf`, `EndcapDetectorBuilder.cc:123-131` |
+| cathode surface w_c | `wc`, `EndcapDetectorBuilder.cc:164` |
+| cathode plate | `nodeSlab` and its three calls, `EndcapDetectorBuilder.cc:166-176` |
+| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:230-239` |
+| haube front and back walls | `zSlab`, `EndcapDetectorBuilder.cc:258-264` |
+| haube side walls | `vSlab`, `EndcapDetectorBuilder.cc:271-279` |
 | gas-face offsets | `SumoVoxelGrid.cc:39-40` (distances), `:209-225` (corners) |
 | clearance values | `DetectorConfig.hh:192-228` |

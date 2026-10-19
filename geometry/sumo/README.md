@@ -99,7 +99,7 @@ five types. Details in [`geometry_from_xlsx.md`](geometry_from_xlsx.md) §3.
 
 | File | What it checks |
 |---|---|
-| `check_wall_closure.py` | **The main check of the current construction.** Rebuilds the intended walls from the corners and checks that every wall meets its cap. Then compares, corner point by corner point, with the solids the C++ actually built (read from `SumoSolidDump.txt`). |
+| `check_wall_closure.py` | **The main check of the current construction.** Rebuilds the intended solids from the corners and compares them, corner point by corner point, with the solids the C++ actually built (read from `SumoSolidDump.txt`). Then measures, on the built solids, the seam between every wall and the cap it meets (must be `wall_seam`), checks that every side wall meets the front and back walls without a gap, and checks that no gas plane vanishes. |
 | `verify_constant_thickness.py` | Numerical check behind `thickness_proof.md`: walls and gaps have the intended thickness everywhere. |
 | `verify_grid_from_header.py` | Recomputes the C++ voxel centres (`SumoVoxelGrid::Center`) in Python from the header and compares them with the XML (see above: now measures the revision difference). |
 | `read_headers.py` | Reads `SumoEnvelopeData.hh` and `DetectorConfig.hh` for the three checks above. |
