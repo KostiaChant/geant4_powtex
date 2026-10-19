@@ -39,19 +39,16 @@ shapes.
 
 ```
 SUMO files/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods     CDT workbook   (not in git)
-      │   extract/extract_envelope.py   — reads the corner formulas on the "Main" sheet
-      ▼
-extract/sumo_envelope.json            40 corners + sector angles     (not in git)
-      │   extract/gen_envelope_header.py
+      │   extract/ods_to_envelope_header.py   — reads the corner formulas on the "Main" sheet
       ▼
 include/endcap/SumoEnvelopeData.hh    the corners as C++ constants   (in git)
 ```
 
-> **The first two files are not in git.** The CDT workbook is supplied material, and the
-> JSON made from it is excluded with it (both listed in `.gitignore`). On a fresh clone you
-> therefore cannot regenerate the header. The comment in `SumoEnvelopeData.hh` calls the
-> JSON the "source of truth", but on any machine without the workbook the **header itself
-> is the source**. Do not edit it by hand anyway: it is meant to be regenerated.
+> **The workbook is not in git.** It is supplied material, listed in `.gitignore`. On a
+> fresh clone you therefore cannot regenerate the header. The comment in
+> `SumoEnvelopeData.hh` calls the workbook the "source of truth", but on any machine
+> without it the **header itself is the source**. Do not edit it by hand anyway: it is
+> meant to be regenerated.
 
 **One correction was made to the workbook by hand.** In Rev 16Sep2026, cell `Main!G121`
 (SUMO5, corner `VIR`, value `Yv`) reads +61.661. This is a sign typo: it bends two faces of
@@ -77,7 +74,7 @@ Two of these tables are wrong:
 - **SUMO4:** all corners are shifted by the same ~0.44 mm.
 
 The `Main` sheet holds the same corners, computed by formulas, and has neither error. So
-`extract_envelope.py` reads the `Main` sheet. Checked against the 2018 revision, this
+`ods_to_envelope_header.py` reads the `Main` sheet. Checked against the 2018 revision, this
 reproduced the XML to within 0.0083 mm (voxel centres) and 0.0155 mm (voxel shapes) for all
 five types. Details in [`geometry_from_xlsx.md`](geometry_from_xlsx.md) §3.
 
@@ -87,8 +84,7 @@ five types. Details in [`geometry_from_xlsx.md`](geometry_from_xlsx.md) §3.
 
 | File | What it does |
 |---|---|
-| `extract_envelope.py` | Workbook → `sumo_envelope.json`: the 40 corners in world coordinates, plus the sector angles and the frontal/rear layout. |
-| `gen_envelope_header.py` | `sumo_envelope.json` → `include/endcap/SumoEnvelopeData.hh`. Needs only the Python standard library. |
+| `ods_to_envelope_header.py` | Workbook → `include/endcap/SumoEnvelopeData.hh`: the 40 corners in world coordinates. Self-contained; needs only numpy. |
 | `sumo_xml.py` | Reads `POWTEXsumo.xml` into pandas tables (voxel positions and shapes), converted from metres to mm. |
 | `endcap_geometry.md` | How a voxel is computed from the 8 corners; corner numbering; placement in the world. |
 | `sumo_info.md` | What a SUMO detector is, in plain language. |
@@ -103,7 +99,7 @@ five types. Details in [`geometry_from_xlsx.md`](geometry_from_xlsx.md) §3.
 | `verify_constant_thickness.py` | Numerical check behind `thickness_proof.md`: walls and gaps have the intended thickness everywhere. |
 | `verify_grid_from_header.py` | Recomputes the C++ voxel centres (`SumoVoxelGrid::Center`) in Python from the header and compares them with the XML (see above: now measures the revision difference). |
 | `read_headers.py` | Reads `SumoEnvelopeData.hh` and `DetectorConfig.hh` for the three checks above. |
-| `reconstruct_from_xlsx.py` | Rebuilds the XML voxel map from the workbook. Also imported by `extract/extract_envelope.py`. |
+| `reconstruct_from_xlsx.py` | Rebuilds the XML voxel map from the workbook. `extract/ods_to_envelope_header.py` holds its own copy of the `Main`-sheet corner reader; a change to the sheet layout must be made in both. |
 | `sumo_lookup.py` | Reads `SumoLookupTablePowtex.txt`, the lookup table the simulation writes. |
 | `sumo_compare.py` | Compares that lookup table with the XML. Since the switch to trilinear cells this only tests the data path, so near-zero differences are expected. `asbuilt_side_width()` and the helpers it re-exports from `sumo_cassette` belong to the retired model and are not called. |
 | `verify_endcap.ipynb`, `sumo_provenance_and_shape.ipynb`, `reconstruct_voxelmap_from_xlsx.ipynb` | Notebooks; kernel `powtex-venv`. |
@@ -154,8 +150,7 @@ geometry build, so it always matches the last build.
 Only possible on a machine with the CDT workbook in `SUMO files/`:
 
 ```bash
-$PY geometry/sumo/extract/extract_envelope.py      # rewrites sumo_envelope.json
-$PY geometry/sumo/extract/gen_envelope_header.py   # rewrites include/endcap/SumoEnvelopeData.hh
+$PY geometry/sumo/extract/ods_to_envelope_header.py   # rewrites include/endcap/SumoEnvelopeData.hh
 ```
 
 Rebuild `Powtex` afterwards.
@@ -175,9 +170,10 @@ today. The first is kept because it records why the current method was chosen.
 | When | Method | Files | Status |
 |---|---|---|---|
 | 2026-06-11 … 06-29 | a fitted shape per module type, plus a separate rotation and shift per cassette | `extract/legacy/`, `verify/legacy/` | **retired** in commit `1da041c` |
-| 2026-07-14 … 07-27 | read the workbook, describe each module by its 8 corners | `geometry_from_xlsx.md`, `SUMO_files_review.md`, `extract/endcap_geometry.md`, `extract/extract_envelope.py`, `verify/reconstruct_from_xlsx.py` | **current** |
+| 2026-07-14 … 07-27 | read the workbook, describe each module by its 8 corners | `geometry_from_xlsx.md`, `SUMO_files_review.md`, `extract/endcap_geometry.md`, `verify/reconstruct_from_xlsx.py` (and `extract/extract_envelope.py`, replaced 2026-10-19) | **current** |
 | 2026-07-28/29 | switch the C++ to 8 corners, and check the result | `verify/check_wall_closure.py`, `verify/verify_constant_thickness.py`, `verify/verify_grid_from_header.py` | **current** |
 | 2026-09-28/29 | switch to workbook Rev 16Sep2026 | `include/endcap/SumoEnvelopeData.hh` regenerated | **current** |
+| 2026-10-19 | one script, workbook → header, replaces `extract_envelope.py` + `sumo_envelope.json` + `gen_envelope_header.py` | `extract/ods_to_envelope_header.py` | **current** |
 
 ### "Step N" and "Stage N" in older documents
 
