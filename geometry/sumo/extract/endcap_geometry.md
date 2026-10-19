@@ -144,7 +144,7 @@ table, and `gas_side_margin_outer`.
 
 How each sensitive voxel is divided into physical structures (gas, B₄C converter, Al
 cathode/haube, clearance margins) is `EndcapDetectorBuilder`'s carve-out chain, documented
-and proved constant-thickness in `../../../thickness_proof.md`. The five numerical
+and proved constant-thickness in `../../../plans/thickness_proof.md`. The five numerical
 clearances that survived (`gas_side_margin_inner`, `gas_conv_gap`, `gas_wire_margin`,
 `gas_strip_margin`, `wall_seam`, all 1 µm) are verified by
 `../verify/verify_constant_thickness.py` (gas clearances), `../verify/check_wall_closure.py`

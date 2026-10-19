@@ -176,7 +176,7 @@ numbers. There was no fidelity/economy trade-off left to make.
 per-cassette Kabsch table in `extract/legacy/cassette_placement_table.json` — the fan is
 implicit in the cells, so no placement transform is fit at all. The recipe as built is
 `extract/endcap_geometry.md`; the wall construction grown around each voxel is proved
-constant-thickness in `../../thickness_proof.md`.
+constant-thickness in `../../plans/thickness_proof.md`.
 
 ## 3. Reconstructing the XML voxel map from the xlsx — and three workbook defects it exposes
 
