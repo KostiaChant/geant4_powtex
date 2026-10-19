@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check that the C++ builds the intended SUMO cassette housings, and that no gas plane vanishes.
+"""Check the SUMO cassette housings built by the C++: walls meet caps and each other, no gas
+plane vanishes.
 
 Each endcap cassette sits in an aluminium housing ("Haube"), lined on the inside with B4C.
 The housing has:
@@ -7,12 +8,9 @@ The housing has:
   - two side walls, at the ends of the wire direction              (_vlo, _vhi)
   - a front and a back wall, at the ends of the strip direction     (_ulo, _uhi)
 The side, front and back walls must reach the caps, leaving only the 1 um clearance
-`wall_seam`.
+`wall_seam`. The side walls must also reach the front and back walls, with no clearance.
 
-The intended construction meets this by design: a wall's end and the cap's inner face are
-moved along the same grid line, along the same normal, by distances that differ by exactly
-wall_seam (see thickness_proof.md). What can still go wrong is the C++ not following that
-construction, or a cassette gap so large that a gas plane vanishes. The check has two steps.
+The check has four steps.
 
 1. Rebuild. Python rebuilds the intended solids from the 8 corner points of each module
    type (include/endcap/SumoEnvelopeData.hh) and the thicknesses in DetectorConfig.hh, and
@@ -21,7 +19,39 @@ construction, or a cassette gap so large that a gas plane vanishes. The check ha
 2. Compare with the C++ (printed as "agreement" / "vs built"). The rebuilt solids are
    compared, corner by corner, with the solids EndcapDetectorBuilder actually created; it
    writes them to a file when POWTEX_DUMP_SOLIDS is set (allowed difference AGREE_TOL).
-   This is what catches a wall that the C++ ends in the wrong place.
+
+3. Measure the seams on the built solids ("seam min", "seam max", "beyond"). For every side,
+   front and back wall, aluminium and B4C lining alike, the end face is sampled on a 5 x 5
+   grid, and each point's distance to the inner face of the cap solid of the same material
+   is measured along that face's normal. Every distance must equal wall_seam within
+   SEAM_TOL. "beyond" is how far a sampled point lies past the edge of the cap face. Some
+   is expected: the wall end sits wall_seam from the cap along a grid line, and that line
+   is tilted against the cap's normal (by up to about 11 degrees today), so the wall end
+   lands up to wall_seam * tan(tilt) sideways. The limit ("limit") is therefore computed
+   per module from its largest tilt, plus SEAM_TOL.
+   This step measures one built solid against another, so it also catches an error in
+   where a wall ends relative to its cap that is made the same way in the C++ and in
+   step 1, which step 2 cannot. Neither this step nor step 4 checks:
+     - the B4C lining against the aluminium behind it,
+     - an error that moves a cap and the wall ends by the same amount (for example a
+       wrong thickness used for both).
+   The caps and walls it expects are named here, not taken from step 1's solids: for every
+   cassette of every module (counted from the plane numbers in SumoEnvelopeData.hh, as in
+   step 1) and every endcap side found in the dump, both caps and all four walls, in
+   aluminium and in B4C, must be in the dump. One that is missing fails the check, even if
+   step 1 leaves it out too. An endcap side that is missing from the dump altogether is
+   not noticed. Step 1 is still used in two places: its solids tell which built corner is
+   which (in_rebuilt_order), and its plane normals give the direction into the cassette.
+   An error there made the same way in the C++ would make this step measure the wrong
+   faces; it would then most likely fail, not pass.
+
+4. Measure the corners where the side walls meet the front and back walls ("corner"). The
+   end of a side wall at the strip ends (u = 0 or 1) lies on the inner face of the front or
+   back wall of the same material, aluminium or B4C, and that face must cover it; there is
+   no seam here. The side wall's end face is sampled on a 5 x 5 grid. "corner" is the
+   largest distance between the two faces along z, or of a sampled point beyond the edges
+   of the front or back wall's face, and must be at most CORNER_TOL. Like step 3, this
+   measures built solids against each other, and the walls it expects are those of step 3.
 
 Create the file (about a second; it builds the geometry and simulates no neutrons). It
 holds every endcap side enabled in DetectorConfig.hh, and each side found is checked:
@@ -33,7 +63,10 @@ Then run (also needs numpy):
     mamba run -n cxx_geant4 python geometry/sumo/verify/check_wall_closure.py [--dump PATH]
 
 If the file is missing or holds no solids, the check stops with an error before running
-either step.
+any step. If the file is older than ./Powtex, or ./Powtex is older than DetectorConfig.hh or
+SumoEnvelopeData.hh, the dump may describe an older geometry, and the check prints a warning
+(only a warning: a header change may be a comment). The C++ sources (src/endcap/*) are not
+compared: after editing them, rebuild and create the dump again even if no warning appears.
 
 Why this check exists: the gaps it looks for are a few micrometres wide, and Geant4's
 overlap check (macros/check_endcap_overlaps_census.mac) reports only volumes that overlap,
@@ -51,10 +84,11 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from read_headers import (  # noqa: E402
-    ENVELOPE_HH, ROOT, Cfg, read_config, read_envelope,
+    CONFIG_HH, ENVELOPE_HH, ROOT, Cfg, read_config, read_envelope,
 )
 
 DEFAULT_DUMP = ROOT / "SumoSolidDump.txt"
+POWTEX = ROOT / "Powtex"  # the binary that writes the dump
 
 # Largest allowed difference between the rebuilt and the built solids (step 2).
 # The difference is not zero, and not because of rounding. G4GenericTrap needs its 4 front
@@ -65,7 +99,19 @@ DEFAULT_DUMP = ROOT / "SumoSolidDump.txt"
 # 100 nm is 50x above it, so a real difference between the two constructions, which would
 # be micrometres or more, is still caught.
 AGREE_TOL = 1e-4  # mm
-SAMPLES = np.linspace(0., 1., 5)  # grid positions 0, 0.25, ..., 1 where gas min is measured
+# Largest allowed deviation of a measured seam from wall_seam (step 3). Today's deviations are
+# at most 2.2 nm, on the aluminium side walls. 10 nm is about 5x above that and 100x below
+# wall_seam, so a wall that ends 1% of a seam width away from its intended place is caught.
+# Do not raise it: a shift along the grid line by t instead of t / cos(tilt) (the error
+# SumoVoxelGrid::WNodeShift avoids), made in both the C++ and step 1, gives seams down to
+# 978 nm on SUMO5 but only down to 989.5 nm on SUMO1, 0.5 nm past this limit (measured
+# 2026-10-16).
+SEAM_TOL = 1e-5  # mm
+# Largest allowed gap or overhang where a side wall meets a front or back wall (step 4).
+# Today's values are at most 0.9 nm (the gap along z; the overhang is below 0.01 nm), so
+# 10 nm is about 10x above them.
+CORNER_TOL = 1e-5  # mm
+SAMPLES = np.linspace(0., 1., 5)  # grid positions 0, 0.25, ..., 1 where steps 1, 3, 4 measure
 
 
 # ── Module coordinate frame and grid (same as SumoVoxelGrid) ──────────────────────────
@@ -293,29 +339,174 @@ def load_dump(path: Path):
     return out
 
 
+def stale_inputs(dump: Path):
+    """Reasons why the dump may describe an older geometry than the current headers."""
+    reasons = []
+    if POWTEX.exists() and POWTEX.stat().st_mtime > dump.stat().st_mtime:
+        reasons.append(f"{POWTEX.name} is newer than the dump")
+    for header in (CONFIG_HH, ENVELOPE_HH):
+        if POWTEX.exists() and header.stat().st_mtime > POWTEX.stat().st_mtime:
+            reasons.append(f"{header.name} is newer than {POWTEX.name}")
+    return reasons
+
+
+def in_rebuilt_order(built, rebuilt):
+    """The corners of a built solid, reordered to match the rebuilt solid: each rebuilt
+    corner gets its nearest built corner. Needed because G4GenericTrap may reorder the
+    corners so that they run clockwise. Returns None if two rebuilt corners pick the same
+    built corner: the solids then differ too much to tell which corner is which."""
+    nearest = np.linalg.norm(rebuilt[:, None] - built[None], axis=2).argmin(1)
+    return built[nearest] if len(set(nearest)) == len(nearest) else None
+
+
 def agreement(built: dict, recon: dict):
     """Compare built and rebuilt solids that have the same name.
 
-    Returns the largest corner distance [mm], the number of solids compared, and the
-    names found in only one of the two.
+    Returns the largest corner distance [mm] (inf if the corners of a solid cannot be
+    matched one to one), the number of solids compared, and the names found in only one of
+    the two.
     """
     worst, n = 0., 0
     for name, R in recon.items():
         B = built.get(name)
         if B is None:
             continue
-        # G4GenericTrap may reorder the corners so that they run clockwise, so match each
-        # built corner to its nearest rebuilt corner instead of comparing in list order.
-        worst = max(worst, np.linalg.norm(B[:, None, :] - R[None, :, :], axis=2).min(1).max())
+        ordered = in_rebuilt_order(B, R)
+        worst = max(worst, np.inf if ordered is None else
+                    np.linalg.norm(ordered - R, axis=1).max())
         n += 1
     return worst, n, sorted(set(recon) ^ set(built))
+
+
+# ── Step 3: measure the seams between walls and caps on the built solids ──────────────
+# Corner numbers follow `cell` in reconstruct. A side, front or back wall has corners 0, 1
+# (front) and 4, 5 (back) at the low cap, and 2, 3 and 6, 7 at the high cap. A cap has its
+# inner face, the one facing into the cassette, at corners 2, 3 and 6, 7.
+WALL_END = {"_wlo": [0, 1, 4, 5], "_whi": [2, 3, 6, 7]}
+CAP_INNER = [2, 3, 6, 7]
+# Each cap: its name, its plane boundary counted from the cassette's first one (2k), and
+# the sign that turns that boundary's normal into the cassette.
+CAPS = (("_wlo", 0, 1.), ("_whi", 2, -1.))
+WALLS = ("_ulo", "_uhi", "_vlo", "_vhi")
+# Step 4. Each front or back wall, its face that the side walls end on, and the side walls'
+# end face there: the front wall (_ulo) has the side walls behind it, at larger z.
+FRONT_BACK = (("_ulo", [4, 5, 6, 7], [0, 1, 2, 3]), ("_uhi", [0, 1, 2, 3], [4, 5, 6, 7]))
+SIDE_WALLS = ("_vlo", "_vhi")
+
+
+def largest_tilt(mod: Module):
+    """Largest angle between a grid line in w and the normal of a cap's plane boundary
+    [rad]. A wall end sits wall_seam from its cap along that line, so it can land up to
+    wall_seam * tan(angle) sideways of where the cap face's normal points."""
+    tilt = 0.
+    for u in SAMPLES:
+        for v in SAMPLES:
+            D = mod.at(u, v, 1.) - mod.at(u, v, 0.)
+            D /= np.linalg.norm(D)
+            for e in range(0, mod.Np + 1, 2):
+                tilt = max(tilt, np.arccos(min(1., abs(mod.wn[e] @ D))))
+    return tilt
+
+
+def face_point(F, s, t):
+    """Point (s, t) of a G4GenericTrap side face, given as its 2 front corners, then its 2
+    back corners. G4GenericTrap joins front and back by straight lines, so the face is this
+    bilinear surface."""
+    return (1 - t) * ((1 - s) * F[0] + s * F[1]) + t * ((1 - s) * F[2] + s * F[3])
+
+
+def distance_to_face(P, F, inward):
+    """Distance from point P to side face F, along the face's normal, positive on the side
+    `inward` points to. Also returns how far P's foot point lies beyond the face's edges
+    (0 if it lies on the face)."""
+    # The front corners share one z and the back corners another, so cutting the face at
+    # P's z gives a straight segment A-B. Its closest point to P is the foot point.
+    t = (P[2] - F[0][2]) / (F[2][2] - F[0][2])
+    A, B = (1 - t) * F[0] + t * F[2], (1 - t) * F[1] + t * F[3]
+    s = (P - A) @ (B - A) / ((B - A) @ (B - A))
+    n = np.cross(B - A, (1 - s) * (F[2] - F[0]) + s * (F[3] - F[1]))
+    n /= np.linalg.norm(n)
+    if n @ inward < 0:
+        n = -n
+    # Straight-line distance past the edges, so that it compares with a sideways shift.
+    beyond = np.hypot(max(0., -s, s - 1) * np.linalg.norm(B - A),
+                      max(0., -t, t - 1) * np.linalg.norm(F[2] - F[0]))
+    return n @ (P - (A + s * (B - A))), beyond
+
+
+def distance_outside(p, Q):
+    """How far the 2D point p lies outside the convex quadrilateral Q (4 corners in order),
+    0 if it lies inside."""
+    def side(a, b):  # > 0 if p lies to the left of the edge a -> b
+        return (b - a)[0] * (p - a)[1] - (b - a)[1] * (p - a)[0]
+
+    def to_edge(a, b):
+        s = np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0., 1.)
+        return np.linalg.norm(p - a - s * (b - a))
+
+    edges = [(Q[i], Q[(i + 1) % 4]) for i in range(4)]
+    sides = [side(a, b) for a, b in edges]
+    if all(x >= 0 for x in sides) or all(x <= 0 for x in sides):
+        return 0.
+    return min(to_edge(a, b) for a, b in edges)
+
+
+def seams(mod: Module, built: dict, rebuilt: dict, modN: int, tag: str):
+    """Seams between the walls and caps (step 3), and corners between the side walls and
+    the front and back walls (step 4), of one module type on one endcap side [mm].
+
+    Returns the smallest and the largest seam, the largest distance of a sampled point
+    beyond the cap's edges, the largest corner gap or overhang, and the names of the caps
+    and walls that could not be measured: missing from the dump, or with corners that do
+    not match the rebuild one to one.
+    """
+    lo, hi, beyond, corner, not_measured = np.inf, -np.inf, 0., 0., []
+
+    def measurable(name):
+        """The built solid's corners in rebuilt order, or None if it cannot be measured."""
+        V = None
+        if name in built and name in rebuilt:
+            V = in_rebuilt_order(built[name], rebuilt[name])
+        if V is None:
+            not_measured.append(name)
+        return V
+
+    for k in range(mod.Np // 2):
+        for pre in ("Haube_E", "Converter_Haube_E"):  # aluminium, then B4C lining
+            base = f"{pre}_{tag}_M{modN}_K{k}"
+            walls = {wall: measurable(base + wall) for wall in WALLS}
+            for cap, de, sgn in CAPS:
+                C = measurable(base + cap)
+                for wall, W in walls.items():
+                    if C is None or W is None:
+                        continue
+                    F, ends = C[CAP_INNER], W[WALL_END[cap]]
+                    for s in SAMPLES:
+                        for t in SAMPLES:
+                            gap, out = distance_to_face(face_point(ends, s, t), F,
+                                                        sgn * mod.wn[2 * k + de])
+                            lo, hi, beyond = min(lo, gap), max(hi, gap), max(beyond, out)
+            for front_back, face, end in FRONT_BACK:
+                for side_wall in SIDE_WALLS:
+                    W, S = walls[front_back], walls[side_wall]
+                    if W is None or S is None:
+                        continue
+                    # Both faces are z-faces of a G4GenericTrap, so each lies at one z.
+                    F, E = W[face], S[end]
+                    corner = max(corner, abs(E[0, 2] - F[0, 2]))
+                    for s in SAMPLES:
+                        for t in SAMPLES:
+                            # face_point wants two opposite edges: corners 0, 1 and 3, 2.
+                            P = face_point(E[[0, 1, 3, 2]], s, t)
+                            corner = max(corner, distance_outside(P[:2], F[:, :2]))
+    return lo, hi, beyond, corner, not_measured
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dump", type=Path, default=DEFAULT_DUMP,
-                    help=f"solid dump for the agreement layer (default {DEFAULT_DUMP.name})")
+                    help=f"solid dump read by steps 2 and 3 (default {DEFAULT_DUMP.name})")
     args = ap.parse_args()
     if not args.dump.exists():
         raise FileNotFoundError(
@@ -329,50 +520,78 @@ def main():
         raise ValueError(
             f"solid dump {args.dump} contains no endcap solids. Create it again with\n"
             f"    POWTEX_DUMP_SOLIDS={args.dump} ./Powtex macros/dump_endcap_solids.mac")
+    stale = stale_inputs(args.dump)
+    if stale:
+        print(f"WARNING: the dump may describe an older geometry ({'; '.join(stale)}).\n"
+              f"Rebuild Powtex if a header changed, then create the dump again.\n")
 
     print(f"envelope : {ENVELOPE_HH.relative_to(ROOT)}")
     print(f"config   : Althick={cfg.Althick:.4f}  Bthick={cfg.Bthick:.5f}  "
           f"wall_seam={cfg.wall_seam:.4f}  gas_conv_gap={cfg.gas_conv_gap:.4f}  "
           f"cassette_gap={cfg.cassette_gap}  (mm)")
-    print(f"tolerance: agreement {AGREE_TOL * 1e6:.0f} nm\n")
+    seam = cfg.wall_seam
+    print(f"tolerance: agreement {AGREE_TOL * 1e6:.0f} nm, "
+          f"seam {seam * 1e6:.0f} +- {SEAM_TOL * 1e6:.0f} nm, "
+          f"beyond < limit = wall_seam * tan(largest tilt) + {SEAM_TOL * 1e6:.0f} nm, "
+          f"corner {CORNER_TOL * 1e6:.0f} nm\n")
     # (step 2 differences of ~1 nm are expected, see AGREE_TOL)
-    head = f"{'module':>7} {'gas min':>10} {'vs built':>10}"
+    head = (f"{'module':>7} {'gas min':>10} {'vs built':>10} "
+            f"{'seam min':>10} {'seam max':>10} {'beyond':>10} {'limit':>9} {'corner':>10}")
     print(head)
     print("-" * len(head))
 
     # Endcap sides found in the dump: frontal "EF" and/or rear "ER". In the module frame
     # both sides have identical solids; they differ only in the name and the placement.
     tags = sorted({re.search(r"_([A-Z]+)_M\d+_K", name).group(1) for name in built})
-    failed, compared, unmatched = False, 0, []
+    failed, compared, unmatched, not_measured = False, 0, [], []
     for m in range(5):
         mod = Module(corners[m], n_planes[m])
         gas_min = thinnest_gas_plane(mod, cfg, cfg.cassette_gap[m])
-        d = 0.
+        limit = seam * np.tan(largest_tilt(mod)) + SEAM_TOL
+        d, lo, hi, beyond, corner = 0., np.inf, -np.inf, 0., 0.
         for tag in tags:
+            rebuilt = reconstruct(mod, cfg, cfg.cassette_gap[m], m + 1, tag)
             d_tag, n, extra = agreement(
-                {name: v for name, v in built.items() if f"_{tag}_M" in name},
-                reconstruct(mod, cfg, cfg.cassette_gap[m], m + 1, tag))
+                {name: v for name, v in built.items() if f"_{tag}_M" in name}, rebuilt)
             d = max(d, d_tag)
             compared += n
             unmatched += [e for e in extra if f"_M{m + 1}_" in e]
-        dev = f"{d * 1e6:9.1f}" + ("*" if d > AGREE_TOL else " ")
-        failed |= d > AGREE_TOL
-        failed |= gas_min <= 0.
-        print(f"{'SUMO' + str(m + 1):>7} {gas_min:9.3f}{'*' if gas_min <= 0. else ' '} {dev}")
+            lo_tag, hi_tag, beyond_tag, corner_tag, missing = seams(
+                mod, built, rebuilt, m + 1, tag)
+            lo, hi, beyond = min(lo, lo_tag), max(hi, hi_tag), max(beyond, beyond_tag)
+            corner = max(corner, corner_tag)
+            not_measured += missing
+        # If no seam was measured, lo and hi stay at +-inf and fail here.
+        bad = {"gas": gas_min <= 0., "built": d > AGREE_TOL,
+               "lo": not abs(lo - seam) <= SEAM_TOL, "hi": not abs(hi - seam) <= SEAM_TOL,
+               "beyond": beyond > limit, "corner": corner > CORNER_TOL}
+        failed |= any(bad.values())
+        mark = {key: "*" if b else " " for key, b in bad.items()}
+        print(f"{'SUMO' + str(m + 1):>7} {gas_min:9.3f}{mark['gas']} "
+              f"{d * 1e6:9.1f}{mark['built']} {lo * 1e6:9.1f}{mark['lo']} "
+              f"{hi * 1e6:9.1f}{mark['hi']} {beyond * 1e6:9.1f}{mark['beyond']} "
+              f"{limit * 1e6:9.1f} {corner * 1e6:9.1f}{mark['corner']}")
     print("-" * len(head))
-    print("gas min in mm, 'vs built' in nm; * out of bounds")
+    print("gas min in mm; vs built, seam, beyond, limit and corner in nm; * out of bounds")
     print(f"agreement: {compared} solids matched against the built geometry "
           f"(sides: {', '.join(tags)})")
     if unmatched:
         failed = True
         print(f"MISMATCH: {len(unmatched)} solids in only one of the two: "
               f"{unmatched[:4]}{' ...' if len(unmatched) > 4 else ''}")
+    if not_measured:
+        failed = True
+        print(f"NOT MEASURED: {len(not_measured)} caps or walls are missing from the dump, or "
+              f"their corners do not match the rebuild one to one: "
+              f"{not_measured[:4]}{' ...' if len(not_measured) > 4 else ''}")
     if failed:
-        print("\nFAIL: the built geometry differs from the intended construction, "
-              "or a gas plane vanished")
+        print("\nFAIL: a wall does not meet its cap with the intended seam, a side wall does "
+              "not meet a front or back wall, the built geometry differs from the intended "
+              "construction, or a gas plane vanished")
     else:
-        print("\nPASS: the built geometry matches the intended construction, "
-              "and every gas plane holds gas")
+        print("\nPASS: every wall meets its cap with the intended seam, every side wall meets "
+              "the front and back walls, the built geometry matches the intended "
+              "construction, and every gas plane holds gas")
     return 1 if failed else 0
 
 
