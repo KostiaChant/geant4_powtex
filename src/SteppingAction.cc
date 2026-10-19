@@ -79,7 +79,7 @@ void SteppingAction::UserSteppingAction(const G4Step* fStep)
  
 // only interested in the charged particles that reach the gas layer (gas voxel) inside the detector 
  
- if ((name =="alpha" || name == "Li7[0.0]") && int(str_vol.find("GasLayer")) > 0){ 
+ if ((name =="alpha" || name == "Li7") && int(str_vol.find("GasLayer")) > 0){ 
 // if ((charge>0) && int(str_vol.find("GasLayer")) > 0){ 
  	 if (prepoint->GetStepStatus() == fGeomBoundary){
 
