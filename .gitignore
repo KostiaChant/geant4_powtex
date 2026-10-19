@@ -60,9 +60,6 @@ compile_commands.json
 # Pyright configuration file
 pyrightconfig.json
 
-# Json table with endcap envelope
-geometry/sumo/extract/sumo_envelope.json
-
 # Images
 *.png
 *.pdf
