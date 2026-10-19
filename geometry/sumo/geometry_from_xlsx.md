@@ -12,12 +12,14 @@ For the *recipe* — how to turn the 40 corners into voxels, and the placement c
 see [`extract/endcap_geometry.md`](extract/endcap_geometry.md). For what the folder as a
 whole contains, see [`README.md`](README.md).
 
-Interactive verification of every claim below lives in
-[`verify/sumo_provenance_and_shape.ipynb`](verify/sumo_provenance_and_shape.ipynb)
-and
-[`verify/reconstruct_voxelmap_from_xlsx.ipynb`](verify/reconstruct_voxelmap_from_xlsx.ipynb)
-(kernel `powtex-venv`), with reusable functions in
-[`verify/reconstruct_from_xlsx.py`](verify/reconstruct_from_xlsx.py).
+Interactive verification of every claim below lived in
+`verify/sumo_provenance_and_shape.ipynb` and `verify/reconstruct_voxelmap_from_xlsx.ipynb`,
+with reusable functions in `verify/reconstruct_from_xlsx.py`.
+
+> **Removed 2026-10-19 (issue #4):** those three files, `POWTEXsumo.xml`, `sumo_xml.py`,
+> `extract/legacy/` and `verify/legacy/`. Every file of theirs named below is in git up to
+> commit `f325bbd`, e.g. `git show f325bbd:geometry/sumo/verify/reconstruct_from_xlsx.py`.
+> The findings here are kept as the record of why the 40-corner method was adopted.
 
 ## 1. The xlsx is the source of `POWTEXsumo.xml`
 
@@ -58,7 +60,7 @@ For each module, the xlsx "Hexahedron Schwerpunkt (global)" of voxel
   (`"Phi-Winkel = 0 muss noch festgelegt werden"`), whereas the XML fixed it to
   φᵢ = −60° + i·12°, i = 0…23. The XML supersedes the xlsx.
 - The ~0.3–0.6 mm placement residual documented in
-  [`verify/legacy/endcap_comparison_notes.md`](verify/legacy/endcap_comparison_notes.md) came
+  `verify/legacy/endcap_comparison_notes.md` came
   from the C++ `SumoVoxelGrid` **shape approximation** of the time, not from the
   placement *source*. The xlsx's per-module rotation matrices could not reduce it
   (see below). What that shape approximation missed is the per-cassette
@@ -182,9 +184,9 @@ constant-thickness in `../../thickness_proof.md`.
 extends that to **all 11,776 voxels — centers *and* shapes** — by reconstructing the
 XML voxel map from the xlsx alone, and uses the reconstruction as a cross-check. Full derivation
 (kernel `powtex-venv`) in
-[`verify/reconstruct_voxelmap_from_xlsx.ipynb`](verify/reconstruct_voxelmap_from_xlsx.ipynb);
+`verify/reconstruct_voxelmap_from_xlsx.ipynb`;
 reusable functions in
-[`verify/reconstruct_from_xlsx.py`](verify/reconstruct_from_xlsx.py)
+`verify/reconstruct_from_xlsx.py`
 (run it to print the residual tables below).
 
 ### The model — trilinear subdivision of the 8 envelope corners
@@ -276,11 +278,12 @@ copy-paste transposition, not physics) and is the one defect worth flagging upst
 **Both defects were later avoided rather than patched.** They live in the `Sumo{t}` sheets'
 hand-typed Eckpunkte tables (Table 3). The `Main` sheet holds the same corners as a local
 block plus its own live rotation/translation formulas, and carries neither defect, so
-`extract_envelope.py:86` reads that instead (`reconstruct_from_xlsx.read_envelope_main`).
-The shipped `sumo_envelope.json` is therefore clean for all five types — SUMO4's residual is
-0.0083 mm, not 0.44 mm. `read_envelope()`, the Table-3 reader analysed above, remains
-available for provenance work and takes `correct_SUMO5=True` (default) to undo the
-transposition; it has no fix for SUMO4, which is why the Main sheet is preferred.
+`extract/ods_to_envelope_header.py` reads that instead (`read_cdt_corners`; same logic as
+`reconstruct_from_xlsx.read_envelope_main`). The generated `SumoEnvelopeData.hh` is therefore
+clean for all five types — SUMO4's residual is
+0.0083 mm, not 0.44 mm. `read_envelope()`, the Table-3 reader analysed above (removed with
+`reconstruct_from_xlsx.py`), took `correct_SUMO5=True` to undo the transposition but had no
+fix for SUMO4, which is why the Main sheet is preferred.
 
 A third, purely *textual* defect: the Main-sheet construction recipe (rows
 68–70) calls its 8 anchor points voxel **"midpoints"** to be divided into **15

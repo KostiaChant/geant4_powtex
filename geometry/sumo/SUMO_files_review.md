@@ -27,8 +27,10 @@ surfaced one **geometry-fidelity finding**: within a SUMO module the cassettes a
 (§6). §7 then showed the fan is not extra data but a consequence of trilinear
 subdivision, and the construction was reworked accordingly in commit `1da041c`
 (2026-07-28) — so this finding is closed. Interactive verification of every claim
-in this note lives in
-[`verify/sumo_provenance_and_shape.ipynb`](verify/sumo_provenance_and_shape.ipynb).
+in this note lived in `verify/sumo_provenance_and_shape.ipynb`.
+
+> **Removed 2026-10-19 (issue #4):** that notebook and `POWTEXsumo.xml`; both are in git up
+> to commit `f325bbd`. The CDT workbook is now the only geometry source.
 
 *(Written 2026-07-13, before that rework. Geometry sections §1/§6/§7 are summaries
 pointing at [`geometry_from_xlsx.md`](geometry_from_xlsx.md), which carries the full
@@ -195,7 +197,7 @@ The reconstruction doubles as a cross-check and exposes three workbook defects: 
 transposed `VIR`/`VAL` pair on SUMO5, a uniform ~0.44 mm offset on SUMO4 (both in the
 `Sumo{t}` sheets' hand-typed Eckpunkte tables), and a mislabelled "midpoints ÷ 15" recipe
 on the Main sheet. The first two are avoided by sourcing the Main sheet's live formulas
-instead, which `extract_envelope.py` does.
+instead, which `extract/ods_to_envelope_header.py` does.
 
 → **Full derivation, residual tables and defect analysis:
 [`geometry_from_xlsx.md`](geometry_from_xlsx.md) §3.**
