@@ -53,7 +53,7 @@ class Cfg(NamedTuple):
     gas_side_margin_inner: float   # gas face -> cathode B4C
     gas_wire_margin: float         # per-voxel half-width, wire direction
     gas_strip_margin: float        # per-voxel half-width, strip direction
-    wall_seam: float               # side wall / u-rail -> cap
+    wall_seam: float               # side / front / back wall -> cap
     cassette_gap: list[float]      # per module type
 
 

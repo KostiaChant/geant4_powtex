@@ -196,10 +196,11 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       // Every slab face is a parallel offset of an envelope quad at an exact normal
       // distance: the w-caps and the w-ends of the other slabs off the inter-cassette node
       // planes (half air gap, then the wall stack, inward); the v-walls and every slab's
-      // v-footprint edge off the side band faces (outward); the u-rails' own faces as
-      // parameter z-slabs (exact — local z is linear in u). Side walls and u-rails butt
-      // against the caps' inner surfaces with a uniform wall_seam clearance. This also
-      // retires the thin-walled boolean shell that defeated the vis BooleanProcessor.
+      // v-footprint edge off the side band faces (outward); the front/back walls' own
+      // faces as parameter z-slabs (exact — local z is linear in u). Side, front and back
+      // walls butt against the caps' inner surfaces with a uniform wall_seam clearance.
+      // This also retires the thin-walled boolean shell that defeated the vis
+      // BooleanProcessor.
       const G4double w_lo = double(2 * k) / Nc, w_hi = double(2 * k + 2) / Nc;
       const G4int e_lo = 2 * k, e_hi = 2 * k + 2;
       const G4double gap2 = module.cassette_gap / 2;
@@ -252,8 +253,8 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       const G4double sg[4] = {+1., +1., -1., -1.};
       const G4double cwn[4] = {w_lo, w_lo, w_hi, w_hi};
 
-      // u-rails: z-slabs over the shell cross-section (exact in z), their v-edges on the
-      // side walls' outer surface.
+      // Front/back walls (strip ends u = 0 / 1): z-slabs over the shell cross-section
+      // (exact in z), their v-edges on the side walls' outer surface.
       auto zSlab = [&](G4double uA, G4double uB, G4double tv, G4double tw) {
         const G4double cv[4] = {0., 1., 1., 0.};
         return cellOf(uA, uB, cv, cwn, [&](G4double u, G4int i) {
