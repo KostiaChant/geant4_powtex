@@ -32,7 +32,7 @@ shapes.
 |---|---|
 | how a voxel is computed from the corners, and the corner numbering | [`extract/endcap_geometry.md`](extract/endcap_geometry.md) |
 | why 40 corners are enough | [`geometry_from_xlsx.md`](geometry_from_xlsx.md) |
-| how the walls are built, and the proof that they have constant thickness | [`../../thickness_proof.md`](../../thickness_proof.md) |
+| how the walls are built, and the proof that they have constant thickness | [`../../plans/thickness_proof.md`](../../plans/thickness_proof.md) |
 | the C++ code | `src/endcap/SumoVoxelGrid.cc`, `src/endcap/EndcapDetectorBuilder.cc`, `include/DetectorConfig.hh` |
 
 ## Where the numbers come from
