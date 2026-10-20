@@ -78,7 +78,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
   const G4RotationMatrix identity;
 
   // Optional solid dump, module-local frame, one line per placed volume: the exact
-  // G4GenericTrap input this builder produced. geometry/sumo/verify/check_wall_closure.py
+  // G4GenericTrap input this builder produced. python_helper_scripts/check_wall_closure.py
   // measures THIS instead of re-deriving the construction, so it cannot drift from the
   // builder. Enable with POWTEX_DUMP_SOLIDS=<path>; off (and free) otherwise.
   // PowtexConstruction::Construct deletes the file before each geometry build, and

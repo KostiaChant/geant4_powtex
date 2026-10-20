@@ -327,10 +327,10 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   // Transverse width of one segment, summed over the parts actually placed: the two
   // gas banks, the central cathode between them, and the two haube walls outside.
   // GLy1 is the G4Trap half-length spanning BOTH banks before the cathode cut, so a
-  // bank is GLy1 + CathSubstrX1; the lower bank keeps one Bthick more (see
-  // plans/mantel_comparison_notes.md). The previous form budgeted four wall
-  // stacks and added voxelYd on top of a budget that already covered it, overstating
-  // the segment by 0.3011 mm and inflating the ring pitch with it.
+  // bank is GLy1 + CathSubstrX1; the lower bank keeps one Bthick more. The previous
+  // form budgeted four wall stacks and added voxelYd on top of a budget that already
+  // covered it, overstating the segment by 0.3011 mm and inflating the ring pitch
+  // with it.
   const G4double gasBankTop = mantelVoxels.GLy1[1][config_.n_wiresM] + CathSubstrX1;
   const G4double gasBankBottom = gasBankTop + config_.Bthick;
   const G4double centralCathode = config_.Althick + 2 * config_.Bthick;
