@@ -1,0 +1,42 @@
+# POWTEX detector seen from the camera of the CAD figure (kammer_mit_wechsler-1.jpg).
+# The CAD's blue vault is the vacuum chamber, which this model does not build.
+#
+# Run from the project root:  ./Powtex macros/create_images/vis_cad_view.mac   (~1 min)
+# Writes powtex_cad_view.png (2500 px) and powtex_cad_view.pdf (gl2ps vector). Fires one
+# event, so it overwrites myfile_info.txt and both lookup tables.
+#
+# Sets the viewpoint only; the geometry is whatever include/DetectorConfig.hh was compiled
+# with. Framed for no_modulesM = 29, module_first = 0, module_count = 17, all 24 sectors and
+# all enable_* true (same build as vis_side_view.mac).
+#
+# Colours are set in src/PowtexConstruction.cc. /vis/viewer/zoomTo does nothing in
+# TSG_OFFSCREEN; framing comes from the field angle and dollyTo.
+
+/vis/open TSG_OFFSCREEN 1500x1500
+/vis/drawVolume
+
+# Drop the ~2.0 M Ar-CO2 gas voxels, keep the ~18 000 Al / B4C structural volumes.
+/vis/viewer/set/culling density true 0.01 g/cm3
+
+/vis/viewer/set/background white
+/vis/viewer/set/style surface
+/vis/viewer/set/upVector 0 1 0
+/vis/viewer/set/projection perspective 25 deg
+/vis/viewer/dollyTo 0.5 m
+/vis/tsg/offscreen/set/size 2500 2500
+
+# Light well off-axis: a partial build exposes inner surfaces that a head-on light leaves
+# black (mean brightness 22/255 at lightsThetaPhi 0 0, 50/255 here).
+# /vis/viewer/set/lightsMove with-camera
+/vis/viewer/set/lightsThetaPhi 105 160 deg
+
+/vis/viewer/set/viewpointThetaPhi 130 170 deg
+
+# ---- Neutron trajectories ------------------------------------------------------
+# Tracks of the detected neutrons, shared with the other vis macros; fires one event.
+/control/execute macros/trajectories_detected.mac
+
+/vis/viewer/flush
+
+/vis/tsg/export zb_png powtex_cad_view.png
+/vis/tsg/export gl2ps_pdf powtex_cad_view.pdf
