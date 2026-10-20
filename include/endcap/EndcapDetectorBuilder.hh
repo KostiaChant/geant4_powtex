@@ -5,7 +5,7 @@
 //
 // One instance covers one endcap.  The two endcaps share the same cassette
 // geometry; the rear endcap differs only by an additional Ry(180°) applied at
-// imprint time (see geometry/sumo/extract/endcap_geometry.md §2).
+// imprint time (see docs/endcap_geometry.md, "Frame and world placement").
 //
 // Construction follows the parametric, world-frame-reference-assembly approach:
 //   - each SUMO module type (1..5) is built as an assembly of cassettes,
