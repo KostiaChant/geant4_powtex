@@ -12,7 +12,7 @@ that Main's own live axis-reference formulas give -- not the per-type ``Sumo{t}`
 hand-typed Eckpunkte tables, which carry two transcription defects (SUMO4 uniform offset,
 SUMO5 VIR/VAL swap). Rev 16Sep2026 revises the Main sheet's corner block; its SUMO5 VIR Yv
 (Main!G121) was delivered as +61.661 and corrected to -61.661 before being placed in
-``SUMO files/``.
+``data/``.
 
 The corners are then rotated once into the Geant4/Mantid world frame (beam=z, up=y).
 
@@ -24,7 +24,7 @@ Canonical header order (index 0..7): VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR, i.e
 ``i*4 + j*2 + k`` for (i, j, k) = (strip, wire, plane) in {0, 1} -- the ordering the C++
 ``Trilinear`` helper relies on.
 
-Run ``python ods_to_envelope_header.py``.
+Run ``python python_helper_scripts/ods_to_envelope_header.py`` from the repository root.
 """
 
 from __future__ import annotations
@@ -35,9 +35,9 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
-WORKBOOK = HERE.parent / "SUMO files" / "POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods"
-OUT = HERE.parent.parent.parent / "include" / "endcap" / "SumoEnvelopeData.hh"
+ROOT = Path(__file__).resolve().parents[1]
+WORKBOOK = ROOT / "data" / "POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods"
+OUT = ROOT / "include" / "endcap" / "SumoEnvelopeData.hh"
 
 # Canonical corner order: index = i*4 + j*2 + k, (i,j,k)=(strip,wire,plane) in {0,1}.
 CORNER_ORDER = ["VIL", "VIR", "VAL", "VAR", "HIL", "HIR", "HAL", "HAR"]
@@ -157,8 +157,8 @@ def write_header(corners: list[dict[str, list[float]]]) -> None:
     emit("//******************************************************************************")
     emit("// SumoEnvelopeData.hh  --  GENERATED FILE, DO NOT EDIT BY HAND.")
     emit("//")
-    emit(f"// Regenerate with:  python {Path(__file__).name}")
-    emit(f"// Source of truth:  geometry/sumo/SUMO files/{WORKBOOK.name}")
+    emit(f"// Regenerate with:  python python_helper_scripts/{Path(__file__).name}")
+    emit(f"// Source of truth:  data/{WORKBOOK.name}")
     emit("//")
     emit("// The 8 sensitive-volume corners of each SUMO module type (SUMO1..5), in the")
     emit("// Geant4/Mantid world frame (beam=z, up=y) for the phi=0 forward-endcap reference")

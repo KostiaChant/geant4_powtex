@@ -60,7 +60,7 @@ holds every endcap side enabled in DetectorConfig.hh, and each side found is che
 
 Then run (also needs numpy):
 
-    mamba run -n cxx_geant4 python geometry/sumo/verify/check_wall_closure.py [--dump PATH]
+    mamba run -n cxx_geant4 python python_helper_scripts/check_wall_closure.py [--dump PATH]
 
 If the file is missing or holds no solids, the check stops with an error before running
 any step. If the file is older than ./Powtex, or ./Powtex is older than DetectorConfig.hh or
@@ -82,8 +82,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from read_headers import (  # noqa: E402
+from read_headers import (
     CONFIG_HH, ENVELOPE_HH, ROOT, Cfg, read_config, read_envelope,
 )
 

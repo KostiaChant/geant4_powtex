@@ -30,8 +30,6 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "geometry" / "sumo" / "extract"))
-sys.path.insert(0, str(ROOT / "geometry" / "sumo" / "verify"))
 from ods_to_envelope_header import (  # noqa: E402  (workbook layout only, see above)
     MAIN_BLOCK_START,
     MAIN_CORNER_ROW_ORDER,

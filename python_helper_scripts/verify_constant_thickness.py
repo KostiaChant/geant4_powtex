@@ -23,12 +23,10 @@ a 0.3 mm cassette gap that the build had cut to 1 um. Prints a per-module worst-
 table and exits nonzero if any wall/epsilon/gap breaches tolerance, so it can gate a build.
 """
 import sys
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from read_headers import read_config, read_envelope  # noqa: E402
+from read_headers import read_config, read_envelope
 
 cfg = read_config()
 CORNERS, NPLANES = read_envelope()
