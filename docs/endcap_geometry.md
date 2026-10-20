@@ -37,8 +37,6 @@ constant thickness in [`../plans/thickness_proof.md`](../plans/thickness_proof.m
 
 | To read about | Go to |
 |---|---|
-| why 40 corners are enough (measured against the old Mantid file) | [`../plans/geometry_from_xlsx.md`](../plans/geometry_from_xlsx.md) |
-| what else the CDT files contain | [`../plans/SUMO_files_review.md`](../plans/SUMO_files_review.md) |
 | how the walls are built, and their constant thickness | [`../plans/thickness_proof.md`](../plans/thickness_proof.md) |
 | the Python checks and how to run them | [`../python_helper_scripts/README.md`](../python_helper_scripts/README.md) |
 | the C++ code | `src/endcap/SumoVoxelGrid.cc`, `src/endcap/EndcapDetectorBuilder.cc`, `include/DetectorConfig.hh` |
@@ -77,8 +75,7 @@ The `Main` sheet holds the same corners as a local block plus its own live rotat
 translation formulas, and has neither error. So `ods_to_envelope_header.py` reads the `Main`
 sheet, and nothing needs patching. Checked against the 2018 revision, this reproduced the old
 Mantid file to within 0.0083 mm (voxel centres) and 0.0155 mm (voxel shapes) for all five
-types. Details in [`../plans/geometry_from_xlsx.md`](../plans/geometry_from_xlsx.md), section
-"Three defects in the workbook".
+types.
 
 ## The trilinear recipe
 
