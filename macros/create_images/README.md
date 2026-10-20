@@ -1,0 +1,37 @@
+# Image macros
+
+Geant4 macros that render the POWTEX detector to images with the `TSG_OFFSCREEN` viewer (no
+display needed). Run them from the project root, for example:
+
+```bash
+./Powtex macros/create_images/vis_3q.mac
+```
+
+| Macro | View | Built for (`module_first`, `module_count`) | Writes |
+|---|---|---|---|
+| `vis_3q.mac` | Three-quarter view from below the midplane, into the ring opening | 6, 22 | `powtex_3q.png/.pdf` |
+| `vis_axial.mac` | Down the beam axis: 24 phi sectors, five SUMO rings | 6, 22 | `powtex_axial.png/.pdf` |
+| `vis_cad_view.mac` | Camera of the CAD figure (`kammer_mit_wechsler-1.jpg`) | 0, 17 | `powtex_cad_view.png/.pdf` |
+| `vis_full_below.mac` | From just under the midplane, frontal endcap nearly face-on | 4, 22 | `powtex_under_view_full.png/.pdf` |
+| `vis_side_view.mac` | Across the beam axis, an endcap on each side of the barrel | 0, 17 | `powtex_side_view.png/.pdf` |
+
+The PNG is 2500 × 2500 px; the PDF is vector output from gl2ps.
+
+## Before running
+
+- The macros set only the camera, lighting and export. The geometry comes from
+  `include/DetectorConfig.hh`. Feel free to vary the number of modules and sectors to produce different illustrations if you want to have the inside of the detector exposed. Set the window there
+  and rebuild (`./scripts/compile_Powtex_cmake.sh`) before rendering.
+- Each macro fires one event through `macros/trajectories_detected.mac` to draw the
+  detected neutron tracks. This overwrites `myfile_info.txt` and both lookup tables.
+- Images are written to the current directory.
+
+## Notes
+
+- Density culling hides the ~2.0 M gas voxels and keeps only the Al / B4C structure.
+- Colours are set in `src/PowtexConstruction.cc`. Macro commands cannot address POWTEX
+  volumes, because their names contain spaces.
+- `/vis/viewer/zoomTo` does nothing in `TSG_OFFSCREEN`. Change the framing with the
+  perspective field angle and `/vis/viewer/dollyTo`.
+- Use the PNG for anything transparent. gl2ps has no depth buffer and draws transparent
+  surfaces in the wrong order.
