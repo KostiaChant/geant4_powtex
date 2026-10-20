@@ -11,7 +11,7 @@ nevertheless have the intended thickness everywhere, and extends the argument to
 aluminium shell around each cassette (the *haube*).
 
 All figures refer to the corner table generated from the revised CDT workbook
-`POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods` (see `geometry/sumo/README.md`).
+`POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods` (see `docs/endcap_geometry.md`).
 That revision made the module faces that should be flat actually flat, to the rounding of
 the workbook's values (1 µm).
 
@@ -23,7 +23,7 @@ the workbook's values (1 µm).
 | Haube side walls, Al and B₄C | 0.00032 % | 0.00024 % |
 | Haube front and back walls, Al and B₄C | exact (§7) | 0.0000 % |
 
-The measured numbers come from `geometry/sumo/verify/verify_constant_thickness.py`
+The measured numbers come from `python_helper_scripts/verify_constant_thickness.py`
 (§6). It was run on 2026-09-29 against the revised corner table, reproduced every figure
 in this document, and passed. With the previous corner table (Rev 04.12.2018), the worst
 side wall deviated by 0.3988 %; the revised table brings that down about 1 700-fold (§7).
@@ -341,7 +341,7 @@ would give 0.0012 %, which is still valid but looser than necessary.
 
 ## 6. Numerical check
 
-`geometry/sumo/verify/verify_constant_thickness.py` rebuilds the thickness faces in
+`python_helper_scripts/verify_constant_thickness.py` rebuilds the thickness faces in
 Python from `SumoEnvelopeData.hh`, as bilinear patches. For **every cassette of all 5
 modules** it samples each pair of faces on a 7 × 7 grid and measures the distance between
 matching points along the local normal. It reads all thicknesses and clearances from
