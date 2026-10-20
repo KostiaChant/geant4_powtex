@@ -93,7 +93,7 @@ corner order in `SumoEnvelopeData.hh:11-12`.
   `<kEndcapEnvelopeName>_<tag_>_M<N>` so frontal and rear stay distinguishable in dumps.
 
 **Verify:** `POWTEX_DUMP_SOLIDS=<path>` already dumps every placed solid in the module-local frame
-(`EndcapDetectorBuilder.cc:66-72`); extend `geometry/sumo/verify/check_wall_closure.py` — or a sibling check — to
+(`EndcapDetectorBuilder.cc:66-72`); extend `python_helper_scripts/check_wall_closure.py` — or a sibling check — to
 assert every dumped cassette solid lies strictly inside its module hull, and report the minimum margin.
 
 ## Step 2 — Imprint into the envelope, place the envelope per sector
@@ -175,7 +175,7 @@ away in z.)
   dump (lines 66-72).
 - `src/SteppingAction.cc` — endcap `sec_no` from the depth-1 copy number (Step 3).
 - `include/DetectorConfig.hh` — `kEndcapEnvelopeName`; temporary benchmark config (Steps 0, 5).
-- `geometry/sumo/verify/check_wall_closure.py` — extend for hull containment (Step 1).
+- `python_helper_scripts/check_wall_closure.py` — extend for hull containment (Step 1).
 - Unchanged: `src/endcap/SumoVoxelGrid.cc`, `src/endcap/SumoLookupTableWriter.cc`,
   `src/PowtexConstruction.cc`, `src/mantel/MantelDetectorBuilder.cc`.
 
