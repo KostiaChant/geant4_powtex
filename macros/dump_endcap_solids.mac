@@ -1,5 +1,5 @@
-# Write the endcap's constructed G4GenericTrap solids for geometry/sumo/verify/
-# check_wall_closure.py. Geometry only -- no beamOn, so it costs a second.
+# Write the endcap's constructed G4GenericTrap solids for
+# python_helper_scripts/check_wall_closure.py. Geometry only -- no beamOn, so it costs a second.
 #
 #   POWTEX_DUMP_SOLIDS=SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
 #
