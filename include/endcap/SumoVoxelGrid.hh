@@ -3,7 +3,7 @@
 //
 // Builder for the gas voxels of one SUMO endcap module type, driven by the
 // sensitive-volume ENVELOPE (8 world-frame corners; see
-// include/endcap/SumoEnvelopeData.hh and endcap_geometry.md).
+// include/endcap/SumoEnvelopeData.hh and docs/endcap_geometry.md).
 //
 // Every voxel is the exact TRILINEAR cell of the module's 8 corners:
 //   voxel (strip S, wire a, plane e) spans nodes (S..S+1, a..a+1, e..e+1)

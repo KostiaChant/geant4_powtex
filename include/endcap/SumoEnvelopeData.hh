@@ -1,8 +1,8 @@
 //******************************************************************************
 // SumoEnvelopeData.hh  --  GENERATED FILE, DO NOT EDIT BY HAND.
 //
-// Regenerate with:  python ods_to_envelope_header.py
-// Source of truth:  geometry/sumo/SUMO files/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods
+// Regenerate with:  python python_helper_scripts/ods_to_envelope_header.py
+// Source of truth:  data/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods
 //
 // The 8 sensitive-volume corners of each SUMO module type (SUMO1..5), in the
 // Geant4/Mantid world frame (beam=z, up=y) for the phi=0 forward-endcap reference
