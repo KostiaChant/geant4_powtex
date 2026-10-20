@@ -1,7 +1,7 @@
 """Read the endcap geometry inputs straight out of the C++ headers.
 
-The two parsers here are shared by `check_wall_closure.py` and
-`verify_constant_thickness.py` so that no audit can
+The parsers here are shared by `check_wall_closure.py`,
+`verify_constant_thickness.py` and `sumo_voxel_map.py` so that no audit can
 measure a configuration the build no longer uses. That is not hypothetical: commit
 `dd5ce44` cut every clearance to 1 um, and `verify_constant_thickness.py` — which
 mirrored the same values as literals — went on reporting PASS against a 0.3 mm
@@ -21,7 +21,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[1]
 ENVELOPE_HH = ROOT / "include" / "endcap" / "SumoEnvelopeData.hh"
 CONFIG_HH = ROOT / "include" / "DetectorConfig.hh"
 
@@ -76,3 +76,36 @@ def read_config() -> Cfg:
                scalar("gas_side_margin_inner"), scalar("gas_wire_margin"),
                scalar("gas_strip_margin"), scalar("wall_seam"),
                [float(v) * UNIT[u] for v, u in gaps])
+
+
+class Layout(NamedTuple):
+    n_strips: int
+    n_wires: int
+    phi_start: float     # degrees; ring slot i sits at phi_start + i * phi_step
+    phi_step: float      # degrees
+    frontal_det_id: int  # PowtexDetectorIds, as written to the lookup table
+    rear_det_id: int
+
+
+def read_layout() -> Layout:
+    """SumoConfig's voxel counts and phi tiling, and the endcap detector IDs."""
+    txt = CONFIG_HH.read_text()
+    sumo = txt[txt.index("struct SumoConfig"):]
+
+    def number(text, pattern, name):
+        m = re.search(pattern, text)
+        if not m:
+            sys.exit(f"{CONFIG_HH}: could not read {name}")
+        return m.group(1)
+
+    def count(name):
+        return int(number(sumo, rf"G4int\s+{name}\s*=\s*(\d+)\s*;", f"SumoConfig::{name}"))
+
+    def degrees(name):
+        return float(number(sumo, rf"{name}\s*=\s*(-?{NUM})\s*\*\s*deg\s*;", f"SumoConfig::{name}"))
+
+    def det_id(name):
+        return int(number(txt, rf"{name}\s*=\s*(\d+)\s*;", f"PowtexDetectorIds::{name}"))
+
+    return Layout(count("n_strips"), count("n_wires"), degrees("phi_start"),
+                  degrees("phi_step"), det_id("kEndcapFrontal"), det_id("kEndcapRear"))
