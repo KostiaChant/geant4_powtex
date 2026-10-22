@@ -6,6 +6,7 @@
 #include <math.h>
 #include <cstdio>
 #include <cerrno>
+#include <filesystem>
 #include "G4ios.hh"
 
 
@@ -206,12 +207,18 @@ int main(int argc,char** argv) {
     return EXIT_FAILURE;
   }
 
-  RemoveOutputFileIfPresent("myfile_info.txt");
+  if (!std::filesystem::is_directory(PowtexDetectorIds::kIntermediateDir)) {
+    G4cerr << "ERROR: Output directory not found: " << PowtexDetectorIds::kIntermediateDir
+           << " (run Powtex from the repository root)" << G4endl;
+    return EXIT_FAILURE;
+  }
+
+  RemoveOutputFileIfPresent(PowtexDetectorIds::kHitsFile.c_str());
 
 
-  RemoveOutputFileIfPresent(PowtexDetectorIds::kMantelLookupTableFile);
+  RemoveOutputFileIfPresent(PowtexDetectorIds::kMantelLookupTableFile.c_str());
 
-  RemoveOutputFileIfPresent(PowtexDetectorIds::kSumoLookupTableFile);
+  RemoveOutputFileIfPresent(PowtexDetectorIds::kSumoLookupTableFile.c_str());
 
   // Run manager
   //------------

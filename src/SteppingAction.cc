@@ -185,7 +185,7 @@ void SteppingAction::UserSteppingAction(const G4Step* fStep)
 
 //		G4cout<<"copyS ="<<copyS<<G4endl;
 
-		myfile.open("myfile_info.txt", ios::out | ios::app);
+		myfile.open(PowtexDetectorIds::kHitsFile, ios::out | ios::app);
 
 //		if (nw>0.0000001)
 		// Output columns:

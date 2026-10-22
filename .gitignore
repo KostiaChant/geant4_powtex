@@ -64,3 +64,6 @@ pyrightconfig.json
 *.png
 *.pdf
 *.jpg
+
+# SUMO voxel positions file
+*.ods

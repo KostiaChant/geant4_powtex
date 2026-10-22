@@ -358,7 +358,7 @@ This generates analysis outputs in `data/output/` including:
 	
 	https://root.cern/
 
-The results of the tracking performed by the SteppingAction() class are saved in ascii format in the *myfile_info.txt* output file. 
+The results of the tracking performed by the SteppingAction() class are saved in ascii format in the *data/intermediate_files/myfile_info.txt* output file. 
 Each line of the file corresponds to a detected neutron in the detector and consists of the information that allows for the hardware (module, segment, wire and strip numbers) and spatial identification of the position of the neutron detected in the detector volume (x, y, z coordinates with respect to the sample position):
 	
  | tof [ns]  | StepNo | dd | detID | sector# | module# | segment# | voxel# | counter# |  weight | Edep[MeV]|  x-pos  |  y-pos   |   z-pos  |

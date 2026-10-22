@@ -25,7 +25,7 @@ from jalousie_grid import JalousieGrid, MantelConfig
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_HH = ROOT / "include" / "DetectorConfig.hh"
-LOOKUP_TABLE = ROOT / "LookupTablePowtex.txt"
+LOOKUP_TABLE = ROOT / "data/intermediate_files/LookupTablePowtex.txt"
 TOLERANCE_MM = 1e-3  # the table prints 3 decimals, so rounding alone reaches 0.87 um
 
 GEANT4_UNITS = {"mm": 1.0, "cm": 10.0, "um": 1e-3, "deg": math.pi / 180}
