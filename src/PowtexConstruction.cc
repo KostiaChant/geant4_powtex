@@ -48,8 +48,8 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
   // Lookup tables are appended to by the builders; clear them here so a
   // geometry rebuild (e.g. after /powtex/detector/enableEndcap) starts fresh
   // and does not duplicate rows.  Powtex.cc also clears them at startup.
-  std::remove(PowtexDetectorIds::kMantelLookupTableFile);
-  std::remove(PowtexDetectorIds::kSumoLookupTableFile);
+  std::remove(PowtexDetectorIds::kMantelLookupTableFile.c_str());
+  std::remove(PowtexDetectorIds::kSumoLookupTableFile.c_str());
   // Same for the optional endcap solid dump (see EndcapDetectorBuilder), so it
   // always holds exactly the last geometry build.
   if (const char* dumpPath = std::getenv("POWTEX_DUMP_SOLIDS")) std::remove(dumpPath);

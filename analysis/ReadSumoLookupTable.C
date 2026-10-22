@@ -44,8 +44,8 @@ void ReadSumoLookupTable()
 
  TFile *rf=new TFile("powtex_sumo_lookup.root","new");
 
-char hname[30];
-     sprintf(hname,"SumoLookupTablePowtex.txt");
+char hname[64];
+     sprintf(hname,"data/intermediate_files/SumoLookupTablePowtex.txt");
 
      cout<<"    "<<endl;
 

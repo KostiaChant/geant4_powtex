@@ -54,7 +54,7 @@ void CreatePowtexTree()
 
 	fstream fin;
 
-     fin.open("myfile_info.txt");  
+     fin.open("data/intermediate_files/myfile_info.txt");  
      
      cout<<"    "<<endl;
      
