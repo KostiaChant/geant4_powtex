@@ -71,8 +71,8 @@ echo ""
 
 # Step 2: Convert raw data to ROOT format
 echo "Step 2/5: Converting data to ROOT format..."
-if [ ! -f "myfile_info.txt" ]; then
-    echo "  ✗ Error: myfile_info.txt not found. Simulation may have failed."
+if [ ! -f "data/intermediate_files/myfile_info.txt" ]; then
+    echo "  ✗ Error: data/intermediate_files/myfile_info.txt not found. Simulation may have failed."
     exit 1
 fi
 root -l -b -q 'analysis/CreatePowtexTree.C()'
@@ -86,7 +86,7 @@ echo ""
 
 # Step 3: Build Mantel lookup table, if the Mantel detector is enabled
 echo "Step 3/5: Building voxel lookup table..."
-if [ -f "LookupTablePowtex.txt" ]; then
+if [ -f "data/intermediate_files/LookupTablePowtex.txt" ]; then
     root -l -b -q 'analysis/ReadLookupTable.C()'
     if [ $? -eq 0 ] && [ -f "powtex_lookup.root" ]; then
         echo "  ✓ Lookup table created successfully (powtex_lookup.root)"
@@ -95,13 +95,13 @@ if [ -f "LookupTablePowtex.txt" ]; then
         exit 1
     fi
 else
-    echo "  ⚠ LookupTablePowtex.txt not found, skipping (Mantel disabled?)"
+    echo "  ⚠ data/intermediate_files/LookupTablePowtex.txt not found, skipping (Mantel disabled?)"
 fi
 echo ""
 
 # Step 3b: Build endcap (SUMO) lookup table, if endcaps are enabled
 echo "Step 3b: Building endcap voxel lookup table..."
-if [ -f "SumoLookupTablePowtex.txt" ]; then
+if [ -f "data/intermediate_files/SumoLookupTablePowtex.txt" ]; then
     root -l -b -q 'analysis/ReadSumoLookupTable.C()'
     if [ $? -eq 0 ] && [ -f "powtex_sumo_lookup.root" ]; then
         echo "  ✓ Endcap lookup table created successfully (powtex_sumo_lookup.root)"
@@ -110,7 +110,7 @@ if [ -f "SumoLookupTablePowtex.txt" ]; then
         exit 1
     fi
 else
-    echo "  ⚠ SumoLookupTablePowtex.txt not found, skipping (endcaps disabled?)"
+    echo "  ⚠ data/intermediate_files/SumoLookupTablePowtex.txt not found, skipping (endcaps disabled?)"
 fi
 echo ""
 
@@ -134,9 +134,6 @@ mkdir -p data/output
 mv -f powtex.root data/output/ 2>/dev/null || true
 mv -f powtex_lookup.root data/output/ 2>/dev/null || true
 mv -f powtex_new_cal.root data/output/ 2>/dev/null || true
-mv -f myfile_info.txt data/output/ 2>/dev/null || true
-mv -f LookupTablePowtex.txt data/output/ 2>/dev/null || true
-mv -f SumoLookupTablePowtex.txt data/output/ 2>/dev/null || true
 mv -f powtex_sumo_lookup.root data/output/ 2>/dev/null || true
 echo "  ✓ Output files moved to data/output/"
 echo ""

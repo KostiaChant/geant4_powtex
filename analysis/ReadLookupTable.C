@@ -44,11 +44,11 @@ void ReadLookupTable()
  
  TFile *rf=new TFile("powtex_lookup.root","new"); 
 
-char hname[20];
+char hname[64];
 Char_t i[7],w[7],a[7],b[7],c[7],d[10],e[10],f[10],g[5],m[7],k[5];
 Int_t xseg,tseg;
 
-     sprintf(hname,"LookupTablePowtex.txt");  
+     sprintf(hname,"data/intermediate_files/LookupTablePowtex.txt");  
      FILE* fp;
      
      cout<<"    "<<endl;

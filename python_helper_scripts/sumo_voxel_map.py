@@ -41,7 +41,7 @@ from ods_to_envelope_header import (  # noqa: E402  (workbook layout only, see a
 )
 from read_headers import CONFIG_HH, ENVELOPE_HH, read_envelope, read_layout  # noqa: E402
 
-LOOKUP_TABLE = ROOT / "SumoLookupTablePowtex.txt"
+LOOKUP_TABLE = ROOT / "data/intermediate_files/SumoLookupTablePowtex.txt"
 TOLERANCE_MM = 1e-3  # the table prints %9.3f, so rounding alone reaches 0.87 um
 
 # CDT frame (beam = x) -> Geant4 world frame (beam = z), written as where each CDT axis

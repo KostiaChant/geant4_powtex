@@ -6,14 +6,16 @@
 #ifndef DetectorConfig_h
 #define DetectorConfig_h 1
 
+#include <string>
+
 #include "globals.hh"
 #include "G4SystemOfUnits.hh"
 
 #include "endcap/SumoEnvelopeData.hh"  // generated: kSumoCorners / kSumoCassettes / kSumoNPlanes
 
 /// Detector-type ids written to myfile_info.txt / the lookup tables, the
-/// volume-name tags parsed by SteppingAction, and the lookup-table file names
-/// shared by the builders and the clearing code (Powtex.cc, PowtexConstruction).
+/// volume-name tags parsed by SteppingAction, and the output file paths
+/// shared by the writers and the clearing code (Powtex.cc, PowtexConstruction).
 /// All sides must agree on these; keep them defined only here.
 namespace PowtexDetectorIds
 {
@@ -24,8 +26,10 @@ namespace PowtexDetectorIds
   constexpr const char* kEndcapFrontalTag = "EF";
   constexpr const char* kEndcapRearTag    = "ER";
 
-  constexpr const char* kMantelLookupTableFile = "LookupTablePowtex.txt";
-  constexpr const char* kSumoLookupTableFile   = "SumoLookupTablePowtex.txt";
+  inline const std::string kIntermediateDir       = "data/intermediate_files";
+  inline const std::string kHitsFile              = kIntermediateDir + "/myfile_info.txt";
+  inline const std::string kMantelLookupTableFile = kIntermediateDir + "/LookupTablePowtex.txt";
+  inline const std::string kSumoLookupTableFile   = kIntermediateDir + "/SumoLookupTablePowtex.txt";
 }
 
 /// Configuration for the Mantel detector geometry.

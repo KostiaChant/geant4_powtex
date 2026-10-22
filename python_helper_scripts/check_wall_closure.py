@@ -56,7 +56,7 @@ The check has four steps.
 Create the file (about a second; it builds the geometry and simulates no neutrons). It
 holds every endcap side enabled in DetectorConfig.hh, and each side found is checked:
 
-    POWTEX_DUMP_SOLIDS=SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
+    POWTEX_DUMP_SOLIDS=data/intermediate_files/SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
 
 Then run (also needs numpy):
 
@@ -86,7 +86,7 @@ from read_headers import (
     CONFIG_HH, ENVELOPE_HH, ROOT, Cfg, read_config, read_envelope,
 )
 
-DEFAULT_DUMP = ROOT / "SumoSolidDump.txt"
+DEFAULT_DUMP = ROOT / "data/intermediate_files/SumoSolidDump.txt"
 POWTEX = ROOT / "Powtex"  # the binary that writes the dump
 
 # Largest allowed difference between the rebuilt and the built solids (step 2).

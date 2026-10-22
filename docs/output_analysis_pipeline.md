@@ -26,9 +26,12 @@ flowchart TB
     KERNEL["Geant4 event/track stepping kernel"]
   end
 
-  subgraph RAW["Runtime artifacts (workspace root)"]
+  subgraph SIMOUT["Simulation outputs (data/intermediate_files/)"]
     HITTXT["myfile_info.txt"]
     LOOKUPTXT["LookupTablePowtex.txt"]
+  end
+
+  subgraph RAW["Runtime artifacts (workspace root)"]
     ROOT1_TMP["powtex.root\n(powtex_ev + powtex_new)"]
     ROOT2_TMP["powtex_lookup.root\n(lookup_tree)"]
     ROOT3_TMP["powtex_new_cal.root"]
@@ -43,8 +46,6 @@ flowchart TB
   end
 
   subgraph PRODUCTS["Final files in data/output/"]
-    HITTXT_OUT["data/output/myfile_info.txt"]
-    LOOKUPTXT_OUT["data/output/LookupTablePowtex.txt"]
     ROOT1_OUT["data/output/powtex.root"]
     ROOT2_OUT["data/output/powtex_lookup.root"]
     ROOT3_OUT["data/output/powtex_new_cal.root"]
@@ -90,14 +91,10 @@ flowchart TB
   ROOT1_TMP --> MOVE14
   ROOT2_TMP --> MOVE14
   ROOT3_TMP --> MOVE14
-  HITTXT --> MOVE14
-  LOOKUPTXT --> MOVE14
 
   MOVE14 --> ROOT1_OUT
   MOVE14 --> ROOT2_OUT
   MOVE14 --> ROOT3_OUT
-  MOVE14 --> HITTXT_OUT
-  MOVE14 --> LOOKUPTXT_OUT
 
   ROOT1_OUT --> S4
   ROOT3_OUT --> S4
@@ -124,7 +121,7 @@ flowchart TB
 
   class MAIN,DET,STEP,PGA,PG,PGM,SRC,S1,S2,S3,S4,BATCH,MOVE14,MOVE5 user;
   class RM,PHYS,KERNEL g4;
-  class HITTXT,LOOKUPTXT,ROOT1_TMP,ROOT2_TMP,ROOT3_TMP,CSV_TMP,HITTXT_OUT,LOOKUPTXT_OUT,ROOT1_OUT,ROOT2_OUT,ROOT3_OUT,CSV_OUT data;
+  class HITTXT,LOOKUPTXT,ROOT1_TMP,ROOT2_TMP,ROOT3_TMP,CSV_TMP,ROOT1_OUT,ROOT2_OUT,ROOT3_OUT,CSV_OUT data;
   class CLI,MODE,MAC cfg;
   class S5 jupyter;
 ```

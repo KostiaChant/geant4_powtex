@@ -29,12 +29,12 @@ The checks read files that `Powtex` writes. Write them first (about a second; it
 geometry and simulates no neutrons):
 
 ```bash
-POWTEX_DUMP_SOLIDS=SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
+POWTEX_DUMP_SOLIDS=data/intermediate_files/SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
 ```
 
 This writes `LookupTablePowtex.txt` (if the Mantel is enabled in `DetectorConfig.hh`),
-`SumoLookupTablePowtex.txt` and `SumoSolidDump.txt` (if an endcap is enabled) into the
-repository root. Both endcap files hold the sides that are enabled: frontal (`_EF_`), rear
+`SumoLookupTablePowtex.txt` and `SumoSolidDump.txt` (if an endcap is enabled) into
+`data/intermediate_files/`. Both endcap files hold the sides that are enabled: frontal (`_EF_`), rear
 (`_ER_`), or both; `check_wall_closure.py` compares every side it finds. All three files
 are overwritten on each geometry build.
 

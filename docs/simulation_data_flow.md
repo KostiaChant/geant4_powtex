@@ -17,8 +17,8 @@ flowchart LR
     MAC["Macro command\\n/powtex/source/inputFile PATH"]
     SA["SteppingAction\\nUserSteppingAction()"]
     IN["Input neutron tracks\\ndata/input/VitessDataPOWTEX/*.dat"]
-    OUT1["myfile_info.txt\\n(event-level detector hits)"]
-    OUT2["LookupTablePowtex.txt\\n(voxel geometry lookup)"]
+    OUT1["data/intermediate_files/myfile_info.txt\\n(event-level detector hits)"]
+    OUT2["data/intermediate_files/LookupTablePowtex.txt\\n(voxel geometry lookup)"]
     ANA["analysis/*.C\\nROOT post-processing"]
   end
 
