@@ -33,11 +33,11 @@ cassette to the next follows from the uneven shape by itself. Five module types 
 "Sensitive volume" means the region designated as sensitive to neutrons, not the gas or any
 specific material. How each voxel is divided into gas, B₄C converter, Al cathode/haube and
 clearance margins is `EndcapDetectorBuilder`'s job; the walls it builds are proved to have
-constant thickness in [`../plans/thickness_proof.md`](../plans/thickness_proof.md).
+constant thickness in [`thickness_proof.md`](thickness_proof.md).
 
 | To read about | Go to |
 |---|---|
-| how the walls are built, and their constant thickness | [`../plans/thickness_proof.md`](../plans/thickness_proof.md) |
+| how the walls are built, and their constant thickness | [`thickness_proof.md`](thickness_proof.md) |
 | the Python checks and how to run them | [`../python_helper_scripts/README.md`](../python_helper_scripts/README.md) |
 | the C++ code | `src/endcap/SumoWorldCorners.cc`, `src/endcap/SumoVoxelGrid.cc`, `src/endcap/EndcapDetectorBuilder.cc`, `include/DetectorConfig.hh` |
 
@@ -143,8 +143,8 @@ corners in the same frame (with the raw module matrix, see above).
 To build a full endcap from the one reference sector per module type:
 
 - **24 azimuthal copies**: `phi_i = -60° + i·12°`, `i = 0..23`. World rotation for copy
-  `i` is `Rz(-phi_i)` about the beam axis (SUMO local x-axis maps to world −z after
-  `LOCAL_TO_WORLD`, so the phi sweep is a pure world-z rotation of the whole reference-sector
+  `i` is `Rz(-phi_i)` about the beam axis (the workbook's x-axis maps to world −z under
+  `Ry(+90°)·Rx(-90°)`, so the phi sweep is a pure world-z rotation of the whole reference-sector
   geometry — apply it to every corner/node, not per cassette).
 - **Frontal endcap** (`_EF_`): no extra rotation.
 - **Rear endcap** (`_ER_`): additional `Ry(180°)` about the world y-axis, applied after
@@ -164,9 +164,9 @@ None of the checks runs a simulation; how to run them is in
 - `verify_constant_thickness.py` — walls and gaps have the intended thickness everywhere
   (the numbers behind `thickness_proof.md`).
 - `sumo_voxel_map.py` — recomputes every voxel centre from the workbook and compares it with
-  `SumoLookupTablePowtex.txt`, so it covers workbook → header → C++. Without the workbook it
-  falls back to the header and covers header → C++ only. The other two checks do not compare
-  the header with the workbook.
+  `SumoLookupTablePowtex.txt`, so it covers workbook → `SumoWorkbookData.hh` →
+  `SumoWorldCorners` → C++. Without the workbook it falls back to `SumoEnvelopeData.hh`. The
+  other two checks do not compare the headers with the workbook.
 
 All three rebuild from `SumoEnvelopeData.hh` (raw module matrix). `check_wall_closure.py` and
 `sumo_voxel_map.py` therefore allow each SUMO type its own rotation shift on top of their
