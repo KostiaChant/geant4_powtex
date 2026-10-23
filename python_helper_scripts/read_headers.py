@@ -23,6 +23,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 ENVELOPE_HH = ROOT / "include" / "endcap" / "SumoEnvelopeData.hh"
+WORKBOOK_HH = ROOT / "include" / "endcap" / "SumoWorkbookData.hh"
 CONFIG_HH = ROOT / "include" / "DetectorConfig.hh"
 
 UNIT = {"um": 1e-3, "mm": 1.0}
@@ -44,6 +45,44 @@ def read_envelope():
         sys.exit(f"{ENVELOPE_HH}: could not read kSumoNPlanes")
     return (np.array(rows, dtype=float).reshape(5, 8, 3),
             [int(v) for v in m.group(1).split(",")])
+
+
+def _array(txt, name, shape):
+    """The numbers of the C++ array `name` in `txt`, as a numpy array of `shape`."""
+    m = re.search(rf"{name}\[[^=]*=\s*\{{(.*?)\}};", txt, re.S)
+    if not m:
+        sys.exit(f"{WORKBOOK_HH}: could not read {name}")
+    body = re.sub(r"//[^\n]*", "", m.group(1))
+    values = np.array(re.findall(r"-?\d+\.?\d*(?:[eE][+-]?\d+)?", body), dtype=float)
+    if values.size != np.prod(shape):
+        sys.exit(f"{WORKBOOK_HH}: {name} has {values.size} numbers, expected {np.prod(shape)}")
+    return values.reshape(shape)
+
+
+def read_workbook_corners():
+    """World corners (5, 8, 3) mm of the SUMO types, computed from SumoWorkbookData.hh in
+    two ways: (raw, rotated). `raw` uses the workbook's module matrix as is, like
+    SumoEnvelopeData.hh; `rotated` uses the nearest rotation to it (numpy SVD). The built
+    geometry (SumoWorldCorners.cc) uses CLHEP's rectify() instead, which agrees with the
+    nearest rotation to 28 nm (SUMO3) and <= 0.4 nm (the others) at the corners.
+
+    The checks keep `raw` as their reference and use `rotated` only to size their tolerance:
+    the difference between the two is the change the build makes on purpose.
+    """
+    txt = WORKBOOK_HH.read_text()
+    origin = _array(txt, "kSumoOrigin", (5, 3))
+    axis_points = _array(txt, "kSumoAxisPoints", (5, 3, 3))
+    local = _array(txt, "kSumoLocalCorners", (5, 8, 3))
+    # CDT frame (beam = x) -> world (beam = z): x -> -z, y -> -x, z -> +y.
+    cdt_to_world = np.column_stack([[0., 0., -1.], [-1., 0., 0.], [0., 1., 0.]])
+    raw, rotated = np.empty((5, 8, 3)), np.empty((5, 8, 3))
+    for t in range(5):
+        axes = axis_points[t] - origin[t]
+        M = (axes / np.linalg.norm(axes, axis=1)[:, None]).T  # columns = unit axes
+        U, _, Vt = np.linalg.svd(M)
+        for out, R in ((raw, M), (rotated, U @ Vt)):
+            out[t] = (local[t] @ R.T + origin[t]) @ cdt_to_world.T
+    return raw, rotated
 
 
 class Cfg(NamedTuple):
@@ -69,7 +108,7 @@ def read_config() -> Cfg:
             sys.exit(f"{CONFIG_HH}: could not read SumoConfig::{name}")
         return float(m.group(1)) * UNIT[m.group(2)]
 
-    gaps = re.findall(rf"kSumoCorners\[\d\],\s*({NUM})\s*\*\s*(um|mm)", sumo)
+    gaps = re.findall(rf"kSumoNPlanes\[\d\],\s*({NUM})\s*\*\s*(um|mm)", sumo)
     if len(gaps) != 5:
         sys.exit(f"{CONFIG_HH}: expected 5 cassette_gap values, found {len(gaps)}")
     return Cfg(scalar("Bthick"), scalar("Althick"), scalar("gas_conv_gap"),

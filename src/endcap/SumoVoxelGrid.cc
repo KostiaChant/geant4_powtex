@@ -23,12 +23,13 @@ G4String Pad2(G4int v)
 }
 }  // namespace
 
-SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module, G4int moduleN,
+SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module,
+                             const std::array<G4ThreeVector, 8>& corners, G4int moduleN,
                              const G4String& tag, G4double Althick, G4double Bthick,
                              G4int nStrips, G4int nWires,
                              G4double gas_side_margin_inner, G4double gas_conv_gap,
                              G4double gas_wire_margin, G4double gas_strip_margin)
-    : module_(module), moduleN_(moduleN), tag_(tag),
+    : module_(module), corners_(corners), moduleN_(moduleN), tag_(tag),
       n_strips_(nStrips), n_wires_(nWires),
       strip_margin_(gas_strip_margin), wire_margin_(gas_wire_margin)
 {
@@ -77,12 +78,6 @@ SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module, G4int moduleN,
                                 LocalCorner(1, 1, w), LocalCorner(0, 1, w)};
     w_node_n_.push_back(FaceNormal(q, toward_w));
   }
-}
-
-G4ThreeVector SumoVoxelGrid::CornerMm(G4int c) const
-{
-  return G4ThreeVector(module_.corners[c][0] * mm, module_.corners[c][1] * mm,
-                       module_.corners[c][2] * mm);
 }
 
 G4double SumoVoxelGrid::DParam(G4int axis, G4double dist) const

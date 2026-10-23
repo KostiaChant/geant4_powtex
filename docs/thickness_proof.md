@@ -581,18 +581,18 @@ Everything else is the arithmetic of §4 and §5.
 
 | Item | Code |
 |---|---|
-| module corners C_ijk | `SumoEnvelopeData::kSumoCorners`, index i·4 + j·2 + k |
-| P(u,v,w) | `SumoVoxelGrid::LocalCorner`, `SumoVoxelGrid.cc:94-109` |
-| local frame, ẑ | `SumoVoxelGrid.cc:56-63` |
-| n̂ | `FaceNormal` (`SumoVoxelGrid.cc:118-124`), cached in `w_node_n_` (`:72-79`) |
-| w-line direction D and offset t·D/(n̂·D) | `WNodeShift`, `SumoVoxelGrid.cc:126-133` |
-| v-line offset for side walls and cap edges | `VSideShift`, `SumoVoxelGrid.cc:135-149` |
-| corners → `G4GenericTrap` input | `MakeCell` / `CellAbout`, `SumoVoxelGrid.cc:151-182`; `halfz` at `:166`; clockwise reordering at `:155-162` |
-| 8 corners of a slab | `cellOf`, `EndcapDetectorBuilder.cc:123-131` |
-| cathode surface w_c | `wc`, `EndcapDetectorBuilder.cc:164` |
-| cathode plate | `nodeSlab` and its three calls, `EndcapDetectorBuilder.cc:166-176` |
-| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:230-239` |
-| haube front and back walls | `zSlab`, `EndcapDetectorBuilder.cc:258-264` |
-| haube side walls | `vSlab`, `EndcapDetectorBuilder.cc:271-279` |
-| gas-face offsets | `SumoVoxelGrid.cc:39-40` (distances), `:209-225` (corners) |
-| clearance values | `DetectorConfig.hh:192-228` |
+| module corners C_ijk | `SumoWorldCorners` (from `SumoWorkbookData.hh`), index i·4 + j·2 + k |
+| P(u,v,w) | `SumoVoxelGrid::LocalCorner`, `SumoVoxelGrid.cc:89-104` |
+| local frame, ẑ | `SumoVoxelGrid.cc:57-64` |
+| n̂ | `FaceNormal` (`SumoVoxelGrid.cc:113-119`), cached in `w_node_n_` (`:73-80`) |
+| w-line direction D and offset t·D/(n̂·D) | `WNodeShift`, `SumoVoxelGrid.cc:121-128` |
+| v-line offset for side walls and cap edges | `VSideShift`, `SumoVoxelGrid.cc:130-144` |
+| corners → `G4GenericTrap` input | `MakeCell` / `CellAbout`, `SumoVoxelGrid.cc:146-177`; `halfz` at `:161`; clockwise reordering at `:150-157` |
+| 8 corners of a slab | `cellOf`, `EndcapDetectorBuilder.cc:125-133` |
+| cathode surface w_c | `wc`, `EndcapDetectorBuilder.cc:166` |
+| cathode plate | `nodeSlab` and its three calls, `EndcapDetectorBuilder.cc:168-178` |
+| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:232-241` |
+| haube front and back walls | `zSlab`, `EndcapDetectorBuilder.cc:260-266` |
+| haube side walls | `vSlab`, `EndcapDetectorBuilder.cc:273-281` |
+| gas-face offsets | `SumoVoxelGrid.cc:40-41` (distances), `:204-220` (corners) |
+| clearance values | `DetectorConfig.hh:188-224` |

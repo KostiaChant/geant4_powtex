@@ -39,22 +39,36 @@ constant thickness in [`../plans/thickness_proof.md`](../plans/thickness_proof.m
 |---|---|
 | how the walls are built, and their constant thickness | [`../plans/thickness_proof.md`](../plans/thickness_proof.md) |
 | the Python checks and how to run them | [`../python_helper_scripts/README.md`](../python_helper_scripts/README.md) |
-| the C++ code | `src/endcap/SumoVoxelGrid.cc`, `src/endcap/EndcapDetectorBuilder.cc`, `include/DetectorConfig.hh` |
+| the C++ code | `src/endcap/SumoWorldCorners.cc`, `src/endcap/SumoVoxelGrid.cc`, `src/endcap/EndcapDetectorBuilder.cc`, `include/DetectorConfig.hh` |
 
 ## Where the numbers come from
 
 ```
 data/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods   CDT workbook   (not in git)
-      │   python_helper_scripts/ods_to_envelope_header.py   — reads the corner formulas on the "Main" sheet
+      │   python_helper_scripts/ods_to_envelope_header.py   — reads the "Main" sheet, writes both headers
       ▼
-include/endcap/SumoEnvelopeData.hh    the corners as C++ constants   (in git)
+include/endcap/SumoWorkbookData.hh   workbook values, unchanged: local corners,      (in git)
+      │                              module origin, Xs/Ys/Zs axis points
+      │   src/endcap/SumoWorldCorners.cc   — during detector construction
+      ▼
+world-frame corners → SumoVoxelGrid / EndcapDetectorBuilder
+
+include/endcap/SumoEnvelopeData.hh   world corners computed in Python, raw matrix  (in git)
+                                     — read only by the Python checks
 ```
 
 > **The workbook is not in git.** It is supplied material, listed in `.gitignore`. On a
-> fresh clone you therefore cannot regenerate the header. The comment in
-> `SumoEnvelopeData.hh` calls the workbook the "source of truth", but on any machine
-> without it the **header itself is the source**. Do not edit it by hand anyway: it is
-> meant to be regenerated.
+> fresh clone you therefore cannot regenerate the headers. Their comments call the workbook
+> the "source of truth", but on any machine without it the **headers themselves are the
+> source**. Do not edit them by hand anyway: they are meant to be regenerated.
+
+**The module rotation is made orthonormal in C++.** The workbook gives each module frame
+as an origin and three points on its axes, all typed with 3 decimals. The unit vectors
+from the origin to those points are therefore not exactly perpendicular (`|MᵀM − I|` up to
+1·10⁻³ for SUMO3, ~5·10⁻⁵ for the others). `SumoWorldCorners.cc` makes that matrix a true
+rotation with CLHEP's `rectify()` (one step of `M ← (M + M⁻ᵀ)/2`, then an exact rotation
+built from that step's axis and angle), which keeps the workbook's local corner shape
+exactly. 
 
 **One correction was made to the workbook by hand.** In Rev 16Sep2026, cell `Main!G121`
 (SUMO5, corner `VIR`, value `Yv`) reads +61.661. This is a sign typo: it bends two faces of
@@ -121,10 +135,10 @@ So `VIL` = (s=0, a=0, e=0), `HAR` = (s=15, a=15, e=Nc−1), etc. — the 8 corne
 
 ## Frame and world placement
 
-The corners in `SumoEnvelopeData.hh` are already in the **world (Geant4) frame — beam=z,
-up=y** — for the **phi=0, forward-endcap reference sector**. `ods_to_envelope_header.py`
-applies the single rotation `LOCAL_TO_WORLD = Ry(+90°)·Rx(-90°)` once to the workbook's
-beam=x corners.
+`SumoWorldCorners` returns the corners in the **world (Geant4) frame — beam=z, up=y** —
+for the **phi=0, forward-endcap reference sector**: it applies the single rotation
+`Ry(+90°)·Rx(-90°)` once to the workbook's beam=x corners. `SumoEnvelopeData.hh` holds
+corners in the same frame (with the raw module matrix, see above).
 
 To build a full endcap from the one reference sector per module type:
 
@@ -153,6 +167,12 @@ None of the checks runs a simulation; how to run them is in
   `SumoLookupTablePowtex.txt`, so it covers workbook → header → C++. Without the workbook it
   falls back to the header and covers header → C++ only. The other two checks do not compare
   the header with the workbook.
+
+All three rebuild from `SumoEnvelopeData.hh` (raw module matrix). `check_wall_closure.py` and
+`sumo_voxel_map.py` therefore allow each SUMO type its own rotation shift on top of their
+usual tolerance, computed from `SumoWorkbookData.hh` by `read_headers.read_workbook_corners`
+(up to ~0.19 mm for SUMO3, ~11–21 µm for the others). An error in the C++ smaller than that
+shift goes unnoticed. `verify_constant_thickness.py` checks the raw shape, not the built one.
 
 The five 1 µm clearances in `SumoConfig` (`gas_side_margin_inner`, `gas_conv_gap`,
 `gas_wire_margin`, `gas_strip_margin`, `wall_seam`) are verified by
