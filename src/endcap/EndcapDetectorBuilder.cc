@@ -5,6 +5,7 @@
 
 #include "endcap/SumoLookupTableWriter.hh"
 #include "endcap/SumoVoxelGrid.hh"
+#include "endcap/SumoWorldCorners.hh"
 
 #include "G4AssemblyVolume.hh"
 #include "G4Exception.hh"
@@ -98,8 +99,9 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     const G4int Nc = module.n_planes;
 
     // Trilinear gas voxel grid for this module type (all cassettes, module-local frame).
-    SumoVoxelGrid grid(module, moduleN, tag_, Althick, Bthick, config_.n_strips,
-                       config_.n_wires, config_.gas_side_margin_inner, config_.gas_conv_gap,
+    SumoVoxelGrid grid(module, SumoWorldCorners(moduleN - 1), moduleN, tag_, Althick,
+                       Bthick, config_.n_strips, config_.n_wires,
+                       config_.gas_side_margin_inner, config_.gas_conv_gap,
                        config_.gas_wire_margin, config_.gas_strip_margin);
     grid.Build(materials_.Gas(), vis_.gas_side0, vis_.gas_side1);
 

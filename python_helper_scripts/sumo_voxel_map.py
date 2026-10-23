@@ -6,8 +6,14 @@ voxel from the CDT workbook and checks it against SumoLookupTablePowtex.txt, the
 simulation writes from its own placement transforms (EndcapDetectorBuilder.cc).
 
 Chain under test:
-  workbook -> ods_to_envelope_header.py -> SumoEnvelopeData.hh -> SumoVoxelGrid /
-  EndcapDetectorBuilder -> lookup table (including its strip/wire/cassette numbering).
+  workbook -> ods_to_envelope_header.py -> SumoWorkbookData.hh -> SumoWorldCorners /
+  SumoVoxelGrid / EndcapDetectorBuilder -> lookup table (including its strip/wire/cassette
+  numbering).
+
+The reference uses the workbook's module matrix as is, like SumoEnvelopeData.hh. The build
+replaces it by the nearest true rotation, which moves the voxels on purpose (by up to
+0.19 mm, SUMO3). So each SUMO type is allowed that type's largest corner shift between the
+two (computed by read_headers.read_workbook_corners) on top of the table's rounding.
 
 Only the workbook's cell layout (where the cells are, how to read them) is imported from
 ods_to_envelope_header.py. The module -> CDT transform, the CDT -> world rotation, the
@@ -39,10 +45,13 @@ from ods_to_envelope_header import (  # noqa: E402  (workbook layout only, see a
     _parse_point,
     load_main_sheet,
 )
-from read_headers import CONFIG_HH, ENVELOPE_HH, read_envelope, read_layout  # noqa: E402
+from read_headers import (  # noqa: E402
+    CONFIG_HH, ENVELOPE_HH, WORKBOOK_HH, read_envelope, read_layout, read_workbook_corners,
+)
 
 LOOKUP_TABLE = ROOT / "data/intermediate_files/SumoLookupTablePowtex.txt"
 TOLERANCE_MM = 1e-3  # the table prints %9.3f, so rounding alone reaches 0.87 um
+# Each type's limit adds its rotation shift to this (see the docstring).
 
 # CDT frame (beam = x) -> Geant4 world frame (beam = z), written as where each CDT axis
 # lands: x -> -z, y -> -x, z -> +y. ods_to_envelope_header.py builds it as Ry(+90) Rx(-90).
@@ -100,7 +109,7 @@ def main() -> int:
     if not LOOKUP_TABLE.exists() or LOOKUP_TABLE.stat().st_size == 0:
         sys.exit(f"{LOOKUP_TABLE.name} is missing or empty: enable an endcap and run "
                  "./Powtex macros/dump_endcap_solids.mac from the repository root first")
-    for source in (CONFIG_HH, ENVELOPE_HH):
+    for source in (CONFIG_HH, ENVELOPE_HH, WORKBOOK_HH):
         if source.stat().st_mtime > LOOKUP_TABLE.stat().st_mtime:
             print(f"WARNING: {source.name} is newer than {LOOKUP_TABLE.name}. If that edit "
                   "changed the geometry, rebuild Powtex and rewrite the table first.")
@@ -117,6 +126,10 @@ def main() -> int:
         print(f"Workbook not found, corners from {ENVELOPE_HH.name}: "
               "checks header -> lookup table only")
     centres = [reference_centres(c, n, layout) for c, n in zip(corners, n_planes)]
+    # A voxel centre is a weighted mean of the 8 corners and the sector rotation keeps
+    # lengths, so a centre moves by at most the largest corner shift.
+    raw, rotated = read_workbook_corners()
+    tolerance = np.linalg.norm(raw - rotated, axis=2).max(1) + TOLERANCE_MM
     voxels_per_sector = sum(c[..., 0].size for c in centres)
 
     table = np.loadtxt(LOOKUP_TABLE, ndmin=2)
@@ -141,25 +154,28 @@ def main() -> int:
             predicted[sel] = centres[m - 1][strip[sel], wire[sel], plane[sel]] @ rotation.T
     residual = np.linalg.norm(predicted - table[:, 7:10], axis=1)
 
-    print(f"\n{'endcap':<8} {'sectors':<10} {'SUMO':>4} {'voxels':>7} {'max |d| [mm]':>13}")
+    print(f"\n{'endcap':<8} {'sectors':<10} {'SUMO':>4} {'voxels':>7} {'max |d| [mm]':>13} "
+          f"{'limit [mm]':>11}")
     for d, side in ((layout.frontal_det_id, "frontal"), (layout.rear_det_id, "rear")):
         sectors = sorted(set(sector[det_id == d]))
         for m in range(1, 6):
             sel = (det_id == d) & (module == m)
             if sel.any():
                 print(f"{side:<8} {f'{sectors[0]}-{sectors[-1]}':<10} {m:>4} "
-                      f"{sel.sum():>7} {np.nanmax(residual[sel]):>13.5f}")
+                      f"{sel.sum():>7} {np.nanmax(residual[sel]):>13.5f} "
+                      f"{tolerance[m - 1]:>11.5f}")
 
-    worst = np.nanargmax(residual)
-    if residual[worst] > TOLERANCE_MM:
-        print(f"\nlargest difference {residual[worst]:.4f} mm, at table row {worst + 1}: "
-              f"{' '.join(str(int(x)) for x in table[worst, :7])}")
+    excess = residual - tolerance[module - 1]
+    worst = np.nanargmax(excess)
+    if not excess[worst] <= 0:
+        print(f"\nlargest excess {excess[worst]:.4f} mm over the limit, at table row "
+              f"{worst + 1}: {' '.join(str(int(x)) for x in table[worst, :7])}")
         failed = True
     if failed:
-        print(f"\nFAIL: the lookup table does not match the voxel map computed here "
-              f"(tolerance {TOLERANCE_MM} mm)")
+        print("\nFAIL: the lookup table does not match the voxel map computed here "
+              "(limit per SUMO type above)")
     else:
-        print(f"\nPASS: all {len(table)} voxel centres match within {TOLERANCE_MM} mm")
+        print(f"\nPASS: all {len(table)} voxel centres match within their SUMO type's limit")
     return 1 if failed else 0
 
 
