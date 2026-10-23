@@ -99,24 +99,23 @@ POWTEX = ROOT / "Powtex"  # the binary that writes the dump
 
 # Largest allowed difference between the rebuilt and the built solids (step 2), on top of
 # each type's rotation shift (agreement_limit).
-# Rebuilt from the same rotation as the C++, the solids agree to < 0.001 nm (measured
-# 2026-10-23). G4GenericTrap needs its 4 front corners at one common z, and the C++ moves
-# them there, while this script keeps each corner's own z; with full-precision corners the
-# front and back faces are flat to ~1e-7 nm, so that move is negligible.
+# Rebuilt from the same rotation as the C++, the solids agree to < 0.001 nm.
+# G4GenericTrap needs its 4 front corners at one common z, and the C++ moves them there,
+# while this script keeps each corner's own z; the front and back faces are flat to
+# ~1e-7 nm, so that move is negligible.
 # 100 nm stays far above that, so a real difference between the two constructions, 
 # which would be micrometres or more, is still caught.
 AGREE_TOL = 1e-4  # mm
-# Largest allowed deviation of a measured seam from wall_seam (step 3). Today's deviations are
-# at most 2.2 nm, on the aluminium side walls. 10 nm is about 5x above that and 100x below
-# wall_seam, so a wall that ends 1% of a seam width away from its intended place is caught.
-# Do not raise it: a shift along the grid line by t instead of t / cos(tilt) (the error
-# SumoVoxelGrid::WNodeShift avoids), made in both the C++ and step 1, gives seams down to
-# 978 nm on SUMO5 but only down to 989.5 nm on SUMO1, 0.5 nm past this limit (measured
-# 2026-10-16).
+# Largest allowed deviation of a measured seam from wall_seam (step 3). The measured
+# deviations are at most 2.2 nm, on the aluminium side walls. 10 nm is about 5x above that
+# and 100x below wall_seam, so a wall that ends 1% of a seam width away from its intended
+# place is caught. Do not raise it: a shift along the grid line by t instead of
+# t / cos(tilt) (the error SumoVoxelGrid::WNodeShift avoids), made in both the C++ and
+# step 1, gives seams down to 978 nm on SUMO5 but only down to 989.5 nm on SUMO1, 0.5 nm
+# past this limit.
 SEAM_TOL = 1e-5  # mm
 # Largest allowed gap or overhang where a side wall meets a front or back wall (step 4).
-# Today's values are at most 0.0013 nm (measured 2026-10-23; up to 0.9 nm while the C++
-# read corners rounded to 1 nm), so 10 nm is far above them.
+# The measured values are at most 0.0013 nm, so 10 nm is far above them.
 CORNER_TOL = 1e-5  # mm
 SAMPLES = np.linspace(0., 1., 5)  # grid positions 0, 0.25, ..., 1 where steps 1, 3, 4 measure
 
