@@ -46,8 +46,8 @@ faces in a known way.
 
 ## 1. Geometry and terms
 
-A SUMO module is a six-sided solid with 8 corners C_ijk, taken from
-`SumoEnvelopeData.hh`. Its faces are flat, but in general not parallel to each other.
+A SUMO module is a six-sided solid with 8 corners C_ijk, computed by `SumoWorldCorners`
+from `SumoWorkbookData.hh`. Its faces are flat, but in general not parallel to each other.
 Every point inside is labelled by three numbers (u, v, w), each from 0 to 1, and computed
 by trilinear interpolation between the corners (`SumoVoxelGrid::LocalCorner`):
 
@@ -342,7 +342,10 @@ would give 0.0012 %, which is still valid but looser than necessary.
 ## 6. Numerical check
 
 `python_helper_scripts/verify_constant_thickness.py` rebuilds the thickness faces in
-Python from `SumoEnvelopeData.hh`, as bilinear patches. For **every cassette of all 5
+Python from `SumoEnvelopeData.hh`, as bilinear patches. Those corners use the workbook's
+module matrix as is, while the build makes it orthonormal, so the check measures the
+construction on a shape that differs from the built one by up to 0.19 mm (SUMO3; see
+[`endcap_geometry.md`](endcap_geometry.md)). For **every cassette of all 5
 modules** it samples each pair of faces on a 7 × 7 grid and measures the distance between
 matching points along the local normal. It reads all thicknesses and clearances from
 `DetectorConfig.hh`, so it always checks the configuration that is actually built. It
