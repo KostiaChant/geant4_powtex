@@ -2,8 +2,8 @@
 // SumoVoxelGrid.hh
 //
 // Builder for the gas voxels of one SUMO endcap module type, driven by the
-// sensitive-volume ENVELOPE (8 world-frame corners; see
-// include/endcap/SumoEnvelopeData.hh and docs/endcap_geometry.md).
+// sensitive-volume ENVELOPE (8 world-frame corners from SumoWorldCorners; see
+// docs/endcap_geometry.md).
 //
 // Every voxel is the exact TRILINEAR cell of the module's 8 corners:
 //   voxel (strip S, wire a, plane e) spans nodes (S..S+1, a..a+1, e..e+1)
@@ -45,6 +45,7 @@
 #include "G4TwoVector.hh"
 #include "globals.hh"
 
+#include <array>
 #include <vector>
 
 class G4LogicalVolume;
@@ -54,10 +55,13 @@ class G4Material;
 class SumoVoxelGrid
 {
   public:
-    /// @param module   envelope + counts + cassette_gap for this SUMO module type
+    /// @param module   counts + cassette_gap for this SUMO module type
+    /// @param corners  the module's 8 world corners (SumoWorldCorners), units applied
     /// @param moduleN  human-readable module type 1..5 (used in volume names)
     /// @param tag      SteppingAction tag, "EF" (forward) or "ER" (rear)
-    SumoVoxelGrid(const SumoModuleConfig& module, G4int moduleN, const G4String& tag,
+    SumoVoxelGrid(const SumoModuleConfig& module,
+                  const std::array<G4ThreeVector, 8>& corners, G4int moduleN,
+                  const G4String& tag,
                   G4double Althick, G4double Bthick, G4int nStrips, G4int nWires,
                   G4double gas_side_margin_inner, G4double gas_conv_gap,
                   G4double gas_wire_margin, G4double gas_strip_margin);
@@ -115,7 +119,7 @@ class SumoVoxelGrid
     Cell MakeCell(const G4ThreeVector (&pn)[4], const G4ThreeVector (&pf)[4]) const;
 
   private:
-    G4ThreeVector CornerMm(G4int c) const;  ///< world corner c (mm applied)
+    G4ThreeVector CornerMm(G4int c) const { return corners_[c]; }  ///< world corner c
 
     /// Unit normal of the near-planar quad `q` (diagonal cross product), oriented
     /// along `toward`.
@@ -127,6 +131,7 @@ class SumoVoxelGrid
                    const G4ThreeVector& center) const;
 
     SumoModuleConfig module_;
+    std::array<G4ThreeVector, 8> corners_;
     G4int moduleN_;
     G4String tag_;
 

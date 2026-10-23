@@ -24,7 +24,7 @@ This folder contains architecture diagrams for the POWTEX Geant4 simulation code
 
 4. endcap_geometry.md
 - Purpose: Description of the endcap (SUMO) geometry as the C++ builds it (text, no diagram).
-- Focus: Where the 40 corner points come from (CDT workbook → SumoEnvelopeData.hh), the trilinear voxel recipe, corner numbering, and world placement.
+- Focus: Where the 40 corner points come from (CDT workbook → SumoWorkbookData.hh → SumoWorldCorners), the trilinear voxel recipe, corner numbering, and world placement.
 - Checks note: Links to python_helper_scripts/README.md for the Python checks and how to run them.
 
 ## Visual conventions

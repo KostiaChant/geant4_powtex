@@ -8,6 +8,11 @@
 // Geant4/Mantid world frame (beam=z, up=y) for the phi=0 forward-endcap reference
 // sector, units mm. Every voxel is an exact trilinear cell of these 8 corners.
 //
+// Read only by the Python checks (python_helper_scripts/read_headers.py); the
+// simulation builds from SumoWorkbookData.hh. These corners use the workbook's
+// module matrix as is (not orthonormal), so they differ from the built geometry by
+// up to 0.19 mm (SUMO3).
+//
 // Corner index 0..7 = [VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR]; with
 // (i,j,k) = (strip V/H, wire I/A, plane L/R) in {0,1}, index = i*4 + j*2 + k.
 //******************************************************************************
