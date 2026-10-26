@@ -14,8 +14,6 @@ PY="mamba run -n cxx_geant4 python"
 
 | Script | What it does | Prints |
 |---|---|---|
-| `jalousie_grid.py` | Python port of the Mantel voxel grid; mirrors `MantelDetectorBuilder.cc` variable for variable. Imported by `check_mantel_lookup.py` | — |
-| `check_mantel_lookup.py` | Recomputes every Mantel voxel centre and compares it with `LookupTablePowtex.txt` | PASS / FAIL |
 | `ods_to_envelope_header.py` | CDT workbook → `include/endcap/SumoWorkbookData.hh` (workbook values the C++ builds from) and `include/endcap/SumoEnvelopeData.hh` (the 40 world corners, raw module matrix). Self-contained on purpose | — |
 | `read_headers.py` | Reads `SumoEnvelopeData.hh`, `SumoWorkbookData.hh` and `DetectorConfig.hh` for the endcap checks | — |
 | `check_wall_closure.py` | Compares the endcap solids the C++ built (`SumoSolidDump.txt`) with solids rebuilt from the corners, then measures wall-to-cap seams and wall corners on the built solids | PASS / FAIL |
@@ -40,7 +38,6 @@ This writes `LookupTablePowtex.txt` (if the Mantel is enabled in `DetectorConfig
 are overwritten on each geometry build.
 
 ```bash
-$PY python_helper_scripts/check_mantel_lookup.py
 $PY python_helper_scripts/check_wall_closure.py
 $PY python_helper_scripts/verify_constant_thickness.py
 $PY python_helper_scripts/sumo_voxel_map.py
