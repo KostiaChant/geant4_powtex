@@ -1,16 +1,10 @@
 """Read the endcap geometry inputs straight out of the C++ headers.
 
-The parsers here are shared by `check_wall_closure.py`,
-`verify_constant_thickness.py` and `sumo_voxel_map.py` so that no audit can
-measure a configuration the build no longer uses. That is not hypothetical: commit
-`dd5ce44` cut every clearance to 1 um, and `verify_constant_thickness.py` — which
-mirrored the same values as literals — went on reporting PASS against a 0.3 mm
-cassette gap for nine days, while `check_wall_closure.py`, which parsed them, tracked
-the change for free.
-
-Only the *parsing* is shared. The trilinear interpolation and the module-local frame
-are deliberately re-implemented in each audit script: a verifier that imports the
-arithmetic it is checking proves nothing about that arithmetic.
+Shared by `check_wall_closure.py`, `verify_constant_thickness.py` and
+`sumo_voxel_map.py`, so that no check can measure values the build no longer uses
+(copied literals go stale without failing). Only the parsing is shared: the geometry
+arithmetic is written out in each check, because a check that imports the code it
+checks proves nothing.
 """
 from __future__ import annotations
 
@@ -60,14 +54,13 @@ def _array(txt, name, shape):
 
 
 def read_workbook_corners():
-    """World corners (5, 8, 3) mm of the SUMO types, computed from SumoWorkbookData.hh in
-    two ways: (raw, rotated). `raw` uses the workbook's module matrix as is, like
-    SumoEnvelopeData.hh; `rotated` uses the nearest rotation to it (numpy SVD). The built
-    geometry (SumoWorldCorners.cc) uses CLHEP's rectify() instead, which agrees with the
-    nearest rotation to 28 nm (SUMO3) and <= 0.4 nm (the others) at the corners.
+    """World corners (5, 8, 3) mm of the SUMO types from SumoWorkbookData.hh, as
+    (raw, rotated). `raw` uses the workbook's module matrix as is, like
+    SumoEnvelopeData.hh; `rotated` uses the nearest rotation to it (numpy SVD), which
+    agrees with the build's CLHEP rectify() to 28 nm at the corners.
 
-    The checks keep `raw` as their reference and use `rotated` only to size their tolerance:
-    the difference between the two is the change the build makes on purpose.
+    The checks use `raw` as reference and `rotated - raw`, the shift the build makes on
+    purpose, only to size their tolerance.
     """
     txt = WORKBOOK_HH.read_text()
     origin = _array(txt, "kSumoOrigin", (5, 3))

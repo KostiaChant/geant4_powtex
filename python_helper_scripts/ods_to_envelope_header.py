@@ -1,7 +1,4 @@
-"""
-ods_to_envelope_header.py
--------------------------
-Generate two C++ headers directly from the CDT workbook
+"""Generate two C++ headers directly from the CDT workbook
 ``POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods``:
 
 - ``include/endcap/SumoWorkbookData.hh`` -- the workbook values the simulation builds from: per
@@ -10,22 +7,19 @@ Generate two C++ headers directly from the CDT workbook
   them into world corners, with the module rotation made orthonormal by CLHEP's rectify().
 - ``include/endcap/SumoEnvelopeData.hh`` -- the world-frame corners computed here, with the
   workbook's module matrix used as is (not orthonormal: its axis points carry only 3
-  decimals). Only the Python checks read it; the built geometry differs from it by up to
-  0.19 mm (SUMO3).
+  decimals). Only the Python checks read it; the built geometry differs from it on purpose.
 
 Self-contained: needs only numpy and the standard library (e.g. the ``cxx_geant4`` env).
 
 Every voxel of the endcap is an exact trilinear cell of 8 envelope corners per module type (the
 sensitive volume's outer corners, "Eckpunkte" VIL..HAR). The corners come from the ``Main``
 sheet only: its local corner block (orange cells), rotated and translated by the module frame
-that Main's own live axis-reference formulas give -- not the per-type ``Sumo{t}`` sheets'
-hand-typed Eckpunkte tables, which carry two transcription defects (SUMO4 uniform offset,
-SUMO5 VIR/VAL swap). Rev 16Sep2026 revises the Main sheet's corner block; its SUMO5 VIR Yv
-(Main!G121) was delivered as +61.661 and corrected to -61.661 before being placed in
-``data/``.
+that Main's own live axis-reference formulas give -- not the per-type ``Sumo{t}`` sheets,
+whose hand-typed corner tables contain errors. The workbook in ``data/`` has SUMO5 VIR Yv
+(Main!G121) corrected from the delivered +61.661 to -61.661.
 
-For SumoEnvelopeData.hh the corners are then rotated once into the Geant4/Mantid world
-frame (beam=z, up=y).
+For SumoEnvelopeData.hh the corners are then rotated once into the Geant4 world frame
+(beam=z, up=y).
 
 Corner names (German, by octant) map onto the (strip, wire, plane) index cube:
   V/H  Vorne/Hinten  (front/back)  -> strip axis   V = strip 0,  H = strip 15
@@ -147,9 +141,7 @@ def read_cdt_corners(sumo_type: int, main_sheet) -> dict[str, np.ndarray]:
     return {name: module_rotation @ xyz + origin for name, (xyz, _) in local.items()}
 
 
-# World-frame rotation: the Mantid 'SUMO{N}rot' type is Ry(+90°) then Rx(-90°); it maps
-# local-x -> world(-z), local-y -> world(-x), local-z -> world(+y). The workbook corners are
-# in the CDT beam=x local frame, so this single rotation lands them in the world frame.
+# CDT frame (beam = x) -> world (beam = z): Ry(+90°)·Rx(-90°) maps x -> -z, y -> -x, z -> +y.
 def _R_x(deg: float) -> np.ndarray:
     r = np.radians(deg)
     c, s = np.cos(r), np.sin(r)
