@@ -2,83 +2,47 @@
 """Check the SUMO cassette housings built by the C++: walls meet caps and each other, no gas
 plane vanishes.
 
-Each endcap cassette sits in an aluminium housing ("Haube"), lined on the inside with B4C.
-The housing has:
-  - two caps: the large walls facing the neighbouring cassettes   (solid names _wlo, _whi)
-  - two side walls, at the ends of the wire direction              (_vlo, _vhi)
-  - a front and a back wall, at the ends of the strip direction     (_ulo, _uhi)
-The side, front and back walls must reach the caps, leaving only the 1 um clearance
-`wall_seam`. The side walls must also reach the front and back walls, with no clearance.
+Each cassette sits in an aluminium housing ("Haube") lined with B4C: two caps facing the
+neighbouring cassettes (_wlo, _whi), two side walls at the wire ends (_vlo, _vhi), and a
+front and back wall at the strip ends (_ulo, _uhi). The side, front and back walls must
+reach the caps up to the clearance `wall_seam`; the side walls must reach the front and
+back walls with no clearance.
 
-The check has four steps.
+1. Rebuild ("gas min"). Rebuild the solids from the corners in SumoEnvelopeData.hh and the
+   thicknesses in DetectorConfig.hh; the thinnest gas plane must be thicker than zero.
 
-1. Rebuild. Python rebuilds the intended solids from the 8 corner points of each module
-   type (include/endcap/SumoEnvelopeData.hh) and the thicknesses in DetectorConfig.hh, and
-   measures the thinnest gas plane ("gas min"), which must be thicker than zero.
+2. Compare with the C++ ("vs built"). Compare the rebuilt solids, corner by corner, with
+   the solids EndcapDetectorBuilder dumps (paired by index, see in_rebuilt_order). The
+   build uses the nearest true rotation instead of the workbook matrix, which moves its
+   solids on purpose, so each type's limit ("agree lim") is AGREE_TOL plus that shift.
 
-2. Compare with the C++ (printed as "agreement" / "vs built"). The rebuilt solids are
-   compared, corner by corner, with the solids EndcapDetectorBuilder actually created; it
-   writes them to a file when POWTEX_DUMP_SOLIDS is set. Corners are paired by index, with
-   the clockwise rule of SumoVoxelGrid::CellAbout (in_rebuilt_order).
-   SumoEnvelopeData.hh uses the workbook's module matrix as is, while the build uses the
-   nearest true rotation (SumoWorldCorners.cc), which moves its solids on purpose by up to
-   0.19 mm (SUMO3). So each type's limit ("agree lim") is AGREE_TOL plus the largest
-   corner difference between the solids rebuilt both ways (agreement_limit).
+3. Seams ("seam min", "seam max", "beyond"). On the built solids, sample each wall's end
+   face on a 5 x 5 grid and measure its distance to the cap's inner face along the face
+   normal; it must equal wall_seam within SEAM_TOL. "beyond" is how far a point lies past
+   the cap face's edge; the grid lines tilt against the cap normal, so up to
+   wall_seam * tan(largest tilt) + SEAM_TOL ("limit") is expected. Every cap and wall of
+   every cassette, on every endcap side in the dump, must be present.
 
-3. Measure the seams on the built solids ("seam min", "seam max", "beyond"). For every side,
-   front and back wall, aluminium and B4C lining alike, the end face is sampled on a 5 x 5
-   grid, and each point's distance to the inner face of the cap solid of the same material
-   is measured along that face's normal. Every distance must equal wall_seam within
-   SEAM_TOL. "beyond" is how far a sampled point lies past the edge of the cap face. Some
-   is expected: the wall end sits wall_seam from the cap along a grid line, and that line
-   is tilted against the cap's normal (by up to about 11 degrees today), so the wall end
-   lands up to wall_seam * tan(tilt) sideways. The limit ("limit") is therefore computed
-   per module from its largest tilt, plus SEAM_TOL.
-   This step measures one built solid against another, so it also catches an error in
-   where a wall ends relative to its cap that is made the same way in the C++ and in
-   step 1, which step 2 cannot. Neither this step nor step 4 checks:
-     - the B4C lining against the aluminium behind it,
-     - an error that moves a cap and the wall ends by the same amount (for example a
-       wrong thickness used for both).
-   The caps and walls it expects are named here, not taken from step 1's solids: for every
-   cassette of every module (counted from the plane numbers in SumoEnvelopeData.hh, as in
-   step 1) and every endcap side found in the dump, both caps and all four walls, in
-   aluminium and in B4C, must be in the dump. One that is missing fails the check, even if
-   step 1 leaves it out too. An endcap side that is missing from the dump altogether is
-   not noticed. Step 1 is still used in two places: its solids tell which built corner is
-   which (in_rebuilt_order), and its plane normals give the direction into the cassette.
-   An error there made the same way in the C++ would make this step measure the wrong
-   faces; it would then most likely fail, not pass. Steps 3 and 4 do not depend on the
-   rotation: they compare built solids with each other.
+4. Corners ("corner"). Each side wall's end face must lie on, and be covered by, the front
+   or back wall of the same material, within CORNER_TOL.
 
-4. Measure the corners where the side walls meet the front and back walls ("corner"). The
-   end of a side wall at the strip ends (u = 0 or 1) lies on the inner face of the front or
-   back wall of the same material, aluminium or B4C, and that face must cover it; there is
-   no seam here. The side wall's end face is sampled on a 5 x 5 grid. "corner" is the
-   largest distance between the two faces along z, or of a sampled point beyond the edges
-   of the front or back wall's face, and must be at most CORNER_TOL. Like step 3, this
-   measures built solids against each other, and the walls it expects are those of step 3.
+Steps 3 and 4 compare built solids with each other, so they also catch an error made the
+same way in the C++ and in step 1. They do not check the B4C lining against the aluminium
+behind it, an error that moves a cap and the wall ends by the same amount, or an endcap
+side missing from the dump altogether.
 
-Create the file (about a second; it builds the geometry and simulates no neutrons). It
-holds every endcap side enabled in DetectorConfig.hh, and each side found is checked:
+Create the dump (about a second, no neutrons simulated; it holds every endcap side enabled
+in DetectorConfig.hh), then run the check:
 
     POWTEX_DUMP_SOLIDS=data/intermediate_files/SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
-
-Then run (also needs numpy):
-
     mamba run -n cxx_geant4 python python_helper_scripts/check_wall_closure.py [--dump PATH]
 
-If the file is missing or holds no solids, the check stops with an error before running
-any step. If the file is older than ./Powtex, or ./Powtex is older than DetectorConfig.hh,
-SumoEnvelopeData.hh or SumoWorkbookData.hh, the dump may describe an older geometry, and the
-check prints a warning
-(only a warning: a header change may be a comment). The C++ sources (src/endcap/*) are not
-compared: after editing them, rebuild and create the dump again even if no warning appears.
+A warning is printed if the dump is older than ./Powtex, or ./Powtex is older than
+DetectorConfig.hh, SumoEnvelopeData.hh or SumoWorkbookData.hh. src/endcap/* is not
+compared: after editing it, rebuild and create the dump again.
 
-Why this check exists: the gaps it looks for are a few micrometres wide, and Geant4's
-overlap check (macros/check_endcap_overlaps_census.mac) reports only volumes that overlap,
-never gaps. A side wall that stops short of its cap leaves the gas uncovered at the side,
-and the overlap check says nothing.
+Geant4's overlap check reports only overlaps, never gaps; this check finds the micrometre
+gaps it misses, such as a side wall that stops short of its cap.
 """
 from __future__ import annotations
 
@@ -98,21 +62,14 @@ DEFAULT_DUMP = ROOT / "data/intermediate_files/SumoSolidDump.txt"
 POWTEX = ROOT / "Powtex"  # the binary that writes the dump
 
 # Largest allowed difference between the rebuilt and the built solids (step 2), on top of
-# each type's rotation shift (agreement_limit).
-# Rebuilt from the same rotation as the C++, the solids agree to < 0.001 nm.
-# G4GenericTrap needs its 4 front corners at one common z, and the C++ moves them there,
-# while this script keeps each corner's own z; the front and back faces are flat to
-# ~1e-7 nm, so that move is negligible.
-# 100 nm stays far above that, so a real difference between the two constructions, 
-# which would be micrometres or more, is still caught.
+# each type's rotation shift (agreement_limit). Built from the same rotation, the two
+# agree far below 1 nm (including the C++ moving each z-face's corners to one common z);
+# a real difference between the constructions would be micrometres.
 AGREE_TOL = 1e-4  # mm
-# Largest allowed deviation of a measured seam from wall_seam (step 3). The measured
-# deviations are at most 2.2 nm, on the aluminium side walls. 10 nm is about 5x above that
-# and 100x below wall_seam, so a wall that ends 1% of a seam width away from its intended
-# place is caught. Do not raise it: a shift along the grid line by t instead of
-# t / cos(tilt) (the error SumoVoxelGrid::WNodeShift avoids), made in both the C++ and
-# step 1, gives seams down to 978 nm on SUMO5 but only down to 989.5 nm on SUMO1, 0.5 nm
-# past this limit.
+# Largest allowed deviation of a measured seam from wall_seam (step 3). Measured: at most
+# 2.2 nm. Do not raise it: shifting by t instead of t / cos(tilt) along the grid line (the
+# error SumoVoxelGrid::WNodeShift avoids), made in both the C++ and step 1, moves the
+# seams by at least 10.5 nm.
 SEAM_TOL = 1e-5  # mm
 # Largest allowed gap or overhang where a side wall meets a front or back wall (step 4).
 # The measured values are at most 0.0013 nm, so 10 nm is far above them.
@@ -121,10 +78,7 @@ SAMPLES = np.linspace(0., 1., 5)  # grid positions 0, 0.25, ..., 1 where steps 1
 
 
 # ── Module coordinate frame and grid (same as SumoVoxelGrid) ──────────────────────────
-# This code is deliberately written out here instead of being shared with
-# verify_constant_thickness.py: it is what is being tested.
-# If both imported one copy, they would agree automatically and an error in it would
-# go unnoticed. Only reading the C++ headers is shared (read_headers.py).
+# Written out here on purpose: a check that imports the code it checks proves nothing.
 class Module:
     """One SUMO module type: its 8 corners, and points on the grid between them.
 
@@ -517,7 +471,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dump", type=Path, default=DEFAULT_DUMP,
-                    help=f"solid dump read by steps 2 and 3 (default {DEFAULT_DUMP.name})")
+                    help=f"solid dump read by steps 2-4 (default {DEFAULT_DUMP.name})")
     args = ap.parse_args()
     if not args.dump.exists():
         raise FileNotFoundError(
@@ -546,7 +500,6 @@ def main():
           f"seam {seam * 1e6:.0f} +- {SEAM_TOL * 1e6:.0f} nm, "
           f"beyond < limit = wall_seam * tan(largest tilt) + {SEAM_TOL * 1e6:.0f} nm, "
           f"corner {CORNER_TOL * 1e6:.0f} nm\n")
-    # (step 2 differences of ~1 nm are expected, see AGREE_TOL)
     head = (f"{'module':>7} {'gas min':>10} {'vs built':>10} {'agree lim':>10} "
             f"{'seam min':>10} {'seam max':>10} {'beyond':>10} {'limit':>9} {'corner':>10}")
     print(head)

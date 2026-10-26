@@ -1,7 +1,4 @@
-"""
-sumo_voxel_map.py
------------------
-Python reference for the endcap voxel map: computes the world-frame centre of every SUMO gas
+"""Python reference for the endcap voxel map: computes the world-frame centre of every SUMO gas
 voxel from the CDT workbook and checks it against SumoLookupTablePowtex.txt, the table the
 simulation writes from its own placement transforms (EndcapDetectorBuilder.cc).
 
@@ -10,15 +7,14 @@ Chain under test:
   SumoVoxelGrid / EndcapDetectorBuilder -> lookup table (including its strip/wire/cassette
   numbering).
 
-The reference uses the workbook's module matrix as is, like SumoEnvelopeData.hh. The build
-replaces it by the nearest true rotation, which moves the voxels on purpose (by up to
-0.19 mm, SUMO3). So each SUMO type is allowed that type's largest corner shift between the
-two (computed by read_headers.read_workbook_corners) on top of the table's rounding.
+The reference uses the workbook's module matrix as is, like SumoEnvelopeData.hh; the build
+uses the nearest true rotation, which moves the voxels on purpose. So each SUMO type is
+allowed its largest corner shift between the two (read_headers.read_workbook_corners) on
+top of the table's rounding.
 
-Only the workbook's cell layout (where the cells are, how to read them) is imported from
-ods_to_envelope_header.py. The module -> CDT transform, the CDT -> world rotation, the
-trilinear voxel centre and the sector / rear-endcap rotation are written out again here on
-purpose: a reference that imports the arithmetic it checks proves nothing about it.
+Only the workbook's cell layout is imported from ods_to_envelope_header.py; the transforms
+and the trilinear centre are written out here on purpose, because a check that imports the
+code it checks proves nothing.
 
 The workbook is not in git. Without it the corners come from SumoEnvelopeData.hh, and only
 header -> lookup table is checked.
