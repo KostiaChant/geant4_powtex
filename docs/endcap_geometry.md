@@ -48,22 +48,19 @@ constant thickness in [`thickness_proof.md`](thickness_proof.md).
 
 ```
 data/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods   CDT workbook   (not in git)
-      │   python_helper_scripts/ods_to_envelope_header.py   — reads the "Main" sheet, writes both headers
+      │   python_helper_scripts/ods_to_workbook_header.py   — reads the "Main" sheet, writes the header
       ▼
 include/endcap/SumoWorkbookData.hh   workbook values, unchanged: local corners,      (in git)
       │                              module origin, Xs/Ys/Zs axis points
       │   src/endcap/SumoWorldCorners.cc   — during detector construction
       ▼
 world-frame corners → SumoVoxelGrid / EndcapDetectorBuilder
-
-include/endcap/SumoEnvelopeData.hh   world corners computed in Python, raw matrix  (in git)
-                                     — read only by the Python checks
 ```
 
 > **The workbook is not in git.** It is supplied material, listed in `.gitignore`. On a
-> fresh clone you therefore cannot regenerate the headers. Their comments call the workbook
-> the "source of truth", but on any machine without it the **headers themselves are the
-> source**. Do not edit them by hand anyway: they are meant to be regenerated.
+> fresh clone you therefore cannot regenerate the header. Its comment calls the workbook
+> the "source of truth", but on any machine without it the **header itself is the
+> source**. Do not edit it by hand anyway: it is meant to be regenerated.
 
 **The module rotation is made orthonormal in C++.** The workbook gives each module frame
 as an origin and three points on its axes, all typed with 3 decimals. The unit vectors
@@ -89,7 +86,7 @@ Each module type has its own sheet, `Sumo1` … `Sumo5`, with a hand-typed table
 - **SUMO4:** all corners are shifted by the same ~0.44 mm.
 
 The `Main` sheet holds the same corners as a local block plus its own live rotation and
-translation formulas, and has neither error. So `ods_to_envelope_header.py` reads the `Main`
+translation formulas, and has neither error. So `ods_to_workbook_header.py` reads the `Main`
 sheet, and nothing needs patching. Checked against the 2018 revision, this reproduced the old
 Mantid file to within 0.0083 mm (voxel centres) and 0.0155 mm (voxel shapes) for all five
 types.
@@ -140,7 +137,7 @@ in {0, 1}: `VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR`.
 
 `SumoWorldCorners` returns the corners in the **world (Geant4) frame — beam=z, up=y** —
 for the **phi=0, forward-endcap reference sector**: it applies the single rotation
-`Ry(+90°)·Rx(-90°)` once to the workbook's beam=x corners. `SumoEnvelopeData.hh` holds
+`Ry(+90°)·Rx(-90°)` once to the workbook's beam=x corners. The Python checks compute
 corners in the same frame (with the raw module matrix, see above).
 
 To build a full endcap from the one reference sector per module type:
@@ -178,10 +175,11 @@ None of the checks runs a simulation; how to run them is in
   (the numbers behind `thickness_proof.md`).
 - `sumo_voxel_map.py` — recomputes every voxel centre from the workbook and compares it with
   `SumoLookupTablePowtex.txt`, so it covers workbook → `SumoWorkbookData.hh` →
-  `SumoWorldCorners` → C++. Without the workbook it falls back to `SumoEnvelopeData.hh`. The
+  `SumoWorldCorners` → C++. Without the workbook it falls back to the corners computed from `SumoWorkbookData.hh`. The
   other two checks do not compare the headers with the workbook.
 
-All three rebuild from `SumoEnvelopeData.hh` (raw module matrix). `check_wall_closure.py` and
+All three rebuild from the corners `read_headers.read_envelope` computes from
+`SumoWorkbookData.hh` with the raw module matrix. `check_wall_closure.py` and
 `sumo_voxel_map.py` therefore allow each SUMO type its own rotation shift on top of their
 usual tolerance, computed from `SumoWorkbookData.hh` by `read_headers.read_workbook_corners`
 (up to ~0.19 mm for SUMO3, ~11–21 µm for the others). An error in the C++ smaller than that

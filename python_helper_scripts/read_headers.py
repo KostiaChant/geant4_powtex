@@ -16,29 +16,11 @@ from typing import NamedTuple
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-ENVELOPE_HH = ROOT / "include" / "endcap" / "SumoEnvelopeData.hh"
 WORKBOOK_HH = ROOT / "include" / "endcap" / "SumoWorkbookData.hh"
 CONFIG_HH = ROOT / "include" / "DetectorConfig.hh"
 
 UNIT = {"um": 1e-3, "mm": 1.0}
 NUM = r"\d+\.?\d*(?:[eE][+-]?\d+)?"  # C++ literal, incl. scientific notation
-
-
-def read_envelope():
-    """The 40 sensitive-volume corners and the plane count of each SUMO type.
-
-    Returns (corners, n_planes): corners is (5, 8, 3) mm in the world frame, in the
-    generated header's VIL..HAR order; n_planes is the 5-element kSumoNPlanes list.
-    """
-    txt = ENVELOPE_HH.read_text()
-    rows = re.findall(r"\{\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)\},\s*//\s*\w+", txt)
-    if len(rows) != 40:
-        sys.exit(f"{ENVELOPE_HH}: expected 40 corner rows, found {len(rows)}")
-    m = re.search(r"kSumoNPlanes\[5\]\s*=\s*\{([^}]*)\}", txt)
-    if not m:
-        sys.exit(f"{ENVELOPE_HH}: could not read kSumoNPlanes")
-    return (np.array(rows, dtype=float).reshape(5, 8, 3),
-            [int(v) for v in m.group(1).split(",")])
 
 
 def _array(txt, name, shape):
@@ -55,9 +37,10 @@ def _array(txt, name, shape):
 
 def read_workbook_corners():
     """World corners (5, 8, 3) mm of the SUMO types from SumoWorkbookData.hh, as
-    (raw, rotated). `raw` uses the workbook's module matrix as is, like
-    SumoEnvelopeData.hh; `rotated` uses the nearest rotation to it (numpy SVD), which
-    agrees with the build's CLHEP rectify() to 28 nm at the corners.
+    (raw, rotated), in the header's VIL..HAR order. `raw` uses the workbook's module
+    matrix as is (not orthonormal: its axis points carry only 3 decimals); `rotated`
+    uses the nearest rotation to it (numpy SVD), which agrees with the build's CLHEP
+    rectify() to 28 nm at the corners.
 
     The checks use `raw` as reference and `rotated - raw`, the shift the build makes on
     purpose, only to size their tolerance.
@@ -76,6 +59,18 @@ def read_workbook_corners():
         for out, R in ((raw, M), (rotated, U @ Vt)):
             out[t] = (local[t] @ R.T + origin[t]) @ cdt_to_world.T
     return raw, rotated
+
+
+def read_envelope():
+    """The 40 sensitive-volume corners and the plane count of each SUMO type.
+
+    Returns (corners, n_planes): corners is the (5, 8, 3) `raw` world corners of
+    read_workbook_corners(), in mm; n_planes is the 5-element kSumoNPlanes list.
+    """
+    m = re.search(r"kSumoNPlanes\[5\]\s*=\s*\{([^}]*)\}", WORKBOOK_HH.read_text())
+    if not m:
+        sys.exit(f"{WORKBOOK_HH}: could not read kSumoNPlanes")
+    return read_workbook_corners()[0], [int(v) for v in m.group(1).split(",")]
 
 
 class Cfg(NamedTuple):

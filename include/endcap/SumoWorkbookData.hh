@@ -1,7 +1,7 @@
 //******************************************************************************
 // SumoWorkbookData.hh  --  GENERATED FILE, DO NOT EDIT BY HAND.
 //
-// Regenerate with:  python python_helper_scripts/ods_to_envelope_header.py
+// Regenerate with:  python python_helper_scripts/ods_to_workbook_header.py
 // Source of truth:  data/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods
 //
 // The workbook values each SUMO module type (SUMO1..5) is built from, copied from the

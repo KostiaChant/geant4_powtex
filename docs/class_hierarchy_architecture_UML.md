@@ -283,7 +283,7 @@ G4RunManager --> SteppingAction : SetUserAction()
 
 Legend:
 - Project classes: PowtexConstruction, PowtexDetectorMessenger, DetectorComponent, MantelDetectorBuilder, EndcapDetectorBuilder, PowtexMaterialsCatalog, JalousieVoxelGrid, SumoVoxelGrid, MantelLookupTableWriter, SumoLookupTableWriter, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, DefineUserGas, and the configuration structs PowtexDetectorConfig, MantelConfig, SumoConfig, SumoModuleConfig (all in `DetectorConfig.hh`).
-- `SumoWorldCorners` is a free function, not a class; `SumoWorkbookData` is a namespace of constants in a header generated from the CDT workbook (`python_helper_scripts/ods_to_envelope_header.py`).
+- `SumoWorldCorners` is a free function, not a class; `SumoWorkbookData` is a namespace of constants in a header generated from the CDT workbook (`python_helper_scripts/ods_to_workbook_header.py`).
 - Geant4 classes: G4VUserDetectorConstruction, G4VUserPrimaryGeneratorAction, G4VPrimaryGenerator, G4UImessenger, G4UserSteppingAction, G4RunManager, QGSP_BERT_HP, G4Event, G4Step, G4Material, G4LogicalVolume, G4AssemblyVolume, G4GenericTrap, G4UIcmdWithAString, G4UIdirectory.
 - `PowtexConstruction::Construct()` creates the builders as local objects: a MantelDetectorBuilder if `enable_mantel`, and one EndcapDetectorBuilder per enabled endcap side (frontal, rear). Both implement DetectorComponent.
 - `/powtex/detector/enableEndcap frontal|rear|both|none` switches the endcaps from a macro; PowtexConstruction then rebuilds the geometry at the next `/run/beamOn`.

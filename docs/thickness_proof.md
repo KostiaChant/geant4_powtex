@@ -342,8 +342,8 @@ would give 0.0012 %, which is still valid but looser than necessary.
 ## 6. Numerical check
 
 `python_helper_scripts/verify_constant_thickness.py` rebuilds the thickness faces in
-Python from `SumoEnvelopeData.hh`, as bilinear patches. Those corners use the workbook's
-module matrix as is, while the build makes it orthonormal, so the check measures the
+Python from the corners computed from `SumoWorkbookData.hh`, as bilinear patches. Those
+corners use the workbook's module matrix as is, while the build makes it orthonormal, so the check measures the
 construction on a shape that differs from the built one by up to 0.19 mm (SUMO3; see
 [`endcap_geometry.md`](endcap_geometry.md)). For **every cassette of all 5
 modules** it samples each pair of faces on a 7 × 7 grid and measures the distance between

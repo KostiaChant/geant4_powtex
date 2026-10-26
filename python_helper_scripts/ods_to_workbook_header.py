@@ -1,35 +1,27 @@
-"""Generate two C++ headers directly from the CDT workbook
-``POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods``:
-
-- ``include/endcap/SumoWorkbookData.hh`` -- the workbook values the simulation builds from: per
-  SUMO type the 8 local corners, the module origin and the Xs/Ys/Zs axis points, copied
-  unchanged (only the corner order is canonical, see below). ``SumoWorldCorners.cc`` turns
-  them into world corners, with the module rotation made orthonormal by CLHEP's rectify().
-- ``include/endcap/SumoEnvelopeData.hh`` -- the world-frame corners computed here, with the
-  workbook's module matrix used as is (not orthonormal: its axis points carry only 3
-  decimals). Only the Python checks read it; the built geometry differs from it on purpose.
+"""Generate ``include/endcap/SumoWorkbookData.hh`` directly from the CDT workbook
+``POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods``: per SUMO type the 8 local corners,
+the module origin and the Xs/Ys/Zs axis points, copied unchanged (only the corner order is
+canonical, see below). ``SumoWorldCorners.cc`` turns them into world corners, with the module
+rotation made orthonormal by CLHEP's rectify().
 
 Self-contained: needs only numpy and the standard library (e.g. the ``cxx_geant4`` env).
 
 Every voxel of the endcap is an exact trilinear cell of 8 envelope corners per module type (the
-sensitive volume's outer corners, "Eckpunkte" VIL..HAR). The corners come from the ``Main``
-sheet only: its local corner block (orange cells), rotated and translated by the module frame
-that Main's own live axis-reference formulas give -- not the per-type ``Sumo{t}`` sheets,
-whose hand-typed corner tables contain errors. The workbook in ``data/`` has SUMO5 VIR Yv
-(Main!G121) corrected from the delivered +61.661 to -61.661.
-
-For SumoEnvelopeData.hh the corners are then rotated once into the Geant4 world frame
-(beam=z, up=y).
+sensitive volume's outer corners, "Eckpunkte" VIL..HAR). The values come from the ``Main``
+sheet only: its local corner block (orange cells) and the module frame that Main's own live
+axis-reference formulas give -- not the per-type ``Sumo{t}`` sheets, whose hand-typed corner
+tables contain errors. The workbook in ``data/`` has SUMO5 VIR Yv (Main!G121) corrected from
+the delivered +61.661 to -61.661.
 
 Corner names (German, by octant) map onto the (strip, wire, plane) index cube:
   V/H  Vorne/Hinten  (front/back)  -> strip axis   V = strip 0,  H = strip 15
   I/A  Innen/Aussen  (inner/outer) -> wire axis    I = wire 0,   A = wire 15
   L/R  Links/Rechts  (left/right)  -> plane axis   L = plane 0,  R = plane Nc-1
-Canonical header order (index 0..7), in both headers: VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR,
+Canonical header order (index 0..7): VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR,
 i.e. ``i*4 + j*2 + k`` for (i, j, k) = (strip, wire, plane) in {0, 1} -- the ordering
 ``SumoVoxelGrid::LocalCorner`` relies on.
 
-Run ``python python_helper_scripts/ods_to_envelope_header.py`` from the repository root.
+Run ``python python_helper_scripts/ods_to_workbook_header.py`` from the repository root.
 """
 
 from __future__ import annotations
@@ -42,7 +34,6 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKBOOK = ROOT / "data" / "POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods"
-OUT = ROOT / "include" / "endcap" / "SumoEnvelopeData.hh"
 WORKBOOK_OUT = ROOT / "include" / "endcap" / "SumoWorkbookData.hh"
 
 # Canonical corner order: index = i*4 + j*2 + k, (i,j,k)=(strip,wire,plane) in {0,1}.
@@ -129,91 +120,6 @@ def read_module_frame(sumo_type: int, main_sheet):
     return origin, axis_pts, local
 
 
-def read_cdt_corners(sumo_type: int, main_sheet) -> dict[str, np.ndarray]:
-    """Return {corner_name: xyz(mm)} of one SUMO type in the CDT (beam=x) frame, from Main.
-
-    The module's rotation matrix comes from the Xs/Ys/Zs axis-reference points relative to
-    its origin, used as is (its columns are normalised, not made orthogonal).
-    """
-    origin, axis_pts, local = read_module_frame(sumo_type, main_sheet)
-    axes = [axis_pts[a] - origin for a in ("Xs", "Ys", "Zs")]
-    module_rotation = np.column_stack([a / np.linalg.norm(a) for a in axes])
-    return {name: module_rotation @ xyz + origin for name, (xyz, _) in local.items()}
-
-
-# CDT frame (beam = x) -> world (beam = z): Ry(+90°)·Rx(-90°) maps x -> -z, y -> -x, z -> +y.
-def _R_x(deg: float) -> np.ndarray:
-    r = np.radians(deg)
-    c, s = np.cos(r), np.sin(r)
-    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
-
-
-def _R_y(deg: float) -> np.ndarray:
-    r = np.radians(deg)
-    c, s = np.cos(r), np.sin(r)
-    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
-
-
-LOCAL_TO_WORLD = _R_y(90.0) @ _R_x(-90.0)
-
-
-def read_world_corners(main_sheet) -> list[dict[str, list[float]]]:
-    """World-frame corners (mm, rounded to 6 decimals) of SUMO1..5, keyed by corner name."""
-    return [
-        {name: [round(float(x), 6) for x in LOCAL_TO_WORLD @ xyz]
-         for name, xyz in read_cdt_corners(sumo_type, main_sheet).items()}
-        for sumo_type in range(1, 6)
-    ]
-
-
-def write_header(corners: list[dict[str, list[float]]]) -> None:
-    lines = []
-    emit = lines.append
-    emit("//******************************************************************************")
-    emit("// SumoEnvelopeData.hh  --  GENERATED FILE, DO NOT EDIT BY HAND.")
-    emit("//")
-    emit(f"// Regenerate with:  python python_helper_scripts/{Path(__file__).name}")
-    emit(f"// Source of truth:  data/{WORKBOOK.name}")
-    emit("//")
-    emit("// The 8 sensitive-volume corners of each SUMO module type (SUMO1..5), in the")
-    emit("// Geant4/Mantid world frame (beam=z, up=y) for the phi=0 forward-endcap reference")
-    emit("// sector, units mm. Every voxel is an exact trilinear cell of these 8 corners.")
-    emit("//")
-    emit("// Read only by the Python checks (python_helper_scripts/read_headers.py); the")
-    emit(f"// simulation builds from {WORKBOOK_OUT.name}. These corners use the workbook's")
-    emit("// module matrix as is (not orthonormal), so they differ from the built geometry by")
-    emit("// up to 0.19 mm (SUMO3).")
-    emit("//")
-    emit("// Corner index 0..7 = [VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR]; with")
-    emit("// (i,j,k) = (strip V/H, wire I/A, plane L/R) in {0,1}, index = i*4 + j*2 + k.")
-    emit("//******************************************************************************")
-    emit("#ifndef SumoEnvelopeData_h")
-    emit("#define SumoEnvelopeData_h 1")
-    emit("")
-    emit("namespace SumoEnvelopeData")
-    emit("{")
-    emit("  /// Cassettes per module type (SUMO1..5).")
-    emit(f"  constexpr int kSumoCassettes[5] = {{{', '.join(str(n) for n in CASSETTES)}}};")
-    emit("")
-    emit("  /// Anode planes per module type (= 2 * cassettes).")
-    emit(f"  constexpr int kSumoNPlanes[5] = {{{', '.join(str(2 * n) for n in CASSETTES)}}};")
-    emit("")
-    emit("  /// [module][corner 0..7][x,y,z] in mm; corner order VIL,VIR,VAL,VAR,HIL,HIR,HAL,HAR.")
-    emit("  constexpr double kSumoCorners[5][8][3] = {")
-    for sumo_type, module_corners in enumerate(corners, start=1):
-        emit(f"    {{  // SUMO{sumo_type}")
-        for name in CORNER_ORDER:
-            x, y, z = module_corners[name]
-            emit(f"      {{{x:>15.6f}, {y:>15.6f}, {z:>15.6f}}},  // {name}")
-        emit("    },")
-    emit("  };")
-    emit("}  // namespace SumoEnvelopeData")
-    emit("")
-    emit("#endif")
-
-    OUT.write_text("\n".join(lines) + "\n")
-
-
 def _row(xyz) -> str:
     """One {x, y, z} initialiser; repr keeps every digit the workbook gives."""
     return "{" + ", ".join(f"{float(v)!r:>11}" for v in xyz) + "}"
@@ -289,8 +195,6 @@ def main() -> None:
     main_sheet = load_main_sheet()
     write_workbook_header(main_sheet)
     print(f"Wrote {WORKBOOK_OUT}")
-    write_header(read_world_corners(main_sheet))
-    print(f"Wrote {OUT}")
 
 
 if __name__ == "__main__":
