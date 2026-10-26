@@ -4,21 +4,29 @@
 flowchart LR
   subgraph USER["Project-specific code in this repository"]
     MAIN["Powtex.cc\\nmain()"]
+    CFG["DetectorConfig.hh\\nPowtexDetectorConfig"]
     PC["PowtexConstruction\\nConstruct()"]
+    PDM["PowtexDetectorMessenger\\nSetNewValue()"]
     PMC["PowtexMaterialsCatalog\\nBuild()"]
+    DUG["DefineUserGas\\ncustom gas properties"]
     MDB["MantelDetectorBuilder\\nConstruct()"]
     JVG["JalousieVoxelGrid\\nBuild()"]
     MLTW["MantelLookupTableWriter\\nWrite()"]
-    DUG["DefineUserGas\\ncustom gas properties"]
+    EDB["EndcapDetectorBuilder\\nConstruct() (frontal, rear)"]
+    SWD["SumoWorkbookData.hh\\n(generated from CDT workbook)"]
+    SWC["SumoWorldCorners()\\n8 corners per SUMO type"]
+    SVG["SumoVoxelGrid\\nBuild()"]
+    SLTW["SumoLookupTableWriter\\nWrite()"]
     PGA["PrimaryGeneratorAction\\nctor + GeneratePrimaries()"]
     PG["PrimaryGenerator\\nGeneratePrimaryVertex()"]
     PGM["PrimaryGeneratorMessenger\\nSetNewValue()"]
     CLI["Command line args\\n--input-file/-f PATH\\n--gui | --cli | -i"]
-    MAC["Macro command\\n/powtex/source/inputFile PATH"]
+    MAC["Macro commands\\n/powtex/source/inputFile PATH\\n/powtex/detector/enableEndcap"]
     SA["SteppingAction\\nUserSteppingAction()"]
     IN["Input neutron tracks\\ndata/input/VitessDataPOWTEX/*.dat"]
     OUT1["data/intermediate_files/myfile_info.txt\\n(event-level detector hits)"]
-    OUT2["data/intermediate_files/LookupTablePowtex.txt\\n(voxel geometry lookup)"]
+    OUT2["data/intermediate_files/LookupTablePowtex.txt\\n(Mantel voxel centres)"]
+    OUT3["data/intermediate_files/SumoLookupTablePowtex.txt\\n(endcap voxel centres)"]
     ANA["analysis/*.C\\nROOT post-processing"]
   end
 
@@ -50,21 +58,31 @@ flowchart LR
   PGA -.implements.-> API_GEN
   SA -.implements.-> API_STEP
 
-  PC -.GetNoSegments() at ctor.-> SA
+  CFG --> PC
+  PC -.segment count, window starts at ctor.-> SA
   PC --> PMC
   PMC --> DUG
   DUG --> MAT
-  PC --> MDB
+  PC -->|if enable_mantel| MDB
   MDB --> JVG
   MDB --> MLTW
+  PC -->|one per enabled side| EDB
+  SWD --> SWC
+  EDB --> SWC
+  EDB --> SVG
+  EDB --> SLTW
   MDB --> PMC
+  EDB --> PMC
 
   PGA -->|GeneratePrimaries| PG
   UIEXEC --> UI
   UI --> MAC
   MAC -->|inputFile command| PGM
+  MAC -->|enableEndcap command| PDM
   PGM -->|SetInputFilePath| PG
+  PDM -->|SetEndcapsEnabled, rebuild at next beamOn| PC
   PG -.owns.-> PGM
+  PC -.owns.-> PDM
   IN --> PG
   PG --> EVT
   PHYS --> EVT
@@ -72,25 +90,29 @@ flowchart LR
 
   EVT --> SA
   SA --> OUT1
-  MDB --> OUT2
+  MLTW --> OUT2
+  SLTW --> OUT3
 
   OUT1 --> ANA
   OUT2 --> ANA
+  OUT3 --> ANA
 
   classDef user fill:#ffe9c9,stroke:#cc7a00,color:#2a1a00,stroke-width:1.5px;
   classDef g4 fill:#d9ecff,stroke:#2f6fad,color:#0b2a44,stroke-width:1.5px;
   classDef cfg fill:#ececec,stroke:#5a5a5a,color:#202020,stroke-width:1.5px;
 
-  class MAIN,PC,PMC,MDB,JVG,MLTW,DUG,PGA,PG,PGM,SA,IN,OUT1,OUT2,ANA user;
+  class MAIN,PC,PDM,PMC,MDB,JVG,MLTW,EDB,SWC,SVG,SLTW,DUG,PGA,PG,PGM,SA,IN,OUT1,OUT2,OUT3,ANA user;
   class RM,PHYS,API_DET,API_GEN,API_STEP,EVT,MAT,UI g4;
   class UIEXEC g4;
-  class CLI,MAC cfg;
+  class CLI,MAC,CFG,SWD cfg;
 ```
 
 Legend:
 - Orange nodes: explicitly coded in this repository.
 - Blue nodes: components provided by Geant4 by default.
-- Gray nodes: runtime configuration inputs for the primary source file.
+- Gray nodes: configuration inputs — command-line flags, macro commands, `DetectorConfig.hh`, and the generated `SumoWorkbookData.hh`.
 - Primary source precedence: command-line --input-file/-f sets and locks the path; later macro updates are ignored.
 - Interactive session selection: --gui forces Qt UI, --cli forces terminal UI, -i enables interactive mode.
-- Refactored architecture: PowtexConstruction delegates to modular classes (PowtexMaterialsCatalog, MantelDetectorBuilder) for materials and geometry construction.
+- PowtexConstruction delegates to PowtexMaterialsCatalog for materials, to MantelDetectorBuilder for the Mantel and to one EndcapDetectorBuilder per enabled endcap side (`enable_*` flags in `DetectorConfig.hh`).
+- `Powtex.cc` builds the geometry (`G4RunManager::Initialize()`) before running the macro, so both lookup tables are written even by a macro without `/run/beamOn`. `/powtex/detector/enableEndcap` therefore triggers a full geometry rebuild at the next `/run/beamOn`.
+- `SumoLookupTablePowtex.txt` is written only when an endcap is enabled; both endcap sides append to it.
