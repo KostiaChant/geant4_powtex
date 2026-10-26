@@ -1,14 +1,17 @@
 # Endcap (SUMO) geometry
 
 The POWTEX endcaps are two rings of detectors, one at each end of the Mantel cylinder, along
-the cylinder axis. Each ring has 24 identical sectors around the beam axis. One sector holds
+the cylinder axis. Each ring has 24 identical sectors, 12° apart, around the beam axis; they
+span 288° centre to centre, and the remaining 84° (behind the instrument housing) are left
+empty. One sector holds
 five module types, SUMO1 to SUMO5, with 2, 3, 4, 6 and 8 cassettes. The smallest module sits
 nearest to the axis, the biggest farthest from it.
 
 A SUMO cassette works like a Mantel segment: an aluminium housing ("Haube") with an aluminium
 middle cathode, every inner wall coated with the same B₄C converter, and anode wires dividing
 the gas into voxels. The middle cathode is divided into 16 strips, and the anode wires divide
-the gas on each side of the cathode into 16 voxels, so a cassette has 2 × 16 × 16 voxels. The
+the gas on each side of the cathode into 16 voxels, so a cassette has 2 × 16 × 16 voxels
+(`n_strips`, `n_wires` in `SumoConfig`). The
 aluminium and B₄C thicknesses are assumed to be the same as in the Mantel segments.
 
 Contents: [What the C++ builds](#what-the-c-builds) ·
@@ -68,7 +71,7 @@ from the origin to those points are therefore not exactly perpendicular (`|MᵀM
 1·10⁻³ for SUMO3, ~5·10⁻⁵ for the others). `SumoWorldCorners.cc` makes that matrix a true
 rotation with CLHEP's `rectify()` (one step of `M ← (M + M⁻ᵀ)/2`, then an exact rotation
 built from that step's axis and angle), which keeps the workbook's local corner shape
-exactly. 
+exactly.
 
 **One correction was made to the workbook by hand.** In Rev 16Sep2026, cell `Main!G121`
 (SUMO5, corner `VIR`, value `Yv`) reads +61.661. This is a sign typo: it bends two faces of
@@ -125,13 +128,13 @@ The 8 corners are named by octant (German, from the workbook):
 
 | token | meaning | grid axis | index 0 | index 1 |
 |---|---|---|---|---|
-| V / H | Vorne / Hinten (front/back) | strip `s` | V → s=0 | H → s=15 |
-| I / A | Innen / Außen (inner/outer) | wire `a` | I → a=0 | A → a=15 |
-| L / R | Links / Rechts (left/right) | plane `e` | L → e=0 | R → e=Nc−1 |
+| V / H | Vorne / Hinten (front/back) | strip `s`, parameter `u` | V → u=0 | H → u=1 |
+| I / A | Innen / Außen (inner/outer) | wire `a`, parameter `v` | I → v=0 | A → v=1 |
+| L / R | Links / Rechts (left/right) | plane `e`, parameter `w` | L → w=0 | R → w=1 |
 
-So `VIL` = (s=0, a=0, e=0), `HAR` = (s=15, a=15, e=Nc−1), etc. — the 8 corners of the
-`(strip, wire, plane)` index cube. Header order is `i*4 + j*2 + k` for
-(i, j, k) = (strip, wire, plane) in {0, 1}.
+So `VIL` is the corner of voxel (s=0, a=0, e=0) and `HAR` the corner of voxel
+(s=15, a=15, e=Nc−1). Header order is `i*4 + j*2 + k` for (i, j, k) = (strip, wire, plane)
+in {0, 1}: `VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR`.
 
 ## Frame and world placement
 
@@ -150,8 +153,16 @@ To build a full endcap from the one reference sector per module type:
 - **Rear endcap** (`_ER_`): additional `Ry(180°)` about the world y-axis, applied after
   the phi rotation, on top of the same reference-sector geometry.
 
-Only these shared `(phi tiling) × (forward/backward)` transforms remain, set by `phi_start` /
-`phi_step` / `n_sectors` in `SumoConfig` (`include/DetectorConfig.hh`).
+These shared `(phi tiling) × (forward/backward)` transforms are the only placement, set by
+`phi_start` / `phi_step` / `n_sectors` in `SumoConfig` (`include/DetectorConfig.hh`).
+`n_sectors` is the full ring (24 in production; the checked-in default is smaller for quick
+checks).
+
+Each endcap can build a part of the ring: `sector_first_frontal` / `sector_count_frontal`
+and `sector_first_rear` / `sector_count_rear` select the slots
+`[first, first + count)`, with `count = 0` meaning all. Every built sector sits where it would
+in the full ring and keeps its absolute sector number in the lookup table, so leaving
+sectors out needs no new overlap or wall checks.
 
 ## Checks
 
@@ -159,8 +170,10 @@ None of the checks runs a simulation; how to run them is in
 [`../python_helper_scripts/README.md`](../python_helper_scripts/README.md).
 
 - `check_wall_closure.py` — the main check of the current construction: rebuilds the intended
-  solids from the corners and compares them with the solids the C++ built, then measures the
-  seams between walls and caps on the built solids.
+  solids from the corners and compares them with the solids the C++ built (it reads
+  `SumoSolidDump.txt`, written when `POWTEX_DUMP_SOLIDS` is set), then, on the built solids,
+  measures the seams between walls and caps and checks that each side wall ends on the
+  front or back wall.
 - `verify_constant_thickness.py` — walls and gaps have the intended thickness everywhere
   (the numbers behind `thickness_proof.md`).
 - `sumo_voxel_map.py` — recomputes every voxel centre from the workbook and compares it with
