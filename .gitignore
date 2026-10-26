@@ -45,8 +45,8 @@ README.html
 # Info file for coding agent
 CLAUDE.md
 
-# SUMO files provided by CDT
-geometry/sumo/SUMO files/
+# SUMO voxel positions file
+*.ods
 
 # Compile commands
 compile_commands.json
@@ -64,6 +64,3 @@ pyrightconfig.json
 *.png
 *.pdf
 *.jpg
-
-# SUMO voxel positions file
-*.ods
