@@ -77,14 +77,15 @@ struct MantelConfig
   // Module ring start angle (degrees); modules step +nM*st_angle from here.
   // Chosen so the ring's opening is centred on 270 deg, i.e. straight down, where the
   // endcap's own 46.6 deg opening sits (measured from its placement transforms). The
-  // 232 segment centres span 231*1.24920 = 288.565 deg, leaving a 71.435 deg
-  // complement: -54.2827 + 288.565 = 234.282, and 234.282 + 71.435/2 = 270.
-  // Recompute this whenever seg_dist changes, since the span depends on the pitch.
+  // 232 segment centres span 231*1.26007 = 291.075 deg, leaving a 68.925 deg
+  // complement: -55.5376 + 291.075 = 235.538, and 235.538 + 68.925/2 = 270, i.e.
+  // init_angleM = 90 - span/2. Recompute this whenever seg_dist changes, since the span
+  // depends on the pitch.
   //
   // The IDF's -36 was used here previously, but POWTEXsurface.xml sweeps its 232
   // copies about the x axis in a frame whose relation to this one is unestablished,
   // so its start angle cannot be carried over directly.
-  G4double init_angleM = -54.2827;
+  G4double init_angleM = -55.5376;
   G4double dthetaM = 0.469 * deg; // angular pitch between neighboring strips
 
   // Clearances.
@@ -94,18 +95,13 @@ struct MantelConfig
   // Air gap between adjacent segments' haube walls, at the outer face where they are
   // closest — a segment is a wedge, 15.2 mm thick inside and 22.8 mm outside, so that
   // is the radius that binds. MantelDetectorBuilder turns it into the pitch via
-  // asin((2*Alx2 + seg_dist) / (dist_det + 2*Alz)).
-  //
-  // 0.2 mm reproduces the pitch this detector has always had (1.24920 deg vs 1.24915)
-  // while making the clearance explicit. It replaces a 2 mm value that was measured at
-  // seg_middle against an overstated segment width; those two errors cancelled, so the
-  // resulting pitch was right but for reasons the formula did not state.
+  // asin((2*Alx2 + seg_dist) / (dist_det + 2*Alz)) = 1.26007 deg at 0.4 mm.
   //
   // Do not lower this towards the endcap's 0.3 mm cassette_gap seed by analogy: they
   // are gaps between different things. Verify any change with
   // macros/check_mantel_overlaps.mac (reduce n_stripsM to ~4 first — the check is
   // O(n^2) in sibling count and distY_seg does not depend on the strip count).
-  G4double seg_dist = 0.2 * mm;
+  G4double seg_dist = 0.4 * mm;
 };
 
 /// Geometry for one SUMO module type (SUMO1..5), driven by the sensitive-volume envelope.
