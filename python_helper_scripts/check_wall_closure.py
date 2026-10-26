@@ -8,8 +8,9 @@ front and back wall at the strip ends (_ulo, _uhi). The side, front and back wal
 reach the caps up to the clearance `wall_seam`; the side walls must reach the front and
 back walls with no clearance.
 
-1. Rebuild ("gas min"). Rebuild the solids from the corners in SumoEnvelopeData.hh and the
-   thicknesses in DetectorConfig.hh; the thinnest gas plane must be thicker than zero.
+1. Rebuild ("gas min"). Rebuild the solids from the corners computed from SumoWorkbookData.hh
+   with the workbook's module matrix as is, and the thicknesses in DetectorConfig.hh; the
+   thinnest gas plane must be thicker than zero.
 
 2. Compare with the C++ ("vs built"). Compare the rebuilt solids, corner by corner, with
    the solids EndcapDetectorBuilder dumps (paired by index, see in_rebuilt_order). The
@@ -38,7 +39,7 @@ in DetectorConfig.hh), then run the check:
     mamba run -n cxx_geant4 python python_helper_scripts/check_wall_closure.py [--dump PATH]
 
 A warning is printed if the dump is older than ./Powtex, or ./Powtex is older than
-DetectorConfig.hh, SumoEnvelopeData.hh or SumoWorkbookData.hh. src/endcap/* is not
+DetectorConfig.hh or SumoWorkbookData.hh. src/endcap/* is not
 compared: after editing it, rebuild and create the dump again.
 
 Geant4's overlap check reports only overlaps, never gaps; this check finds the micrometre
@@ -54,7 +55,7 @@ from pathlib import Path
 import numpy as np
 
 from read_headers import (
-    CONFIG_HH, ENVELOPE_HH, ROOT, WORKBOOK_HH, Cfg, read_config, read_envelope,
+    CONFIG_HH, ROOT, WORKBOOK_HH, Cfg, read_config, read_envelope,
     read_workbook_corners,
 )
 
@@ -304,7 +305,7 @@ def stale_inputs(dump: Path):
     reasons = []
     if POWTEX.exists() and POWTEX.stat().st_mtime > dump.stat().st_mtime:
         reasons.append(f"{POWTEX.name} is newer than the dump")
-    for header in (CONFIG_HH, ENVELOPE_HH, WORKBOOK_HH):
+    for header in (CONFIG_HH, WORKBOOK_HH):
         if POWTEX.exists() and header.stat().st_mtime > POWTEX.stat().st_mtime:
             reasons.append(f"{header.name} is newer than {POWTEX.name}")
     return reasons
@@ -491,7 +492,7 @@ def main():
         print(f"WARNING: the dump may describe an older geometry ({'; '.join(stale)}).\n"
               f"Rebuild Powtex if a header changed, then create the dump again.\n")
 
-    print(f"envelope : {ENVELOPE_HH.relative_to(ROOT)}")
+    print(f"envelope : {WORKBOOK_HH.relative_to(ROOT)} (workbook module matrix as is)")
     print(f"config   : Althick={cfg.Althick:.4f}  Bthick={cfg.Bthick:.5f}  "
           f"wall_seam={cfg.wall_seam:.4f}  gas_conv_gap={cfg.gas_conv_gap:.4f}  "
           f"cassette_gap={cfg.cassette_gap}  (mm)")

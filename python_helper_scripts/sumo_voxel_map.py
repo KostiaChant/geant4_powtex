@@ -3,21 +3,21 @@ voxel from the CDT workbook and checks it against SumoLookupTablePowtex.txt, the
 simulation writes from its own placement transforms (EndcapDetectorBuilder.cc).
 
 Chain under test:
-  workbook -> ods_to_envelope_header.py -> SumoWorkbookData.hh -> SumoWorldCorners /
+  workbook -> ods_to_workbook_header.py -> SumoWorkbookData.hh -> SumoWorldCorners /
   SumoVoxelGrid / EndcapDetectorBuilder -> lookup table (including its strip/wire/cassette
   numbering).
 
-The reference uses the workbook's module matrix as is, like SumoEnvelopeData.hh; the build
+The reference uses the workbook's module matrix as is, like read_headers.read_envelope; the build
 uses the nearest true rotation, which moves the voxels on purpose. So each SUMO type is
 allowed its largest corner shift between the two (read_headers.read_workbook_corners) on
 top of the table's rounding.
 
-Only the workbook's cell layout is imported from ods_to_envelope_header.py; the transforms
+Only the workbook's cell layout is imported from ods_to_workbook_header.py; the transforms
 and the trilinear centre are written out here on purpose, because a check that imports the
 code it checks proves nothing.
 
-The workbook is not in git. Without it the corners come from SumoEnvelopeData.hh, and only
-header -> lookup table is checked.
+The workbook is not in git. Without it the corners come from SumoWorkbookData.hh
+(read_headers.read_envelope), and only header -> lookup table is checked.
 
 Write the lookup table first (geometry only, ~1 s), then run, both from the repository root:
   ./Powtex macros/dump_endcap_solids.mac
@@ -32,7 +32,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-from ods_to_envelope_header import (  # noqa: E402  (workbook layout only, see above)
+from ods_to_workbook_header import (  # noqa: E402  (workbook layout only, see above)
     MAIN_BLOCK_START,
     MAIN_CORNER_ROW_ORDER,
     MAIN_ORIGIN_ROW,
@@ -42,7 +42,7 @@ from ods_to_envelope_header import (  # noqa: E402  (workbook layout only, see a
     load_main_sheet,
 )
 from read_headers import (  # noqa: E402
-    CONFIG_HH, ENVELOPE_HH, WORKBOOK_HH, read_envelope, read_layout, read_workbook_corners,
+    CONFIG_HH, WORKBOOK_HH, read_envelope, read_layout, read_workbook_corners,
 )
 
 LOOKUP_TABLE = ROOT / "data/intermediate_files/SumoLookupTablePowtex.txt"
@@ -50,10 +50,10 @@ TOLERANCE_MM = 1e-3  # the table prints %9.3f, so rounding alone reaches 0.87 um
 # Each type's limit adds its rotation shift to this (see the docstring).
 
 # CDT frame (beam = x) -> Geant4 world frame (beam = z), written as where each CDT axis
-# lands: x -> -z, y -> -x, z -> +y. ods_to_envelope_header.py builds it as Ry(+90) Rx(-90).
+# lands: x -> -z, y -> -x, z -> +y. SumoWorkbookData.hh describes it as Ry(+90) Rx(-90).
 CDT_TO_WORLD = np.column_stack([[0., 0., -1.], [-1., 0., 0.], [0., 1., 0.]])
 
-# Corner order of SumoEnvelopeData.hh (see the comment at its top).
+# Corner order of read_envelope (SumoWorkbookData.hh, see the comment at its top).
 HEADER_CORNER_ORDER = ["VIL", "VIR", "VAL", "VAR", "HIL", "HIR", "HAL", "HAR"]
 
 
@@ -105,7 +105,7 @@ def main() -> int:
     if not LOOKUP_TABLE.exists() or LOOKUP_TABLE.stat().st_size == 0:
         sys.exit(f"{LOOKUP_TABLE.name} is missing or empty: enable an endcap and run "
                  "./Powtex macros/dump_endcap_solids.mac from the repository root first")
-    for source in (CONFIG_HH, ENVELOPE_HH, WORKBOOK_HH):
+    for source in (CONFIG_HH, WORKBOOK_HH):
         if source.stat().st_mtime > LOOKUP_TABLE.stat().st_mtime:
             print(f"WARNING: {source.name} is newer than {LOOKUP_TABLE.name}. If that edit "
                   "changed the geometry, rebuild Powtex and rewrite the table first.")
@@ -119,7 +119,7 @@ def main() -> int:
               "checks workbook -> header -> lookup table")
     else:
         corners = [dict(zip(HEADER_CORNER_ORDER, c)) for c in header_corners]
-        print(f"Workbook not found, corners from {ENVELOPE_HH.name}: "
+        print(f"Workbook not found, corners from {WORKBOOK_HH.name}: "
               "checks header -> lookup table only")
     centres = [reference_centres(c, n, layout) for c, n in zip(corners, n_planes)]
     # A voxel centre is a weighted mean of the 8 corners and the sector rotation keeps
