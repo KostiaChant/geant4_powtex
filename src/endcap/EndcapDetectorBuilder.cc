@@ -194,15 +194,12 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       place(lvCvP, cvP.center);
       place(lvCvM, cvM.center);
 
-      // ── Haube: Al shell with an inner B4C lining, as 12 exact-thickness slabs ──
-      // Every slab face is a parallel offset of an envelope quad at an exact normal
-      // distance: the w-caps and the w-ends of the other slabs off the inter-cassette node
-      // planes (half air gap, then the wall stack, inward); the v-walls and every slab's
-      // v-footprint edge off the side band faces (outward); the front/back walls' own
-      // faces as parameter z-slabs (exact — local z is linear in u). Side, front and back
-      // walls butt against the caps' inner surfaces with a uniform wall_seam clearance.
-      // This also retires the thin-walled boolean shell that defeated the vis
-      // BooleanProcessor.
+      // ── Haube: Al shell with an inner B4C lining, as 12 slabs (6 Al + 6 B4C) ──
+      // Each slab face is offset from an envelope face by an exact normal distance:
+      //   - caps (w):          from the node planes between cassettes, inward
+      //   - side walls (v):    from the side faces, outward
+      //   - front/back (u):    at fixed local z
+      // Side, front and back walls stop wall_seam short of the caps.
       const G4double w_lo = double(2 * k) / Nc, w_hi = double(2 * k + 2) / Nc;
       const G4int e_lo = 2 * k, e_hi = 2 * k + 2;
       const G4double gap2 = module.cassette_gap / 2;
