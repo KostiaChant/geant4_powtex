@@ -16,7 +16,7 @@ PY="mamba run -n cxx_geant4 python"
 | `ods_to_workbook_header.py` | CDT workbook → `include/endcap/SumoWorkbookData.hh` (workbook values the C++ builds from). Self-contained on purpose | — |
 | `read_headers.py` | Reads `SumoWorkbookData.hh` (and computes its 40 world corners) and `DetectorConfig.hh` for the endcap checks | — |
 | `check_wall_closure.py` | Compares the endcap solids the C++ built (`SumoSolidDump.txt`) with solids rebuilt from the corners, then measures wall-to-cap seams and wall corners on the built solids | PASS / FAIL |
-| `verify_constant_thickness.py` | Endcap walls and gaps have the intended thickness everywhere (the numbers behind `plans/thickness_proof.md`) | AUDIT PASSED / FAILED |
+| `verify_constant_thickness.py` | Endcap walls and gaps have the intended thickness everywhere (the numbers behind `docs/thickness_proof.md`) | AUDIT PASSED / FAILED |
 | `sumo_voxel_map.py` | Recomputes every endcap voxel centre from the workbook (or the header, without it) and compares it with `SumoLookupTablePowtex.txt` | PASS / FAIL |
 
 The endcap geometry itself is described in [`../docs/endcap_geometry.md`](../docs/endcap_geometry.md).
@@ -64,11 +64,10 @@ the trilinear interpolation and the module coordinate frame themselves, on purpo
 is what is being tested. If they imported one shared copy, they would agree with each other
 automatically, and an error in it would go unnoticed.
 
-Only reading the C++ headers is shared (`read_headers.py`): it involves no geometry, and
-copying values by hand is what went wrong before. One exception: `read_workbook_corners`
-computes the world corners both with the raw module matrix and with the nearest rotation
-the C++ uses. `check_wall_closure.py` and `sumo_voxel_map.py` use the difference only to
-size each SUMO type's tolerance, never as the reference they compare with. `verify_constant_thickness.py` once had the
-cassette gap typed in as 0.3 mm and kept checking against it for nine days after the C++ had
-changed it to 1 µm. `sumo_voxel_map.py` imports only the workbook's cell layout from
-`ods_to_workbook_header.py`.
+`read_headers.py` is shared: it reads the C++ headers, because values copied by hand go stale
+silently, and `read_workbook_corners` computes the endcap world corners in two ways. `raw` uses
+the workbook's module matrix as is; `check_wall_closure.py` and `verify_constant_thickness.py`
+use it as their reference corners, and so does `sumo_voxel_map.py` when the workbook is
+missing. `rotated` uses the nearest rotation, as the C++ does; its difference from `raw` only
+sets each SUMO type's tolerance. `sumo_voxel_map.py` imports only the workbook's cell layout
+from `ods_to_workbook_header.py`.
