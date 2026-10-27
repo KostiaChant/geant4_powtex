@@ -70,9 +70,8 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
   G4Colour brown(0.7, 0.4, 0.1);
   G4Colour black(0.0, 0.0, 0.0);
 
-  // Print palette used by the builders below (macros/vis_poster.mac), matched to the
-  // POWTEX CAD figure (kammer_mit_wechsler-1.jpg). Muted colours that also differ in
-  // brightness, so the figure prints well and reads in greyscale; B4C has one colour in
+  // Colour palette used by the builders below for visualization, matched to the
+  // POWTEX CAD figure (kammer_mit_wechsler-1.jpg). B4C has the same colour in
   // both detectors. The renderer shades by scaling R, G, B together (up to ~5x), so
   // colours that differ only in lightness merge: the two haube greens therefore differ
   // in hue (Mantel warm yellow-green, endcaps cool sea green, 64 deg apart).
