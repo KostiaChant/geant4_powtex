@@ -70,29 +70,12 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
   G4Colour brown(0.7, 0.4, 0.1);
   G4Colour black(0.0, 0.0, 0.0);
 
-  // Print palette used by the builders below (macros/vis_poster.mac).
-  //
-  // Keyed to the POWTEX CAD figure (kammer_mit_wechsler-1.jpg), so a reader who knows
-  // that picture can match the parts without a legend: blue is the shell you see from
-  // outside, green is detector surface, and the endcap discs are green there too.
-  // Values are muted rather than saturated, because large flat areas of a full primary
-  // vibrate on a printed poster and pure red shifts towards orange in CMYK. Each colour
-  // is also separated from its neighbours in brightness, not only in hue, so the figure
-  // still reads in greyscale. B4C is one colour in both detectors, so the same material
-  // looks the same everywhere and marks exactly the neutron-converting surfaces.
-  //
-  // The two haube greens tell the Mantel apart from the endcaps, and they are separated
-  // in HUE, not in brightness. The renderer shades a surface by scaling R, G and B by one
-  // common factor: measured over powtex_cad_view, the same haube colour appears at every
-  // factor from 0.196 to 0.967 (a 4.9x brightness range) with the ratios between the
-  // channels held to within 1 %. Two greens that differ only in lightness therefore
-  // overlap completely once shaded — a lit dark green and a shadowed light green are the
-  // same pixel — which is what made the earlier pair (11 deg apart in hue, 1.15x in
-  // luminance) read as one colour. Hue survives the scaling untouched, so the Mantel is a
-  // warm yellow-green and the endcaps a cool sea green, 64 deg apart. The 1.46x luminance
-  // gap is a bonus that keeps them apart in greyscale too; it is not what carries the
-  // distinction. Warm advances and cool recedes, so the Mantel barrel also reads as the
-  // nearer surface with the endcap discs sitting behind it.
+  // Print palette used by the builders below (macros/vis_poster.mac), matched to the
+  // POWTEX CAD figure (kammer_mit_wechsler-1.jpg). Muted colours that also differ in
+  // brightness, so the figure prints well and reads in greyscale; B4C has one colour in
+  // both detectors. The renderer shades by scaling R, G, B together (up to ~5x), so
+  // colours that differ only in lightness merge: the two haube greens therefore differ
+  // in hue (Mantel warm yellow-green, endcaps cool sea green, 64 deg apart).
   G4Colour shield_blue(0.12, 0.41, 0.76);        // boron shielding, Mantel outer face
   G4Colour haube_green_mantel(0.58, 0.84, 0.45); // aluminium haube, Mantel — yellow-green
   G4Colour converter_bronze(0.66, 0.45, 0.22);   // B4C converter, both detectors
