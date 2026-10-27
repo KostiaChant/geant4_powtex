@@ -2,9 +2,7 @@
 
 Shared by `check_wall_closure.py`, `verify_constant_thickness.py` and
 `sumo_voxel_map.py`, so that no check can measure values the build no longer uses
-(copied literals go stale without failing). Only the parsing is shared: the geometry
-arithmetic is written out in each check, because a check that imports the code it
-checks proves nothing.
+(copied literals go stale without failing).
 """
 from __future__ import annotations
 
