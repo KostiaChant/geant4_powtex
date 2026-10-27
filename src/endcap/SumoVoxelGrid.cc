@@ -6,7 +6,6 @@
 #include "G4GenericTrap.hh"
 #include "G4LogicalVolume.hh"
 #include "G4Material.hh"
-#include "G4SystemOfUnits.hh"
 #include "G4TwoVector.hh"
 #include "G4VisAttributes.hh"
 
