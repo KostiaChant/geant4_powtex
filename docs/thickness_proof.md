@@ -594,8 +594,8 @@ Everything else is the arithmetic of §4 and §5.
 | 8 corners of a slab | `cellOf`, `EndcapDetectorBuilder.cc:125-133` |
 | cathode surface w_c | `wc`, `EndcapDetectorBuilder.cc:166` |
 | cathode plate | `nodeSlab` and its three calls, `EndcapDetectorBuilder.cc:168-178` |
-| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:232-241` |
-| haube front and back walls | `zSlab`, `EndcapDetectorBuilder.cc:260-266` |
-| haube side walls | `vSlab`, `EndcapDetectorBuilder.cc:273-281` |
+| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:229-246` |
+| haube front and back walls | `zSlab`, `EndcapDetectorBuilder.cc:257-267` |
+| haube side walls | `vSlab`, `EndcapDetectorBuilder.cc:270-282` |
 | gas-face offsets | `SumoVoxelGrid.cc:40-41` (distances), `:204-220` (corners) |
-| clearance values | `DetectorConfig.hh:188-224` |
+| clearance values | `DetectorConfig.hh:106-127` |
