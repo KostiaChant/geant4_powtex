@@ -1,6 +1,6 @@
 # Draw the tracks of the DETECTED neutrons — those that converted in the detector.
 #
-# Shared by every macros/vis_*.mac camera macro
+# Shared by every macros/create_images/vis_*.mac camera macro
 # with   /control/execute macros/trajectories_detected.mac
 # so the camera macros cannot drift apart. Include it AFTER /vis/drawVolume (the filters
 # need a scene) and after the camera is set, then flush and export.

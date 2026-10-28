@@ -1,5 +1,5 @@
 # 24 neutrons sampled evenly from isotrop_reduced.dat (every 473-th trajectory,
-# so their directions stay uncorrelated). For macros/vis_cad_view.mac.
+# so their directions stay uncorrelated). For macros/create_images/vis_cad_view.mac.
 # PrimaryGenerator reads the WHOLE file in ONE event, so the neutron count is set
 # here, not by /run/beamOn. 8 of these 24 convert in the B4C and are the only ones
 # the macro draws; the other 16 pass through and are filtered out.
