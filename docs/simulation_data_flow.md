@@ -13,6 +13,8 @@ flowchart LR
     JVG["JalousieVoxelGrid\\nBuild()"]
     MLTW["MantelLookupTableWriter\\nWrite()"]
     EDB["EndcapDetectorBuilder\\nConstruct() (frontal, rear)"]
+    ODS["CDT workbook (.ods)\\ndata/, not in git"]
+    GEN["python_helper_scripts/\\nods_to_workbook_header.py\\n(run by hand)"]
     SWD["SumoWorkbookData.hh\\n(generated from CDT workbook)"]
     SWC["SumoWorldCorners()\\n8 corners per SUMO type"]
     SVG["SumoVoxelGrid\\nBuild()"]
@@ -67,6 +69,8 @@ flowchart LR
   MDB --> JVG
   MDB --> MLTW
   PC -->|one per enabled side| EDB
+  ODS --> GEN
+  GEN --> SWD
   SWD --> SWC
   EDB --> SWC
   EDB --> SVG
@@ -100,8 +104,10 @@ flowchart LR
   classDef user fill:#ffe9c9,stroke:#cc7a00,color:#2a1a00,stroke-width:1.5px;
   classDef g4 fill:#d9ecff,stroke:#2f6fad,color:#0b2a44,stroke-width:1.5px;
   classDef cfg fill:#ececec,stroke:#5a5a5a,color:#202020,stroke-width:1.5px;
+  classDef data fill:#fff7cc,stroke:#b89b00,color:#3a3000,stroke-width:1.5px;
 
-  class MAIN,PC,PDM,PMC,MDB,JVG,MLTW,EDB,SWC,SVG,SLTW,DUG,PGA,PG,PGM,SA,IN,OUT1,OUT2,OUT3,ANA user;
+  class MAIN,PC,PDM,PMC,MDB,JVG,MLTW,EDB,SWC,SVG,SLTW,DUG,PGA,PG,PGM,SA,GEN,ANA user;
+  class IN,OUT1,OUT2,OUT3,ODS data;
   class RM,PHYS,API_DET,API_GEN,API_STEP,EVT,MAT,UI g4;
   class UIEXEC g4;
   class CLI,MAC,CFG,SWD cfg;
@@ -110,9 +116,12 @@ flowchart LR
 Legend:
 - Orange nodes: explicitly coded in this repository.
 - Blue nodes: components provided by Geant4 by default.
+- Yellow nodes: data files (input tracks, the CDT workbook, the files Powtex writes), as in `output_analysis_pipeline.md`.
 - Gray nodes: configuration inputs — command-line flags, macro commands, `DetectorConfig.hh`, and the generated `SumoWorkbookData.hh`.
 - Primary source precedence: command-line --input-file/-f sets and locks the path; later macro updates are ignored.
 - Interactive session selection: --gui forces Qt UI, --cli forces terminal UI, -i enables interactive mode.
 - PowtexConstruction delegates to PowtexMaterialsCatalog for materials, to MantelDetectorBuilder for the Mantel and to one EndcapDetectorBuilder per enabled endcap side (`enable_*` flags in `DetectorConfig.hh`).
 - `Powtex.cc` builds the geometry (`G4RunManager::Initialize()`) before running the macro, so both lookup tables are written even by a macro without `/run/beamOn`. `/powtex/detector/enableEndcap` therefore triggers a full geometry rebuild at the next `/run/beamOn`.
 - `SumoLookupTablePowtex.txt` is written only when an endcap is enabled; both endcap sides append to it.
+- `Powtex.cc` exits with code 1 ("Output directory not found") if `data/intermediate_files/` is missing, before deleting anything; otherwise it deletes the three output files at start-up.
+- `SumoWorkbookData.hh` is regenerated only by running `ods_to_workbook_header.py` by hand; the build never reads the workbook.

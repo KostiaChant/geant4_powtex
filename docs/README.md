@@ -41,7 +41,7 @@ This folder contains architecture diagrams and geometry notes for the POWTEX Gea
 - Orange nodes/classes: Explicitly coded in this repository.
 - Blue nodes/classes: Geant4 default framework/package components.
 - Gray nodes: Configuration inputs (command line, macro commands, configuration headers).
-- Yellow nodes/classes: Generated data artifacts (used in the output-analysis diagram).
+- Yellow nodes/classes: Data files — input tracks, the CDT workbook and generated outputs (data-flow and output-analysis diagrams).
 - Purple nodes/classes: Interactive Jupyter notebooks for data visualization and analysis.
 
 ## Notes and scope

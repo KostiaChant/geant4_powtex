@@ -87,9 +87,11 @@ Each module type has its own sheet, `Sumo1` … `Sumo5`, with a hand-typed table
 
 The `Main` sheet holds the same corners as a local block plus its own live rotation and
 translation formulas, and has neither error. So `ods_to_workbook_header.py` reads the `Main`
-sheet, and nothing needs patching. Checked against the 2018 revision, this reproduced the old
-Mantid file to within 0.0083 mm (voxel centres) and 0.0155 mm (voxel shapes) for all five
-types.
+sheet, and nothing needs patching. Checked against the 2018 revision, the `Main` sheet's
+values with the raw module matrix reproduced the old Mantid file to within 0.0083 mm (voxel
+centres) and 0.0155 mm (voxel shapes) for all five types. The C++ build does not: with the
+orthonormal rotation (see above), its voxels differ from that file by about the rotation
+shift, up to ~0.18 mm for SUMO3 and ~11–21 µm for the others.
 
 ## The trilinear recipe
 
