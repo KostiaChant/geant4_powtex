@@ -2,7 +2,8 @@
 
 Shared by `check_wall_closure.py`, `verify_constant_thickness.py` and
 `sumo_voxel_map.py`, so that no check can measure values the build no longer uses
-(copied literals go stale without failing).
+(copied literals go stale without failing). `read_workbook_corners` also turns the
+workbook values into the endcap world corners.
 """
 from __future__ import annotations
 

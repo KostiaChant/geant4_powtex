@@ -41,19 +41,19 @@ SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module,
 
   // ── Module-local frame from the 8 world corners ────────────────────────────────────
   // Corner index c = i*4 + j*2 + k for (i,j,k) = (strip V/H, wire I/A, plane L/R).
-  const G4ThreeVector V = (CornerMm(0) + CornerMm(1) + CornerMm(2) + CornerMm(3)) / 4.;  // strip 0
-  const G4ThreeVector H = (CornerMm(4) + CornerMm(5) + CornerMm(6) + CornerMm(7)) / 4.;  // strip 15
-  const G4ThreeVector I = (CornerMm(0) + CornerMm(1) + CornerMm(4) + CornerMm(5)) / 4.;  // wire 0
-  const G4ThreeVector A = (CornerMm(2) + CornerMm(3) + CornerMm(6) + CornerMm(7)) / 4.;  // wire 15
-  const G4ThreeVector L = (CornerMm(0) + CornerMm(2) + CornerMm(4) + CornerMm(6)) / 4.;  // plane 0
-  const G4ThreeVector R = (CornerMm(1) + CornerMm(3) + CornerMm(5) + CornerMm(7)) / 4.;  // plane Nc-1
+  const G4ThreeVector V = (WorldCorner(0) + WorldCorner(1) + WorldCorner(2) + WorldCorner(3)) / 4.;  // strip 0
+  const G4ThreeVector H = (WorldCorner(4) + WorldCorner(5) + WorldCorner(6) + WorldCorner(7)) / 4.;  // strip 15
+  const G4ThreeVector I = (WorldCorner(0) + WorldCorner(1) + WorldCorner(4) + WorldCorner(5)) / 4.;  // wire 0
+  const G4ThreeVector A = (WorldCorner(2) + WorldCorner(3) + WorldCorner(6) + WorldCorner(7)) / 4.;  // wire 15
+  const G4ThreeVector L = (WorldCorner(0) + WorldCorner(2) + WorldCorner(4) + WorldCorner(6)) / 4.;  // plane 0
+  const G4ThreeVector R = (WorldCorner(1) + WorldCorner(3) + WorldCorner(5) + WorldCorner(7)) / 4.;  // plane Nc-1
 
   origin_ = G4ThreeVector();
-  for (G4int c = 0; c < 8; ++c) origin_ += CornerMm(c);
+  for (G4int c = 0; c < 8; ++c) origin_ += WorldCorner(c);
   origin_ /= 8.;
 
   // z_c = true front-plane normal (the parallel-plane normal), oriented front->back.
-  G4ThreeVector z_hat = (CornerMm(1) - CornerMm(0)).cross(CornerMm(2) - CornerMm(0)).unit();
+  G4ThreeVector z_hat = (WorldCorner(1) - WorldCorner(0)).cross(WorldCorner(2) - WorldCorner(0)).unit();
   if (z_hat.dot(H - V) < 0) z_hat = -z_hat;
   // y_c = wire direction (I->A), orthogonalised against z; x_c = y × z (right-handed).
   const G4ThreeVector w_dir = A - I;
@@ -95,7 +95,7 @@ G4ThreeVector SumoVoxelGrid::LocalCorner(G4double u, G4double v, G4double w) con
       const G4double wv = j ? v : 1 - v;
       for (G4int k = 0; k < 2; ++k) {
         const G4double ww = k ? w : 1 - w;
-        world += wu * wv * ww * CornerMm(i * 4 + j * 2 + k);
+        world += wu * wv * ww * WorldCorner(i * 4 + j * 2 + k);
       }
     }
   }

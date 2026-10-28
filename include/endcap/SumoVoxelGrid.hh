@@ -119,7 +119,7 @@ class SumoVoxelGrid
     Cell MakeCell(const G4ThreeVector (&pn)[4], const G4ThreeVector (&pf)[4]) const;
 
   private:
-    G4ThreeVector CornerMm(G4int c) const { return corners_[c]; }  ///< world corner c
+    G4ThreeVector WorldCorner(G4int c) const { return corners_[c]; }  ///< world corner c
 
     /// Unit normal of the near-planar quad `q` (diagonal cross product), oriented
     /// along `toward`.
