@@ -13,6 +13,8 @@
 #include "G4RunManager.hh"
 #include "PowtexConstruction.hh"
 #include "PrimaryGeneratorAction.hh"
+#include "RunAction.hh"
+#include "EventAction.hh"
 #include "SteppingAction.hh"
 #include "QGSP_BERT_HP.hh"
 
@@ -236,10 +238,15 @@ int main(int argc,char** argv) {
 
   // UserAction classes
   //-------------------
-  SteppingAction* step_action = new SteppingAction(*theDetector);
+  EventAction* event_action = new EventAction(*theDetector);
+  SteppingAction* step_action = new SteppingAction(*event_action);
     PrimaryGeneratorAction* prim = new PrimaryGeneratorAction(inputFileFromCommandLine);
 
   theRunManager->SetUserAction(prim);
+
+  theRunManager->SetUserAction(new RunAction(prim->GetPrimaryGenerator()));
+
+  theRunManager->SetUserAction(event_action);
 
   theRunManager->SetUserAction(step_action);
 
