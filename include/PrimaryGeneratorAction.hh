@@ -38,6 +38,9 @@ public:
   // Called by Geant4 event loop for each event
   // Delegates to PrimaryGenerator::GeneratePrimaryVertex()
   void GeneratePrimaries(G4Event*);
+
+  // RunAction reports which neutrons a run simulated
+  const PrimaryGenerator& GetPrimaryGenerator() const { return *fPrimaryGenerator; }
   
 private:
   // The PrimaryGenerator reads from VITESS file and creates vertices
