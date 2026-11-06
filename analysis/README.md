@@ -344,6 +344,9 @@ d_spacing = λ / (2 * sin(θ))
     inline arithmetic in `analysis_powtex.C`)
   - `W_for_Mantel.h` - Wire calculation functions (Mantel only)
   - `const_for_POWTEX.h` - Physical constants
+  - `analysis_paths.h` - Paths of Geant4's output files (`data/intermediate_files/...`), used by
+    `CreatePowtexTree.C`, `ReadLookupTable.C` and `ReadSumoLookupTable.C`; the same paths are
+    in `PowtexDetectorIds` (`DetectorConfig.hh`) and at the top of `scripts/run_full_analysis.sh`
 - For `plot_detections.ipynb`: Jupyter, `pandas`, `plotly` (add `nbconvert` if running it headless)
   — not in the `cxx_geant4` env; use a separate Python environment that has them (e.g. `powtex-venv`)
 

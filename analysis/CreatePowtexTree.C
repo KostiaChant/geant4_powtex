@@ -15,6 +15,7 @@
 #include <string>
 #include <cstring>
 #include <limits>
+#include "../include/analysis_paths.h"
 
 using namespace std;
 
@@ -54,7 +55,7 @@ void CreatePowtexTree()
 
 	fstream fin;
 
-     fin.open("data/intermediate_files/myfile_info.txt");  
+     fin.open(kHitsFile);  
      
      cout<<"    "<<endl;
      

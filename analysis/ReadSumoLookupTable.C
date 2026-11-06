@@ -7,6 +7,7 @@
 #include "stdio.h"
 #include "stdlib.h"
 #include "iostream"
+#include "../include/analysis_paths.h"
 
 // Usage: .L analysis/ReadSumoLookupTable.C / ReadSumoLookupTable()
 // Run this from the project root directory
@@ -44,8 +45,7 @@ void ReadSumoLookupTable()
 
  TFile *rf=new TFile("powtex_sumo_lookup.root","new");
 
-char hname[64];
-     sprintf(hname,"data/intermediate_files/SumoLookupTablePowtex.txt");
+const char* hname = kSumoLookupTableFile.c_str();
 
      cout<<"    "<<endl;
 
