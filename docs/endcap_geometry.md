@@ -47,14 +47,21 @@ constant thickness in [`thickness_proof.md`](thickness_proof.md).
 ## Where the numbers come from
 
 ```
-data/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods   CDT workbook   (not in git)
-      │   python_helper_scripts/ods_to_workbook_header.py   — reads the "Main" sheet, writes the header
-      ▼
-include/endcap/SumoWorkbookData.hh   workbook values, unchanged: local corners,      (in git)
-      │                              module origin, Xs/Ys/Zs axis points
-      │   src/endcap/SumoWorldCorners.cc   — during detector construction
-      ▼
-world-frame corners → SumoVoxelGrid / EndcapDetectorBuilder
+data/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods     CDT workbook (not in git)
+  │  python_helper_scripts/ods_to_workbook_header.py        run by hand, reads sheet "Main"
+  ▼
+include/endcap/SumoWorkbookData.hh                          workbook values unchanged (in git):
+  │                                                         local corners, origin, Xs/Ys/Zs points
+  ├──► Python checks: read_headers.read_envelope            same corners, raw module matrix
+  │
+  │  src/endcap/SumoWorldCorners.cc                         during detector construction:
+  │                                                         rectify the rotation, then
+  │                                                         Ry(+90°)·Rx(−90°) to beam = z
+  ▼
+8 world-frame corners per SUMO type
+  │  SumoVoxelGrid / EndcapDetectorBuilder
+  ▼
+SumoLookupTablePowtex.txt, SumoSolidDump.txt                compared with the Python checks
 ```
 
 > **The workbook is not in git.** It is supplied material, listed in `.gitignore`. On a
