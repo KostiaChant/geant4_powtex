@@ -2,7 +2,7 @@
 // SumoVoxelGrid.hh
 //
 // Builder for the gas voxels of one SUMO endcap module type, driven by the
-// sensitive-volume ENVELOPE (8 world-frame corners from SumoWorldCorners; see
+// sensitive-volume ENVELOPE (8 world-frame corners from SumoWorldCorners.hh; see
 // docs/endcap_geometry.md).
 //
 // Every voxel is the exact TRILINEAR cell of the module's 8 corners:
