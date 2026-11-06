@@ -7,6 +7,7 @@
 #include "stdio.h"
 #include "stdlib.h"
 #include "iostream"
+#include "../include/analysis_paths.h"
 
 //Usage: .L analysis/ReadLookupTable.C / ReadLookupTable()
 // Run this from the project root directory 
@@ -44,11 +45,10 @@ void ReadLookupTable()
  
  TFile *rf=new TFile("powtex_lookup.root","new"); 
 
-char hname[64];
+const char* hname = kMantelLookupTableFile.c_str();
 Char_t i[7],w[7],a[7],b[7],c[7],d[10],e[10],f[10],g[5],m[7],k[5];
 Int_t xseg,tseg;
 
-     sprintf(hname,"data/intermediate_files/LookupTablePowtex.txt");  
      FILE* fp;
      
      cout<<"    "<<endl;
