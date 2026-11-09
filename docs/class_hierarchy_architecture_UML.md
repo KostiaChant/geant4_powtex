@@ -71,7 +71,7 @@ class JalousieVoxelGrid {
   +GLx1, GLx2, GLy1, GLy2, GLz : vector~vector~G4double~~
 }
 class SumoVoxelGrid {
-  +SumoVoxelGrid(SumoModuleConfig, corners[8], moduleN, tag, ...)
+  +SumoVoxelGrid(SumoModuleConfig, corners[8], sumoT, tag, ...)
   +Build(G4Material* gas, G4Colour side0, G4Colour side1) void
   +NStrips() G4int
   +NWires() G4int
