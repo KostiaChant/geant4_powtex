@@ -175,7 +175,7 @@ class MantelConfig {
   +no_modulesM : G4int
   +module_first, module_count : G4int
   +n_stripsM, n_wiresM : G4int
-  +dist_det, init_angleM, dthetaM : G4double
+  +dist_det, dthetaM : G4double
   +margin, marginz, margintb : G4double
   +seg_dist : G4double
 }
