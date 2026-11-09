@@ -32,8 +32,8 @@ This folder contains architecture diagrams and geometry notes for the POWTEX Gea
 - Purpose: Proof that the endcap Al cathodes, B₄C converters and housing walls have constant thickness.
 - Focus: The per-corner offset construction used by SumoVoxelGrid and EndcapDetectorBuilder; `python_helper_scripts/verify_constant_thickness.py` checks it numerically.
 
-6. DetectorConstructionWalkthrough.ipynb
-- Purpose: Step-by-step walkthrough of the detector construction code (Markdown cells only, nothing to execute).
+6. walkthrough/detector_construction_walkthrough.pdf
+- Purpose: Step-by-step walkthrough of the detector construction code, as a LaTeX-generated document with figures.
 - Focus: Materials, configuration, Mantel shells, gas voxels, assembly and placement, lookup tables, hit recording, and a short endcap overview that points to endcap_geometry.md.
 
 ## Visual conventions
