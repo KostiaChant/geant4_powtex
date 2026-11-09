@@ -58,10 +58,10 @@ class SumoVoxelGrid
     /// @param module   this SUMO module type's number of cassettes per module, anode planes,
     ///                 and cassette_gap (air gap between neighbouring cassettes' haube walls)
     /// @param corners  the module's 8 world corners (SumoWorldCorners), units applied
-    /// @param moduleN  human-readable module type 1..5 (used in volume names)
+    /// @param sumoT    human-readable module type 1..5 (used in volume names)
     /// @param tag      SteppingAction tag, "EF" (forward) or "ER" (rear)
     SumoVoxelGrid(const SumoModuleConfig& module,
-                  const std::array<G4ThreeVector, 8>& corners, G4int moduleN,
+                  const std::array<G4ThreeVector, 8>& corners, G4int sumoT,
                   const G4String& tag,
                   G4double Althick, G4double Bthick, G4int nStrips, G4int nWires,
                   G4double gas_side_margin_inner, G4double gas_conv_gap,
@@ -133,7 +133,7 @@ class SumoVoxelGrid
 
     SumoModuleConfig module_;
     std::array<G4ThreeVector, 8> corners_;
-    G4int moduleN_;
+    G4int sumoT_;
     G4String tag_;
 
     G4int n_strips_;
