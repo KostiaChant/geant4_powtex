@@ -43,8 +43,8 @@ struct MantelConfig
 
   // Segment/module layout.
   G4int nM = 8;                  // segments (cassettes) per module
-  // 29 in the IDF; other values are for visualisation/debugging.
-  G4int no_modulesM = 1;        // FULL ring: modules around the beam axis in mantel
+  // 29 in the IDF; For visualisation/debugging use module slicing below
+  G4int no_modulesM = 29;        // FULL ring: modules around the beam axis in mantel
   G4int n_stripsM = 192;         // strips per segment (mirrored around center)
   G4int n_wiresM = 16;           // wire layers per segment depth
 
@@ -58,10 +58,6 @@ struct MantelConfig
 
   // Distance and angular pitch.
   G4double dist_det = 800. * mm; // sample-to-segment reference distance
-  // Module ring start angle (degrees); modules step +nM*st_angle from here.
-  // = 90 - span/2 (span = 231 * st_angle), centring the ring's opening on 270 deg (straight
-  // down, like the endcap's). Recompute whenever seg_dist changes.
-  G4double init_angleM = -55.5376;
   G4double dthetaM = 0.469 * deg; // angular pitch between neighboring strips
 
   // Clearances.
