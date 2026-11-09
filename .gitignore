@@ -61,6 +61,6 @@ compile_commands.json
 pyrightconfig.json
 
 # Images
+data/images/*
+!data/images/.gitkeep
 *.png
-*.pdf
-*.jpg

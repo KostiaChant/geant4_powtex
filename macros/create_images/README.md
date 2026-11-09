@@ -17,6 +17,19 @@ display needed). Run them from the project root, for example:
 
 The PNG is 2500 × 2500 px; the PDF is vector output from gl2ps.
 
+Shared files, each run with `/control/execute`:
+
+| File | Used for |
+|---|---|
+| `shared_setup.mac` | Opens the viewer, draws the geometry, sets culling, background, style, up vector and frame size. Runs first. |
+| `../trajectories_detected.mac` | Fires one event and draws the detected neutron tracks. Runs after the camera is set. |
+| `shared_export.mac` | Flushes and writes `data/images/{image_name}.png/.pdf`. The macro sets the name first with `/control/alias image_name <name>`. |
+
+A new view is a copy of one `vis_*.mac` with its own projection, dolly, light, viewpoint and
+`image_name`. The order setup → camera and light → trajectories → export gives byte-identical
+images to the older orders, so the camera and light commands may come before or after the
+trajectories.
+
 ## Before running
 
 - The macros set only the camera, lighting and export. The geometry comes from
@@ -24,7 +37,7 @@ The PNG is 2500 × 2500 px; the PDF is vector output from gl2ps.
   and rebuild (`./scripts/compile_Powtex_cmake.sh`) before rendering.
 - Each macro fires one event through `macros/trajectories_detected.mac` to draw the
   detected neutron tracks. This overwrites `myfile_info.txt` and both lookup tables.
-- Images are written to the current directory.
+- Images are written to `data/images/` (gitignored except its `.gitkeep`).
 
 ## Notes
 
