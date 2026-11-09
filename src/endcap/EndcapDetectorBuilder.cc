@@ -92,14 +92,14 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     dump << std::setprecision(17);
   }
 
-  G4int moduleN = 0;  // SUMO module type 1..5 (= array index + 1)
+  G4int sumoT = 0;  // SUMO module type 1..5 (= array index + 1)
   for (const SumoModuleConfig& module : config_.modules) {
-    ++moduleN;
+    ++sumoT;
     const G4int cass = module.cassettes;
     const G4int Nc = module.n_planes;
 
     // Trilinear gas voxel grid for this module type (all cassettes, module-local frame).
-    SumoVoxelGrid grid(module, SumoWorldCorners(moduleN - 1), moduleN, tag_, Althick,
+    SumoVoxelGrid grid(module, SumoWorldCorners(sumoT - 1), sumoT, tag_, Althick,
                        Bthick, config_.n_strips, config_.n_wires,
                        config_.gas_side_margin_inner, config_.gas_conv_gap,
                        config_.gas_wire_margin, config_.gas_strip_margin);
@@ -134,7 +134,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
     for (G4int k = 0; k < cass; ++k) {
       G4AssemblyVolume* cassette = new G4AssemblyVolume();
-      const G4String sfx = "_" + tag_ + "_M" + std::to_string(moduleN) + "_K" +
+      const G4String sfx = "_" + tag_ + "_M" + std::to_string(sumoT) + "_K" +
                            std::to_string(k);
 
       // AddPlacedVolume/MakeImprint take a non-const G4Transform3D&, so bind an lvalue.
@@ -147,7 +147,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
         G4String nm = lv->GetName();
         std::replace(nm.begin(), nm.end(), ' ', '_');
         const G4GenericTrap* g = static_cast<const G4GenericTrap*>(lv->GetSolid());
-        dump << moduleN << ' ' << k << ' ' << nm << ' ' << c.x() / mm << ' '
+        dump << sumoT << ' ' << k << ' ' << nm << ' ' << c.x() / mm << ' '
              << c.y() / mm << ' ' << c.z() / mm << ' ' << g->GetZHalfLength() / mm;
         for (const G4TwoVector& v : g->GetVertices())
           dump << ' ' << v.x() / mm << ' ' << v.y() / mm;
@@ -305,7 +305,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
           for (G4int a = 0; a < nW; ++a)
             for (G4int side = 0; side < 2; ++side) {
               const G4ThreeVector w = Rfull * grid.Center(k, S, a, side) + trans;
-              records.push_back({det_id_, i + 1, moduleN, k, a, S, side,
+              records.push_back({det_id_, i + 1, sumoT, k, a, S, side,
                                  w.x() / mm, w.y() / mm, w.z() / mm});
             }
       }

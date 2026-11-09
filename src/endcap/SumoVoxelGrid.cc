@@ -23,12 +23,12 @@ G4String Pad2(G4int v)
 }  // namespace
 
 SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module,
-                             const std::array<G4ThreeVector, 8>& corners, G4int moduleN,
+                             const std::array<G4ThreeVector, 8>& corners, G4int sumoT,
                              const G4String& tag, G4double Althick, G4double Bthick,
                              G4int nStrips, G4int nWires,
                              G4double gas_side_margin_inner, G4double gas_conv_gap,
                              G4double gas_wire_margin, G4double gas_strip_margin)
-    : module_(module), corners_(corners), moduleN_(moduleN), tag_(tag),
+    : module_(module), corners_(corners), sumoT_(sumoT), tag_(tag),
       n_strips_(nStrips), n_wires_(nWires),
       strip_margin_(gas_strip_margin), wire_margin_(gas_wire_margin)
 {
@@ -219,7 +219,7 @@ void SumoVoxelGrid::Build(G4Material* gas_mat, const G4Colour& side0_vis,
           }
           const Cell cell = CellAbout(pn, pf, Center(k, S, a, side));
 
-          const G4String name = "GasLayer_" + tag_ + "_M" + std::to_string(moduleN_) +
+          const G4String name = "GasLayer_" + tag_ + "_M" + std::to_string(sumoT_) +
                                 "_K" + Pad2(k) + "_S" + Pad2(S) + "_W" + Pad2(a) + "_C" +
                                 std::to_string(side);
           G4GenericTrap* solid = new G4GenericTrap(name, cell.halfz, cell.xy);
