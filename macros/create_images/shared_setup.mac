@@ -1,0 +1,24 @@
+# Viewer setup shared by every macros/create_images/vis_*.mac camera macro, with
+#   /control/execute macros/create_images/shared_setup.mac
+# Run it first: it opens the viewer and draws the geometry. The camera macro then sets the
+# projection, dolly, light and viewpoint, fires the beam (macros/trajectories_detected.mac)
+# and exports (macros/create_images/shared_export.mac).
+#
+# Colours are set in src/PowtexConstruction.cc. The size stays at 2500 px because tracks are
+# one pixel wide at any size and vanish in larger frames. /vis/viewer/zoomTo does nothing in
+# TSG_OFFSCREEN (zoomTo 0.5, 1.0 and 20.0 render byte-identical); framing comes from the
+# field angle and dollyTo.
+
+/vis/open TSG_OFFSCREEN 1500x1500
+/vis/drawVolume
+
+# Drop the ~2.0 M Ar-CO2 gas voxels, keep the ~18 000 Al / B4C structural volumes.
+/vis/viewer/set/culling density true 0.01 g/cm3
+
+/vis/viewer/set/background white
+/vis/viewer/set/style surface
+/vis/viewer/set/upVector 0 1 0
+
+# Keep the frame square: the view is fitted to the smaller frame dimension, so 1600x900
+# filled only 38.6 % of the width against 68.4 % at 1600x1600.
+/vis/tsg/offscreen/set/size 2500 2500
