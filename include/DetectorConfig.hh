@@ -65,7 +65,9 @@ struct MantelConfig
   G4double marginz = 3. * mm;    // internal clearance in segment longitudinal direction
   G4double margintb = 1.5 * mm;  // reserved top/bottom clearance for studies
   // Air gap between adjacent segments' haube walls at the outer face (the wedge-shaped
-  // segment is thickest there). Pitch = asin((2*Alx2 + seg_dist) / (dist_det + 2*Alz)).
+  // segment is thickest there), measured point-to-line in the cross-section perpendicular
+  // to the beam: from one segment's outer corner to the neighbour's side wall.
+  // Pitch = asin((2*Alx2 + seg_dist) / (dist_det + 2*Alz)).
   // Verify changes with macros/check_mantel_overlaps.mac (set n_stripsM to ~4 first).
   G4double seg_dist = 0.4 * mm;
 };
@@ -111,19 +113,27 @@ struct SumoConfig
   /// Gap between gas plane and the haube's B4C lining.
   G4double gas_conv_gap = 1. * um;
 
-  /// Per-side shrink of each gas voxel along the wires (y_c); the realised gap between
-  /// wire rows varies 1.67..2.36 um at the default.
+  /// Each gas voxel's two faces that bound it along the wire direction (y_c) are moved
+  /// inward by this distance, leaving a gap between voxels of neighbouring wires. That
+  /// gap is nominally 2x this value; at the default it varies 1.67..2.36 um.
   G4double gas_wire_margin = 1. * um;
 
-  /// Per-side shrink of each gas voxel along the strips (z_c); gap = exactly 2x this.
+  /// Each gas voxel's two faces that bound it along the strip direction (z_c) are moved
+  /// inward by this distance, leaving a gap between voxels of neighbouring strips of
+  /// exactly 2x this value.
   G4double gas_strip_margin = 1. * um;
 
   /// Gap where haube side/front/back walls butt against a w-cap. The most
   /// overlap-sensitive clearance.
   G4double wall_seam = 1. * um;
 
-  // Phi tiling about the world -z axis: slot i at phi_start + i*phi_step. 24 x 12 deg
-  // leaves an 84 deg gap. Slots 0..11 lie at x < 0, 12..23 at x > 0.
+  // Phi is the azimuthal angle about the beam axis, measured from the workbook's
+  // reference sector (phi = 0); not the textbook cylindrical phi. Seen from the sample
+  // (world origin), phi increases counter-clockwise on both endcaps: about world -z on
+  // the frontal endcap (z > 0), about +z on the rear one (z < 0, the frontal turned
+  // 180 deg about y). Slot i sits at phi_start + i*phi_step; 24 x 12 deg leaves an
+  // 84 deg gap. Slots 0..11 (and phi = 0) lie at x < 0 on the frontal endcap, at x > 0
+  // on the rear; slots 12..23 on the opposite side.
   G4int    n_sectors     = 2; // full ring; 1 for intra-cassette checks, 24 for production
   G4double phi_start = -60. * deg;  ///< first phi copy angle
   G4double phi_step  =  12. * deg;  ///< step between copies
