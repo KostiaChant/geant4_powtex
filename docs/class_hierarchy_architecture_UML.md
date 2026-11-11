@@ -271,7 +271,7 @@ PowtexMaterialsCatalog ..> G4Material : configures materials
 MantelDetectorBuilder ..> MantelConfig : reads
 MantelDetectorBuilder ..> PowtexMaterialsCatalog : uses
 MantelDetectorBuilder ..> JalousieVoxelGrid : builds gas voxels
-MantelDetectorBuilder ..> MantelLookupTableWriter : writes LookupTablePowtex.txt
+MantelDetectorBuilder ..> MantelLookupTableWriter : writes MantelLookupTable.txt
 MantelDetectorBuilder ..> G4AssemblyVolume : segment and module assemblies
 MantelDetectorBuilder ..> MantelVoxelRecord : fills one per voxel
 
