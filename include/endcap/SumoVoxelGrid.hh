@@ -55,8 +55,9 @@ class G4Material;
 class SumoVoxelGrid
 {
   public:
-    /// @param module   this SUMO module type's number of cassettes per module, anode planes,
-    ///                 and cassette_gap (air gap between neighbouring cassettes' haube walls)
+    /// @param module   configuration for this SUMO module type, specifying the number
+    ///                 of cassettes per module, anode planes, and cassette_gap
+    ///                 (air gap between neighbouring cassettes' Haube walls).
     /// @param corners  the module's 8 world corners (SumoWorldCorners), units applied
     /// @param sumoT    human-readable module type 1..5 (used in volume names)
     /// @param tag      SteppingAction tag, "EF" (forward) or "ER" (rear)
