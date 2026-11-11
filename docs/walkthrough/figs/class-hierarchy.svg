@@ -1,0 +1,106 @@
+<svg width="900" height="720" viewBox="0 0 900 720" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+<style>
+svg { color: #222; font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
+text { fill: currentColor; stroke: none; font-size: 15px; }
+.mono { font-family: 'Source Code Pro', 'DejaVu Sans Mono', monospace; font-size: 14px; }
+.name { font-weight: bold; font-size: 16px; }
+.base { font-size: 13px; fill: #666; }
+.region { font-size: 14px; font-weight: bold; fill: #666; letter-spacing: 0.5px; }
+.box { fill: #f4f4f4; }
+.mantel { stroke: #2f6fb5; } .mantel-f { fill: #eaf1fa; }
+.endcap { stroke: #2e8b57; } .endcap-f { fill: #e9f5ee; }
+.dash { stroke-dasharray: 6 4; }
+.sep { stroke: #bbb; }
+</style>
+<defs>
+<marker id="ah-open-ch" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto"><path d="M1,1 L11,6 L1,11" stroke="#222" stroke-width="1.5" fill="none"/></marker>
+<marker id="tri-ch" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="14" markerHeight="14" orient="auto"><path d="M1,1 L15,8 L1,15 z" fill="#fff" stroke="#222" stroke-width="1.5"/></marker>
+<marker id="dia-ch" viewBox="0 0 20 12" refX="1" refY="6" markerWidth="18" markerHeight="11" orient="auto"><path d="M1,6 L10,1 L19,6 L10,11 z" fill="#222" stroke="#222" stroke-width="1"/></marker>
+</defs>
+
+<text x="20" y="22" class="region">GEOMETRY — built once, in G4RunManager::Initialize()</text>
+
+<!-- PowtexConstruction -->
+<rect x="40" y="35" width="330" height="140" rx="6" class="box"/>
+<text x="56" y="60" class="name">PowtexConstruction</text>
+<text x="56" y="80" class="base">base: G4VUserDetectorConstruction</text>
+<path d="M40,90 H370" class="sep"/>
+<text x="56" y="112" class="mono">Construct() : G4VPhysicalVolume*</text>
+<text x="56" y="134" class="mono">GetNoSegments()</text>
+<text x="56" y="156" class="mono">GetMantelModuleFirst(), …</text>
+
+<!-- right column -->
+<rect x="520" y="35" width="340" height="40" rx="6" class="box"/>
+<text x="536" y="60" class="name">PowtexDetectorConfig</text>
+<text x="735" y="60" class="base">struct</text>
+<rect x="520" y="90" width="340" height="40" rx="6" class="box"/>
+<text x="536" y="115" class="name">PowtexDetectorMessenger</text>
+<rect x="520" y="145" width="340" height="40" rx="6" class="box"/>
+<text x="536" y="170" class="name">PowtexMaterialsCatalog</text>
+
+<path d="M370,55 H520" marker-start="url(#dia-ch)"/>
+<path d="M370,110 H520" marker-start="url(#dia-ch)"/>
+<path d="M370,165 H517" class="dash" marker-end="url(#ah-open-ch)"/>
+<text x="400" y="48" class="base">holds</text>
+<text x="400" y="103" class="base">owns</text>
+<text x="400" y="158" class="base">builds, passes on</text>
+
+<!-- DetectorComponent -->
+<rect x="300" y="215" width="300" height="72" rx="6" class="box"/>
+<text x="450" y="235" class="base" text-anchor="middle">«interface»</text>
+<text x="450" y="256" class="name" text-anchor="middle">DetectorComponent</text>
+<text x="450" y="277" class="mono" text-anchor="middle">Construct(world) = 0</text>
+<path d="M205,175 V251 H297" class="dash" marker-end="url(#ah-open-ch)"/>
+<text x="197" y="215" class="base" text-anchor="end">creates 1–3,</text>
+<text x="197" y="232" class="base" text-anchor="end">calls Construct()</text>
+
+<!-- builders -->
+<path d="M220,345 V320 H680 V345"/>
+<path d="M450,320 V289" marker-end="url(#tri-ch)"/>
+<rect x="40" y="345" width="360" height="42" rx="6" class="mantel mantel-f" stroke-width="2"/>
+<text x="220" y="372" class="name" text-anchor="middle">MantelDetectorBuilder</text>
+<rect x="500" y="345" width="360" height="42" rx="6" class="endcap endcap-f" stroke-width="2"/>
+<text x="680" y="372" class="name" text-anchor="middle">EndcapDetectorBuilder</text>
+
+<!-- Mantel helpers -->
+<path d="M70,387 V490" class="dash"/>
+<path d="M70,430 H97" class="dash" marker-end="url(#ah-open-ch)"/>
+<path d="M70,490 H97" class="dash" marker-end="url(#ah-open-ch)"/>
+<rect x="100" y="410" width="300" height="40" rx="6" class="mantel-f mantel"/>
+<text x="116" y="435" class="name">JalousieVoxelGrid</text>
+<rect x="100" y="470" width="300" height="40" rx="6" class="mantel-f mantel"/>
+<text x="116" y="495" class="name">MantelLookupTableWriter</text>
+
+<!-- Endcap helpers -->
+<path d="M530,387 V565" class="dash"/>
+<path d="M530,435 H557" class="dash" marker-end="url(#ah-open-ch)"/>
+<path d="M530,505 H557" class="dash" marker-end="url(#ah-open-ch)"/>
+<path d="M530,565 H557" class="dash" marker-end="url(#ah-open-ch)"/>
+<rect x="560" y="410" width="300" height="50" rx="6" class="endcap-f endcap"/>
+<text x="576" y="431" class="name">SumoWorldCorners()</text>
+<text x="576" y="450" class="base">function; reads SumoWorkbookData.hh</text>
+<rect x="560" y="485" width="300" height="40" rx="6" class="endcap-f endcap"/>
+<text x="576" y="510" class="name">SumoVoxelGrid</text>
+<rect x="560" y="545" width="300" height="40" rx="6" class="endcap-f endcap"/>
+<text x="576" y="570" class="name">SumoLookupTableWriter</text>
+
+<!-- run-time -->
+<path d="M20,610 H880" class="sep dash"/>
+<text x="40" y="636" class="region">RUN TIME — called during /run/beamOn</text>
+
+<rect x="40" y="650" width="230" height="56" rx="6" class="box"/>
+<text x="56" y="674" class="name">SteppingAction</text>
+<text x="56" y="694" class="base">base: G4UserSteppingAction</text>
+
+<rect x="300" y="650" width="285" height="56" rx="6" class="box"/>
+<text x="316" y="674" class="name">PrimaryGeneratorAction</text>
+<text x="316" y="694" class="base">base: G4VUserPrimaryGeneratorAction</text>
+
+<rect x="630" y="650" width="230" height="56" rx="6" class="box"/>
+<text x="646" y="674" class="name">PrimaryGenerator</text>
+<text x="646" y="694" class="base">+ PrimaryGeneratorMessenger</text>
+<path d="M585,678 H630" marker-start="url(#dia-ch)"/>
+
+<path d="M40,678 H22 V65 H37" class="dash" marker-end="url(#ah-open-ch)"/>
+<text x="0" y="0" class="base" transform="translate(16,520) rotate(-90)">reads nM, window starts</text>
+</svg>

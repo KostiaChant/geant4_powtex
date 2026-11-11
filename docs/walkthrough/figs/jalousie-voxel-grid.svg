@@ -1,0 +1,158 @@
+<svg width="900" height="560" viewBox="0 0 900 560" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+<style>
+svg { color: #222; font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
+text { fill: currentColor; stroke: none; font-size: 15px; }
+.small { font-size: 13px; fill: #555; }
+.mono { font-family: 'Source Code Pro', 'DejaVu Sans Mono', monospace; font-size: 14px; }
+.cell { stroke: #6b7f99; stroke-width: 1.2; }
+.L { fill: #eaf1fa; } .R { fill: #fbf0e4; }
+.hi { fill: #2f6fb5; fill-opacity: 0.45; stroke: #2f6fb5; stroke-width: 2.5; }
+.ray { stroke: #aaa; stroke-width: 1; stroke-dasharray: 5 5; }
+.dim { stroke: #555; stroke-width: 1.2; }
+.q { stroke: #444; stroke-width: 1.5; }
+</style>
+<defs>
+<marker id="ah-vg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#222" stroke="none"/></marker>
+</defs>
+<path d="M360.0,430.0 L329.9,430.0 L328.5,390.0 L360.0,390.0 Z" class="cell L"/>
+<path d="M360.0,390.0 L328.5,390.0 L327.0,350.0 L360.0,350.0 Z" class="cell L"/>
+<path d="M360.0,350.0 L327.0,350.0 L325.5,310.0 L360.0,310.0 Z" class="cell L"/>
+<path d="M360.0,310.0 L325.5,310.0 L324.1,270.0 L360.0,270.0 Z" class="cell L"/>
+<path d="M360.0,230.0 L322.6,230.0 L321.1,190.0 L360.0,190.0 Z" class="cell L"/>
+<path d="M360.0,190.0 L321.1,190.0 L319.7,150.0 L360.0,150.0 Z" class="cell L"/>
+<path d="M329.9,430.0 L299.8,430.0 L296.8,390.0 L328.5,390.0 Z" class="cell L"/>
+<path d="M328.5,390.0 L296.8,390.0 L293.9,350.0 L327.0,350.0 Z" class="cell L"/>
+<path d="M327.0,350.0 L293.9,350.0 L291.0,310.0 L325.5,310.0 Z" class="cell L"/>
+<path d="M325.5,310.0 L291.0,310.0 L288.0,270.0 L324.1,270.0 Z" class="cell L"/>
+<path d="M322.6,230.0 L285.1,230.0 L282.2,190.0 L321.1,190.0 Z" class="cell L"/>
+<path d="M321.1,190.0 L282.2,190.0 L279.2,150.0 L319.7,150.0 Z" class="cell L"/>
+<path d="M299.8,430.0 L269.5,430.0 L265.1,390.0 L296.8,390.0 Z" class="cell L"/>
+<path d="M296.8,390.0 L265.1,390.0 L260.6,350.0 L293.9,350.0 Z" class="cell hi"/>
+<path d="M293.9,350.0 L260.6,350.0 L256.2,310.0 L291.0,310.0 Z" class="cell L"/>
+<path d="M291.0,310.0 L256.2,310.0 L251.8,270.0 L288.0,270.0 Z" class="cell L"/>
+<path d="M285.1,230.0 L247.4,230.0 L243.0,190.0 L282.2,190.0 Z" class="cell L"/>
+<path d="M282.2,190.0 L243.0,190.0 L238.6,150.0 L279.2,150.0 Z" class="cell L"/>
+<path d="M269.5,430.0 L238.9,430.0 L233.0,390.0 L265.1,390.0 Z" class="cell L"/>
+<path d="M265.1,390.0 L233.0,390.0 L227.1,350.0 L260.6,350.0 Z" class="cell L"/>
+<path d="M260.6,350.0 L227.1,350.0 L221.2,310.0 L256.2,310.0 Z" class="cell L"/>
+<path d="M256.2,310.0 L221.2,310.0 L215.3,270.0 L251.8,270.0 Z" class="cell L"/>
+<path d="M247.4,230.0 L209.4,230.0 L203.5,190.0 L243.0,190.0 Z" class="cell L"/>
+<path d="M243.0,190.0 L203.5,190.0 L197.6,150.0 L238.6,150.0 Z" class="cell L"/>
+<path d="M238.9,430.0 L208.0,430.0 L200.6,390.0 L233.0,390.0 Z" class="cell L"/>
+<path d="M233.0,390.0 L200.6,390.0 L193.2,350.0 L227.1,350.0 Z" class="cell L"/>
+<path d="M227.1,350.0 L193.2,350.0 L185.8,310.0 L221.2,310.0 Z" class="cell L"/>
+<path d="M221.2,310.0 L185.8,310.0 L178.4,270.0 L215.3,270.0 Z" class="cell L"/>
+<path d="M209.4,230.0 L171.0,230.0 L163.5,190.0 L203.5,190.0 Z" class="cell L"/>
+<path d="M203.5,190.0 L163.5,190.0 L156.1,150.0 L197.6,150.0 Z" class="cell L"/>
+<path d="M176.7,430.0 L144.9,430.0 L134.4,390.0 L167.8,390.0 Z" class="cell L"/>
+<path d="M167.8,390.0 L134.4,390.0 L123.9,350.0 L158.8,350.0 Z" class="cell L"/>
+<path d="M158.8,350.0 L123.9,350.0 L113.4,310.0 L149.9,310.0 Z" class="cell L"/>
+<path d="M149.9,310.0 L113.4,310.0 L102.9,270.0 L140.9,270.0 Z" class="cell L"/>
+<path d="M132.0,230.0 L92.4,230.0 L81.9,190.0 L123.1,190.0 Z" class="cell L"/>
+<path d="M123.1,190.0 L81.9,190.0 L71.4,150.0 L114.1,150.0 Z" class="cell L"/>
+<path d="M360.0,430.0 L390.1,430.0 L391.5,390.0 L360.0,390.0 Z" class="cell R"/>
+<path d="M360.0,390.0 L391.5,390.0 L393.0,350.0 L360.0,350.0 Z" class="cell R"/>
+<path d="M360.0,350.0 L393.0,350.0 L394.5,310.0 L360.0,310.0 Z" class="cell R"/>
+<path d="M360.0,310.0 L394.5,310.0 L395.9,270.0 L360.0,270.0 Z" class="cell R"/>
+<path d="M360.0,230.0 L397.4,230.0 L398.9,190.0 L360.0,190.0 Z" class="cell R"/>
+<path d="M360.0,190.0 L398.9,190.0 L400.3,150.0 L360.0,150.0 Z" class="cell R"/>
+<path d="M390.1,430.0 L420.2,430.0 L423.2,390.0 L391.5,390.0 Z" class="cell R"/>
+<path d="M391.5,390.0 L423.2,390.0 L426.1,350.0 L393.0,350.0 Z" class="cell R"/>
+<path d="M393.0,350.0 L426.1,350.0 L429.0,310.0 L394.5,310.0 Z" class="cell R"/>
+<path d="M394.5,310.0 L429.0,310.0 L432.0,270.0 L395.9,270.0 Z" class="cell R"/>
+<path d="M397.4,230.0 L434.9,230.0 L437.8,190.0 L398.9,190.0 Z" class="cell R"/>
+<path d="M398.9,190.0 L437.8,190.0 L440.8,150.0 L400.3,150.0 Z" class="cell R"/>
+<path d="M420.2,430.0 L450.5,430.0 L454.9,390.0 L423.2,390.0 Z" class="cell R"/>
+<path d="M423.2,390.0 L454.9,390.0 L459.4,350.0 L426.1,350.0 Z" class="cell R"/>
+<path d="M426.1,350.0 L459.4,350.0 L463.8,310.0 L429.0,310.0 Z" class="cell R"/>
+<path d="M429.0,310.0 L463.8,310.0 L468.2,270.0 L432.0,270.0 Z" class="cell R"/>
+<path d="M434.9,230.0 L472.6,230.0 L477.0,190.0 L437.8,190.0 Z" class="cell R"/>
+<path d="M437.8,190.0 L477.0,190.0 L481.4,150.0 L440.8,150.0 Z" class="cell R"/>
+<path d="M450.5,430.0 L481.1,430.0 L487.0,390.0 L454.9,390.0 Z" class="cell R"/>
+<path d="M454.9,390.0 L487.0,390.0 L492.9,350.0 L459.4,350.0 Z" class="cell R"/>
+<path d="M459.4,350.0 L492.9,350.0 L498.8,310.0 L463.8,310.0 Z" class="cell R"/>
+<path d="M463.8,310.0 L498.8,310.0 L504.7,270.0 L468.2,270.0 Z" class="cell R"/>
+<path d="M472.6,230.0 L510.6,230.0 L516.5,190.0 L477.0,190.0 Z" class="cell R"/>
+<path d="M477.0,190.0 L516.5,190.0 L522.4,150.0 L481.4,150.0 Z" class="cell R"/>
+<path d="M481.1,430.0 L512.0,430.0 L519.4,390.0 L487.0,390.0 Z" class="cell R"/>
+<path d="M487.0,390.0 L519.4,390.0 L526.8,350.0 L492.9,350.0 Z" class="cell R"/>
+<path d="M492.9,350.0 L526.8,350.0 L534.2,310.0 L498.8,310.0 Z" class="cell R"/>
+<path d="M498.8,310.0 L534.2,310.0 L541.6,270.0 L504.7,270.0 Z" class="cell R"/>
+<path d="M510.6,230.0 L549.0,230.0 L556.5,190.0 L516.5,190.0 Z" class="cell R"/>
+<path d="M516.5,190.0 L556.5,190.0 L563.9,150.0 L522.4,150.0 Z" class="cell R"/>
+<path d="M543.3,430.0 L575.1,430.0 L585.6,390.0 L552.2,390.0 Z" class="cell R"/>
+<path d="M552.2,390.0 L585.6,390.0 L596.1,350.0 L561.2,350.0 Z" class="cell R"/>
+<path d="M561.2,350.0 L596.1,350.0 L606.6,310.0 L570.1,310.0 Z" class="cell R"/>
+<path d="M570.1,310.0 L606.6,310.0 L617.1,270.0 L579.1,270.0 Z" class="cell R"/>
+<path d="M588.0,230.0 L627.6,230.0 L638.1,190.0 L596.9,190.0 Z" class="cell R"/>
+<path d="M596.9,190.0 L638.1,190.0 L648.6,150.0 L605.9,150.0 Z" class="cell R"/>
+<text x="188.3" y="415.0" text-anchor="middle">…</text>
+<text x="180.1" y="375.0" text-anchor="middle">…</text>
+<text x="171.9" y="335.0" text-anchor="middle">…</text>
+<text x="163.7" y="295.0" text-anchor="middle">…</text>
+<text x="147.4" y="215.0" text-anchor="middle">…</text>
+<text x="139.2" y="175.0" text-anchor="middle">…</text>
+<text x="341.7" y="255.0" text-anchor="middle">⋮</text>
+<text x="304.9" y="255.0" text-anchor="middle">⋮</text>
+<text x="268.1" y="255.0" text-anchor="middle">⋮</text>
+<text x="231.0" y="255.0" text-anchor="middle">⋮</text>
+<text x="193.5" y="255.0" text-anchor="middle">⋮</text>
+<text x="117.1" y="255.0" text-anchor="middle">⋮</text>
+<text x="531.7" y="415.0" text-anchor="middle">…</text>
+<text x="539.9" y="375.0" text-anchor="middle">…</text>
+<text x="548.1" y="335.0" text-anchor="middle">…</text>
+<text x="556.3" y="295.0" text-anchor="middle">…</text>
+<text x="572.6" y="215.0" text-anchor="middle">…</text>
+<text x="580.8" y="175.0" text-anchor="middle">…</text>
+<text x="378.3" y="255.0" text-anchor="middle">⋮</text>
+<text x="415.1" y="255.0" text-anchor="middle">⋮</text>
+<text x="451.9" y="255.0" text-anchor="middle">⋮</text>
+<text x="489.0" y="255.0" text-anchor="middle">⋮</text>
+<text x="526.5" y="255.0" text-anchor="middle">⋮</text>
+<text x="602.9" y="255.0" text-anchor="middle">⋮</text>
+<path d="M360,525 L144.9,430" class="ray"/>
+<path d="M360,525 L575.1,430" class="ray"/>
+<path d="M360,525 V430" class="ray"/>
+<circle cx="360" cy="525" r="5" fill="#222" stroke="none"/>
+<text x="360" y="550" text-anchor="middle" class="small">towards the sample (800 mm, not to scale)</text>
+<text x="345.0" y="450" text-anchor="middle" class="small">1</text>
+<text x="314.9" y="450" text-anchor="middle" class="small">2</text>
+<text x="284.6" y="450" text-anchor="middle" class="small">3</text>
+<text x="160.8" y="450" text-anchor="middle" class="small">96</text>
+<text x="375.0" y="450" text-anchor="middle" class="small">1</text>
+<text x="405.1" y="450" text-anchor="middle" class="small">2</text>
+<text x="435.4" y="450" text-anchor="middle" class="small">3</text>
+<text x="559.2" y="450" text-anchor="middle" class="small">96</text>
+<text x="132.9" y="450" text-anchor="end" class="small">strip</text>
+<text x="590.4" y="415.0" class="small">wire 1</text>
+<text x="600.9" y="375.0" class="small">wire 2</text>
+<text x="611.4" y="335.0" class="small">wire 3</text>
+<text x="621.9" y="295.0" class="small">wire 4</text>
+<text x="642.8" y="215.0" class="small">wire 15</text>
+<text x="653.3" y="175.0" class="small">wire 16</text>
+<text x="218.1" y="112" text-anchor="middle" font-weight="bold">L half</text>
+<text x="218.1" y="132" text-anchor="middle" class="small">TL, BL voxels, z &gt; 0</text>
+<text x="501.9" y="112" text-anchor="middle" font-weight="bold">R half</text>
+<text x="501.9" y="132" text-anchor="middle" class="small">TR, BR voxels, z &lt; 0</text>
+<path d="M360,100 V430" stroke="#444" stroke-width="1.5" stroke-dasharray="2 3"/>
+<text x="360" y="92" text-anchor="middle" class="small">segment centre</text>
+<path d="M140,40 H50" marker-end="url(#ah-vg)"/>
+<text x="150" y="45" class="small">+z, beam axis</text>
+<rect x="40" y="58" width="22" height="16" class="hi"/>
+<text x="70" y="71" class="small">one voxel: strip 3, wire 2 (TL or BL)</text>
+<text x="826" y="156" text-anchor="middle" font-weight="bold">counter</text>
+<text x="798.0" y="180" text-anchor="middle" class="small">L</text>
+<text x="854.0" y="180" text-anchor="middle" class="small">R</text>
+<text x="760" y="223.0" text-anchor="end" class="small">T</text>
+<text x="760" y="279.0" text-anchor="end" class="small">B</text>
+<rect x="770" y="190" width="56" height="56" fill="#eaf1fa" class="q"/>
+<text x="798.0" y="223.0" text-anchor="middle" xml:space="preserve">1  TL</text>
+<rect x="826" y="190" width="56" height="56" fill="#fbf0e4" class="q"/>
+<text x="854.0" y="223.0" text-anchor="middle" xml:space="preserve">2  TR</text>
+<rect x="770" y="246" width="56" height="56" fill="#eaf1fa" class="q"/>
+<text x="798.0" y="279.0" text-anchor="middle" xml:space="preserve">3  BL</text>
+<rect x="826" y="246" width="56" height="56" fill="#fbf0e4" class="q"/>
+<text x="854.0" y="279.0" text-anchor="middle" xml:space="preserve">4  BR</text>
+<text x="826" y="330" text-anchor="middle" class="small">T, B: gas bank on either</text>
+<text x="826" y="348" text-anchor="middle" class="small">side of the cathode</text>
+</svg>

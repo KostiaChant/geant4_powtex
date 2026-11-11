@@ -32,9 +32,10 @@ This folder contains architecture diagrams and geometry notes for the POWTEX Gea
 - Purpose: Proof that the endcap Al cathodes, B₄C converters and housing walls have constant thickness.
 - Focus: The per-corner offset construction used by SumoVoxelGrid and EndcapDetectorBuilder; `python_helper_scripts/verify_constant_thickness.py` checks it numerically.
 
-6. walkthrough/detector_construction_walkthrough.pdf
+6. detector_construction_walkthrough.pdf
 - Purpose: Step-by-step walkthrough of the detector construction code, as a LaTeX-generated document with figures.
 - Focus: Materials, configuration, Mantel shells, gas voxels, assembly and placement, lookup tables, hit recording, and a short endcap overview that points to endcap_geometry.md.
+- Source: `walkthrough/detector_construction_walkthrough.tex` and the figures in `walkthrough/figs/*.svg`; rebuild the PDF with `walkthrough/build.sh` (needs `pdflatex` from TeX Live and `rsvg-convert` from the `cxx_geant4` environment which gets installed because `root` depends on `librsvg`).
 
 ## Visual conventions
 
@@ -48,7 +49,7 @@ This folder contains architecture diagrams and geometry notes for the POWTEX Gea
 
 - The diagrams are intentionally high-level and show the core architecture.
 - They do not enumerate every Geant4 helper type used in implementation.
-- simulation_data_flow.md, class_hierarchy_architecture_UML.md, endcap_geometry.md and DetectorConstructionWalkthrough.ipynb were last checked against the code on 26.10.2026.
+- simulation_data_flow.md, class_hierarchy_architecture_UML.md and endcap_geometry.md were last checked against the code on 26.10.2026; the walkthrough PDF on 06.11.2026.
 
 ## Maintenance guidelines
 
