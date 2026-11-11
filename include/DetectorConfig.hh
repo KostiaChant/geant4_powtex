@@ -26,7 +26,7 @@ namespace PowtexDetectorIds
 
   inline const std::string kIntermediateDir       = "data/intermediate_files";
   inline const std::string kHitsFile              = kIntermediateDir + "/myfile_info.txt";
-  inline const std::string kMantelLookupTableFile = kIntermediateDir + "/LookupTablePowtex.txt";
+  inline const std::string kMantelLookupTableFile = kIntermediateDir + "/MantelLookupTable.txt";
   inline const std::string kSumoLookupTableFile   = kIntermediateDir + "/SumoLookupTablePowtex.txt";
 }
 

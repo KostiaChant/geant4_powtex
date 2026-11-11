@@ -7,7 +7,7 @@
 
 const std::string kIntermediateDir       = "data/intermediate_files";
 const std::string kHitsFile              = kIntermediateDir + "/myfile_info.txt";
-const std::string kMantelLookupTableFile = kIntermediateDir + "/LookupTablePowtex.txt";
+const std::string kMantelLookupTableFile = kIntermediateDir + "/MantelLookupTable.txt";
 const std::string kSumoLookupTableFile   = kIntermediateDir + "/SumoLookupTablePowtex.txt";
 
 #endif

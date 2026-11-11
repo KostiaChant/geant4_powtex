@@ -27,7 +27,7 @@ flowchart LR
     SA["SteppingAction\\nUserSteppingAction()"]
     IN["Input neutron tracks\\ndata/input/VitessDataPOWTEX/*.dat"]
     OUT1["data/intermediate_files/myfile_info.txt\\n(event-level detector hits)"]
-    OUT2["data/intermediate_files/LookupTablePowtex.txt\\n(Mantel voxel centres)"]
+    OUT2["data/intermediate_files/MantelLookupTable.txt\\n(Mantel voxel centres)"]
     OUT3["data/intermediate_files/SumoLookupTablePowtex.txt\\n(endcap voxel centres)"]
     ANA["analysis/*.C\\nROOT post-processing"]
   end

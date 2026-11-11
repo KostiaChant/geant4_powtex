@@ -39,7 +39,7 @@ trajectories.
   may need a new projection angle or dolly distance.
 - Each macro fires one event through `macros/trajectories_detected.mac` to draw the
   detected neutron tracks. This overwrites `data/intermediate_files/myfile_info.txt`,
-  `LookupTablePowtex.txt` and `SumoLookupTablePowtex.txt` (same folder).
+  `MantelLookupTable.txt` and `SumoLookupTablePowtex.txt` (same folder).
 - Images are written to `data/images/` (gitignored except its `.gitkeep`).
 
 ## Notes

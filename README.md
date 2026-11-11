@@ -67,7 +67,7 @@ In the real detector the common cathode separating the two wire counters in the 
 	
 **Generation of the voxel lookup table**
 
-In order to convert the data from the TOF space to the wavelength space one needs to know the precise location in the coordinate space of the voxel in which the neutron was detected. The MantelLookupTableWriter class generates the table with the x-, y- and z- coordinates of the centers of the gas voxels with respect to the origin of the reference system (i.e., the sample position). The table is created and saved in the *LookupTablePowtex.txt* ascii file each time the code is executed. The format of the table is as following:  
+In order to convert the data from the TOF space to the wavelength space one needs to know the precise location in the coordinate space of the voxel in which the neutron was detected. The MantelLookupTableWriter class generates the table with the x-, y- and z- coordinates of the centers of the gas voxels with respect to the origin of the reference system (i.e., the sample position). The table is created and saved in the *MantelLookupTable.txt* ascii file each time the code is executed. The format of the table is as following:  
 	
  |  det_ID	 | sector# |  100*module#+segment# | wire#  | strip# |   counter#  |	x-voxel  |   y-voxel  |   z-voxel  |
  |---------------|---------|-----------------------|--------|--------|-------------|-------------|------------|------------|
