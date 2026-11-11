@@ -361,10 +361,10 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
 
   G4cout << "solid angle covered by a segment is = " << st_angle << G4endl;
 
-  // Ring start angle (degrees). The full ring's first and last segments sit respectively
-  // at init_angle and init_angle + (no_modulesM*nM - 1)*st_angle: no_modulesM*nM segments
-  // are separated by one step fewer. Putting their midpoint at 90 deg centres the
-  // ring's opening on 270 deg.
+  // Ring start angle (degrees). The inner-face centres of the full ring's first and last
+  // segments sit respectively at init_angle and init_angle + (no_modulesM*nM - 1)*st_angle:
+  // no_modulesM*nM segments are separated by one step fewer. Putting their midpoint at
+  // 90 deg centres the ring's opening on 270 deg.
   const G4double init_angle = 90. - (config_.no_modulesM * config_.nM - 1) * st_angle / 2;
   G4cout << "ring start angle (deg) = " << init_angle << G4endl;
   G4cout << " " << G4endl;
