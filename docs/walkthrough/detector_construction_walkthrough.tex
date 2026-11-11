@@ -1,0 +1,1100 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.2cm,headheight=14pt]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks,unicode]{hyperref}
+
+\graphicspath{{build/figs/}}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+
+% ---------------------------------------------------------------- colours
+\definecolor{mantelblue}{HTML}{2F6FB5}
+\definecolor{endcapgreen}{HTML}{2E8B57}
+\definecolor{codebg}{HTML}{F5F6F8}
+\definecolor{codeframe}{HTML}{D5D9DF}
+\definecolor{codekw}{HTML}{1F4E8C}
+\definecolor{codecomment}{HTML}{6A737D}
+\definecolor{codestring}{HTML}{A5550F}
+\definecolor{noteframe}{HTML}{C46A1A}
+\definecolor{notebg}{HTML}{FBF5EE}
+
+% ---------------------------------------------------------------- layout
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\titleformat{\section}{\Large\bfseries\color{mantelblue}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.3em}
+\setlist{itemsep=0.15em,topsep=0.2em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textsc{POWTEX} detector construction}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------------------------------------------------------------- code
+\lstdefinestyle{cpp}{
+  language=C++,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecomment}\itshape,
+  stringstyle=\color{codestring},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe}, framesep=4pt,
+  xleftmargin=4pt, xrightmargin=4pt,
+  columns=fullflexible, keepspaces=true,
+  showstringspaces=false, breaklines=true,
+  morekeywords={G4int,G4double,G4bool,G4String,G4ThreeVector,G4Transform3D,constexpr},
+  literate={µ}{{\textmu}}1 {→}{{$\rightarrow$}}1 {←}{{$\leftarrow$}}1 {−}{{-}}1,
+}
+\lstdefinestyle{plain}{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe}, framesep=4pt,
+  xleftmargin=4pt, xrightmargin=4pt,
+  columns=fullflexible, keepspaces=true, breaklines=true,
+}
+\lstset{style=cpp}
+% Code names may break after an underscore or a slash.
+\newcommand{\breakableunderscore}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{{\let\_\breakableunderscore\texttt{#1}}}
+\newcommand{\file}[1]{{\let\_\breakableunderscore\texttt{#1}}}
+\emergencystretch=2em
+
+% ---------------------------------------------------------------- note box
+\newtcolorbox{note}[1][Note]{
+  enhanced, breakable, colback=notebg, colframe=noteframe,
+  boxrule=0.6pt, leftrule=3pt, arc=2pt, left=8pt, right=8pt, top=4pt, bottom=4pt,
+  before upper={\small\textbf{\color{noteframe}#1.}\ },
+}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\hypersetup{pdftitle={POWTEX Detector Construction Walkthrough},
+            pdfsubject={Geant4 geometry of the POWTEX Mantel and endcap detectors}}
+
+% ====================================================================
+\begin{document}
+
+\begin{titlepage}
+  \vspace*{5cm}
+  {\Huge\bfseries\color{mantelblue} POWTEX Detector Construction\par}
+  \vspace{0.4cm}
+  {\LARGE A walkthrough of the Geant4 geometry\par}
+  \vspace{1.2cm}
+  {\large How the Mantel (Jalousie) detector and the two SUMO endcaps are built:
+  materials, configuration, nested shells, gas voxels, assemblies and placement,
+  the lookup tables that link geometry and analysis, and hit recording.\par}
+  \vfill
+  {\large Repository \texttt{geant4\_powtex}\par}
+  {\large Checked against the code on \today\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ====================================================================
+\section{Overview}
+
+This document follows the code that builds the POWTEX detector in Geant4, step by step.
+It covers the materials, the configuration, the Mantel geometry (shells, gas voxels,
+assembly and placement), the lookup tables that connect geometry to analysis, hit
+recording, and a short overview of the endcaps. The endcap geometry itself is described in
+\file{docs/endcap\_geometry.md}.
+
+\subsection{File map}
+
+Headers are in \file{include/}, sources in \file{src/}, both with the same subfolders.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}p{0.43\linewidth}L@{}}
+\toprule
+\normalfont\bfseries File & \bfseries Purpose \\
+\midrule
+Powtex.cc & Entry point: checks the output folder, deletes old output files, sets up \code{G4RunManager} \\
+PowtexConstruction.hh/cc & Top-level construction; creates the world and calls the builders \\
+PowtexDetectorMessenger.hh/cc & Macro command \code{/powtex/detector/enableEndcap} \\
+PowtexMaterialsCatalog.hh/cc & All detector materials \\
+DetectorConfig.hh & Geometry parameters (structs), detector IDs, output file paths \\
+mantel/MantelDetectorBuilder.hh/cc & Mantel geometry and its lookup-table rows \\
+JalousieVoxelGrid.hh/cc & Mantel gas voxel logical volumes \\
+mantel/MantelLookupTableWriter.hh/cc & Writes \file{LookupTablePowtex.txt} \\
+endcap/EndcapDetectorBuilder.hh/cc & One SUMO endcap (frontal or rear): cathodes, walls, placement \\
+endcap/SumoWorldCorners.hh/cc & Function returning the 8 world-frame corners of a SUMO module type \\
+endcap/SumoVoxelGrid.hh/cc & Endcap gas voxels (trilinear cells of those corners) \\
+endcap/SumoLookupTableWriter.hh/cc & Writes \file{SumoLookupTablePowtex.txt} \\
+endcap/SumoWorkbookData.hh & Endcap values from the CDT workbook (generated, do not edit) \\
+SteppingAction.hh/cc & Records hits when a reaction product enters a gas voxel \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ====================================================================
+\section{High-level architecture}
+
+\subsection{Construction flow}
+
+\code{main()} in \file{Powtex.cc} first checks that \file{data/intermediate\_files/}
+exists (it exits with an error otherwise), deletes the hit file and both lookup tables, and
+registers the detector construction, the physics list (\code{QGSP\_BERT\_HP}) and the user
+actions. It then calls \code{G4RunManager::Initialize()}, which runs
+\code{PowtexConstruction::Construct()}, \emph{before} the macro is executed
+(Figure~\ref{fig:flow}). Any macro, even one without \code{/run/beamOn}, therefore writes
+both lookup tables.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{construction-flow}
+  \caption{Construction flow. Both builders implement the \code{DetectorComponent}
+  interface; the endcap builder is created once for each enabled side.}
+  \label{fig:flow}
+\end{figure}
+
+\code{Construct()} deletes the lookup tables again, because the writers append and the
+geometry can be rebuilt during a session (after \code{/powtex/detector/enableEndcap}). It
+also deletes the optional solid dump named by \code{POWTEX\_DUMP\_SOLIDS}. It builds the
+materials, a world box of $10\times10\times10$\,m$^3$ vacuum (\code{G4Box} half-lengths
+5\,m), and then calls \code{Construct(logicWorld)} on each enabled builder.
+
+\subsection{Classes}
+
+Figure~\ref{fig:classes} shows the classes and how they relate.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{class-hierarchy}
+  \caption{Classes of the geometry and of the run-time actions. Filled diamond:
+  ownership; hollow triangle: inheritance; dashed arrow: use. \code{SteppingAction}
+  reads the number of segments and the module and sector window starts from
+  \code{PowtexConstruction} when it is created.}
+  \label{fig:classes}
+\end{figure}
+
+\begin{itemize}
+  \item \code{PowtexConstruction} (\code{G4VUserDetectorConstruction}) holds the
+    \code{PowtexDetectorConfig}, owns the \code{PowtexDetectorMessenger}, and creates the
+    builders.
+  \item \code{MantelDetectorBuilder} builds the whole Mantel. It uses
+    \code{JalousieVoxelGrid} (a 2-D \code{[strip][wire]} grid of gas logical volumes per
+    quadrant) and \code{MantelLookupTableWriter} (formats \code{MantelVoxelRecord} rows).
+  \item \code{EndcapDetectorBuilder} builds one SUMO endcap. It uses the function
+    \code{SumoWorldCorners()} (corners from \file{SumoWorkbookData.hh}),
+    \code{SumoVoxelGrid} (gas voxels of one SUMO type, \code{[cassette][strip][wire][side]})
+    and \code{SumoLookupTableWriter} (formats \code{SumoVoxelRecord} rows).
+  \item \code{PrimaryGeneratorAction}, \code{PrimaryGenerator} and
+    \code{PrimaryGeneratorMessenger} read the VITESS neutron file.
+  \item \code{SteppingAction} selects alpha and $^7$Li steps that enter gas voxels and
+    writes \file{myfile\_info.txt}.
+\end{itemize}
+
+Further diagrams: \file{docs/class\_hierarchy\_architecture\_UML.md} and
+\file{docs/simulation\_data\_flow.md}.
+
+% ====================================================================
+\section{Materials (\texttt{PowtexMaterialsCatalog})}
+
+All materials are created in \code{PowtexMaterialsCatalog::Build()}. The function returns
+at once if it has already run (\code{built\_} flag), and it reuses materials, elements and
+isotopes that already exist in Geant4's tables, so a geometry rebuild does not redefine
+them.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}lL@{}}
+\toprule
+\normalfont\bfseries Accessor & \bfseries Material \\
+\midrule
+World() & \code{"Galactic"} vacuum: $10^{-25}$\,g/cm$^3$, 2.73\,K, $3\times10^{-18}$\,Pa \\
+Gas() & \code{"Ar\_CO2"}: 80\,\% Ar, 20\,\% CO$_2$ by mass, 293\,K, 1\,atm; the counting gas \\
+Converter() & \code{"BoronCarbide"}: enriched B$_4$C (98\,\% $^{10}$B), 2.34\,g/cm$^3$ \\
+Haube() & \code{"Al5083"}: Al 95.6\,\%, Mg 4\,\%, Mn 0.4\,\% by mass, 2.65\,g/cm$^3$; housing and cathode substrate \\
+NonConverter() & \code{"G4\_BORON\_CARBIDE"} (natural boron): shield at the back of the Mantel \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Both builders use the same materials. Only the Mantel has the shield; the endcap uses
+\code{Gas()}, \code{Haube()} (housing and cathode substrate) and \code{Converter()}.
+\code{Build()} also defines materials that are not used at present (pure $^{10}$B, the alloys
+Al4046 and Al6061T6, and CF$_4$), kept for studies.
+
+\subsection{Enriched boron carbide}
+
+\begin{lstlisting}
+G4Isotope* B_10 = new G4Isotope("10B", 5, 10, 10.0129 * g / mole);
+G4Isotope* B_11 = new G4Isotope("11B", 5, 11, 11.0093 * g / mole);
+
+G4Element* boron = new G4Element("EnrichedBoron", "B", 2);
+boron->AddIsotope(B_10, 98. * perCent);
+boron->AddIsotope(B_11,  2. * perCent);
+
+G4Material* B4C = new G4Material("BoronCarbide", 2.34 * g / cm3, 2);
+B4C->AddElement(boron, 77. * perCent);                          // mass fractions
+B4C->AddElement(man->FindOrBuildElement("C"), 23. * perCent);
+\end{lstlisting}
+
+The fractions are by mass: four boron atoms and one carbon atom give
+$4\times10.0/(4\times10.0+12.0)\approx0.77$.
+
+\subsection{Ar--CO$_2$ counting gas}
+
+The helper class \code{DefineUserGas} computes the density and an effective $Z$ and $A$ of
+the mixture from its NIST components:
+
+\begin{lstlisting}
+std::vector<G4Material*> matNames = { man->FindOrBuildMaterial("G4_Ar"),
+                                      man->FindOrBuildMaterial("G4_CARBON_DIOXIDE") };
+std::vector<G4double> massFraction = { 0.8, 0.2 };
+
+G4double den  = uGas.GetUserGasDensity(matNames, massFraction);
+G4double aeff = uGas.GetUserGasAeff(matNames, massFraction);
+G4double zeff = uGas.GetUserGasZeff(matNames, massFraction);
+G4Material* ArCO2 = new G4Material("Ar_CO2", zeff, aeff * g / mole, den * g / cm3,
+                                   kStateGas, temperature, pressure);
+\end{lstlisting}
+
+\subsection{Changing the counting gas}
+\label{sec:gas}
+
+The materials that the detector uses are chosen in the block at the end of
+\code{Build()}:
+
+\begin{lstlisting}
+world_mat_ = Vacuum;
+haube_mat_ = Al5083;
+gas_mat_   = ArCO2;   // replace by CF4 (built earlier in Build() as "lab_CF4")
+conv_mat_  = B4C;
+nconv_mat_ = natB4C;
+\end{lstlisting}
+
+% ====================================================================
+\section{Configuration (\texttt{DetectorConfig.hh})}
+
+All geometry parameters are members of plain structs with default values. There is no
+configuration file read at run time: edit the header and rebuild with
+\file{./scripts/compile\_Powtex\_cmake.sh}. The only geometry switch available from a macro
+is \code{/powtex/detector/enableEndcap frontal|rear|both|none}.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}lL@{}}
+\toprule
+\normalfont\bfseries Struct & \bfseries Contents \\
+\midrule
+PowtexDetectorConfig & Top level: \code{mantel}, \code{sumo}, \code{enable\_mantel},
+  \code{enable\_frontal\_endcap}, \code{enable\_rear\_endcap} \\
+MantelConfig & Mantel geometry (below) \\
+SumoConfig & Endcap: thicknesses, \code{n\_strips}/\code{n\_wires}, five 1\,\textmu m
+  clearances, phi tiling, sector windows, \code{modules[5]} \\
+SumoModuleConfig & One SUMO type: \code{N}, \code{cassettes}, \code{n\_planes},
+  \code{cassette\_gap} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The same header defines the namespace \code{PowtexDetectorIds}: the detector IDs (Mantel 7,
+frontal endcap 8, rear endcap 9), the endcap name tags \code{EF}/\code{ER}, and the paths of
+the three output files.
+
+\begin{lstlisting}
+struct MantelConfig
+{
+  // Material thicknesses
+  G4double Bthick  = 1.1 * um;      // 10B4C converter, normal to the surface
+  G4double Althick = 300. * um;     // Al haube and cathode
+
+  // Shield and orientation
+  G4double shieldz    = 5. / 2 * cm;  // half-depth of the back shield
+  G4double tilt_theta = -10.;         // segment tilt (deg)
+
+  // Segment and module counts
+  G4int nM          = 8;      // segments per module
+  G4int no_modulesM = 1;      // modules in the FULL ring: 29 per the IDF
+  G4int n_stripsM   = 192;    // strips per segment (96 + 96)
+  G4int n_wiresM    = 16;     // wire layers per segment
+
+  // Part of the ring that is built: [module_first, module_first + module_count)
+  G4int module_first = 0;
+  G4int module_count = 0;     // 0 = all no_modulesM
+
+  // Distance and angular pitch
+  G4double dist_det    = 800. * mm;    // sample to segment inner face
+  G4double dthetaM     = 0.469 * deg;  // angular pitch of the strips
+
+  // Clearances
+  G4double margin   = 10. * mm;   // cathode vs. gas wall, along the segment height
+  G4double marginz  = 3. * mm;    // cathode vs. gas wall, along the depth
+  G4double margintb = 1.5 * mm;   // reserved for studies, not used
+  G4double seg_dist = 0.4 * mm;   // gap between segments at their outer face
+};
+\end{lstlisting}
+
+\begin{note}[Checked-in values]
+The header in the repository may build less than the full detector for faster debugging;
+at the time of writing \code{no\_modulesM = 1} and \code{n\_sectors = 2}. The numbers in
+this document refer to the full detector (29 modules, 24 sectors per endcap) unless stated
+otherwise. Check the header before quoting numbers from a run.
+\end{note}
+
+\subsection{Mantel numbers}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\bfseries Quantity & \bfseries One module & \bfseries Full ring (29 modules) \\
+\midrule
+Segments & 8 & 232 \\
+Gas logical volumes, $4\times96\times16$ & 6\,144 & 6\,144 (shared by all segments) \\
+Placed gas voxels & 49\,152 & 1\,425\,408 \\
+Lookup table rows & 49\,152 & 1\,425\,408 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The strip axis is split into two halves of 96 strips, one on each side of the segment
+centre, and the gas into two banks, one on each side of the central cathode. Each
+\code{[strip][wire]} pair therefore has four logical volumes, one per quadrant (TL, TR, BL,
+BR; Section~\ref{sec:voxels}).
+
+\subsection{Building part of the ring}
+
+\code{no\_modulesM} is the number of modules in the \emph{full} ring around the beam axis.
+To build only part of it, set \code{module\_first} and \code{module\_count}. Every module
+that is built sits exactly where it would in the full ring, and the lookup table and
+\file{myfile\_info.txt} keep the absolute module numbers. The builder stops with a fatal
+error if the window does not fit into the ring. The endcaps have the same mechanism for
+their sectors (\code{sector\_first\_*}, \code{sector\_count\_*}).
+
+% ====================================================================
+\section{Mantel segment: nested trapezoids}
+
+\subsection{The \texttt{G4Trd} solid}
+
+All shells of a segment are \code{G4Trd} solids: boxes whose cross-section changes linearly
+from one end face to the other (Figure~\ref{fig:trd}). The constructor takes half-lengths,
+\code{G4Trd(name, dx1, dx2, dy1, dy2, dz)}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.72\linewidth]{g4trd-primer}
+  \caption{\code{G4Trd}: the face at $-dz$ measures $2dx_1\times2dy_1$, the face at $+dz$
+  measures $2dx_2\times2dy_2$. In the Mantel, $x$ is the segment thickness, $y$ the segment
+  height (along the beam), and $z$ the depth away from the sample.}
+  \label{fig:trd}
+\end{figure}
+
+\subsection{Layers of a segment}
+
+Figure~\ref{fig:shells} shows a cut through one segment. From outside to inside: the
+aluminium housing (haube), its B$_4$C lining, the gas, and in the middle the cathode, an
+aluminium sheet coated with B$_4$C on both faces. A block of natural B$_4$C sits behind the
+outer face.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{mantel-nested-shells}
+  \caption{Cut through one Mantel segment, perpendicular to the strips. The names in
+  quotes are the logical volume names; the stepping action uses them (Section~\ref{sec:hits}).}
+  \label{fig:shells}
+\end{figure}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l>{\ttfamily}lL@{}}
+\toprule
+\normalfont\bfseries Solid & \normalfont\bfseries Logical volume & \bfseries Built as \\
+\midrule
+Trd1 $-$ Trd2 & Substrate Haube & \code{G4SubtractionSolid}: Al shell, 300\,\textmu m \\
+Trd2 $-$ Trd3 & Converter Haube & \code{G4SubtractionSolid}: B$_4$C lining, 1.1\,\textmu m \\
+Trd3 & -- & gas box; only its dimensions are used, the gas is filled with voxels \\
+Trd4 & Substrate Cathode & Al cathode, half-thickness \code{Althick/2} \\
+Trd5, Trd6 & Converter Cathode1/2 & B$_4$C on the two cathode faces, half-thickness \code{Bthick/2} \\
+Shield Box & Shielding & natural B$_4$C, 5\,cm deep, behind the outer face \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Dimensions}
+
+The outer dimensions of the haube are fixed in \file{MantelDetectorBuilder.cc}
+(half-lengths):
+
+\begin{lstlisting}
+G4double Aly1 = 1719.2 / 2 * mm;   G4double Aly2 = 2316. / 2 * mm;   // height
+G4double Alx1 =   15.2 / 2 * mm;   G4double Alx2 =   22.8 / 2 * mm;  // thickness
+G4double Alz  =    255 / 2 * mm;                                      // depth
+\end{lstlisting}
+
+The side faces are inclined by
+\begin{align*}
+\theta_y &= \arctan\frac{\code{Aly2}-\code{Aly1}}{2\,\code{Alz}} = 49.48^\circ
+  &&\text{(height grows from 1719.2 to 2316\,mm over 255\,mm)},\\
+\theta_x &= \arctan\frac{\code{Alx2}-\code{Alx1}}{2\,\code{Alz}} = 0.854^\circ
+  &&\text{(thickness grows from 15.2 to 22.8\,mm)}.
+\end{align*}
+
+Each inner layer is the outer one shrunk by the layer thickness. Dividing by
+$\cos\theta$ keeps the thickness measured normal to an inclined face constant:
+
+\begin{lstlisting}
+By1 = Aly1 - Althick / cos(theta_y);   Bx1 = Alx1 - Althick / cos(theta_x);
+By2 = Aly2 - Althick / cos(theta_y);   Bx2 = Alx2 - Althick / cos(theta_x);
+Bz  = Alz  - Althick;
+
+Gy1 = By1 - Bthick / cos(theta_y);     Gx1 = Bx1 - Bthick / cos(theta_x);
+Gy2 = By2 - Bthick / cos(theta_y);     Gx2 = Bx2 - Bthick / cos(theta_x);
+Gz  = Bz  - Bthick;
+\end{lstlisting}
+
+The cathode keeps clear of the gas walls by \code{margin} along the height and
+\code{marginz} along the depth:
+
+\begin{lstlisting}
+CathSubstrY1 = By1 - margin;   CathSubstrY2 = By2 - margin;
+CathSubstrZ  = Bz - marginz;
+CathSubstrX1 = Althick / 2;    // half-thickness of the Al cathode
+CathConvX1   = Bthick / 2;     // half-thickness of each B4C coat
+\end{lstlisting}
+
+The two coats are placed at $\pm(\code{CathSubstrX1}+\code{CathConvX1})$ from the segment
+centre, directly on the two faces of the cathode.
+
+The two shells are hollow solids made with \code{G4SubtractionSolid}:
+
+\begin{lstlisting}
+G4VSolid* Trd12 = new G4SubtractionSolid("Al-B", Trd1, Trd2, rotTa_raw, T14);
+G4VSolid* Trd23 = new G4SubtractionSolid("B-G",  Trd2, Trd3, rotTa_raw, T14);
+G4LogicalVolume* logicTrdAl =
+    new G4LogicalVolume(Trd12, materials_.Haube(), "Substrate Haube");
+G4LogicalVolume* logicTrdB =
+    new G4LogicalVolume(Trd23, materials_.Converter(), "Converter Haube");
+\end{lstlisting}
+
+% ====================================================================
+\section{Mantel gas voxels (\texttt{JalousieVoxelGrid})}
+\label{sec:voxels}
+
+\subsection{Grid and quadrants}
+
+The gas of a segment is divided into small volumes, the voxels: the smallest unit whose
+hits can be told apart. Along the segment height (the beam axis) the voxels follow the
+strips, along the depth they follow the wire layers (Figure~\ref{fig:grid}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{jalousie-voxel-grid}
+  \caption{Gas voxels of one bank of a segment, seen from the side. Strips are numbered from
+  the segment centre outward (1 to 96) in both halves; wires from the sample outward (1 to
+  16). The strip width subtends the constant angle \code{dthetaM} seen from the sample, so
+  the voxels widen with depth and with strip number. Right: the four quadrants and the
+  \code{counter} value written for each.}
+  \label{fig:grid}
+\end{figure}
+
+One \code{JalousieVoxelGrid} is built per segment template, with
+\code{strip\_count\_half} $= \code{n\_stripsM}/2 = 96$ and \code{wire\_count}
+$= \code{n\_wiresM} = 16$. It creates $4\times96\times16 = 6\,144$ logical volumes, stored in
+four 2-D arrays with 1-based indices (index 0 is allocated but not used):
+
+\begin{lstlisting}
+logicTrdGLtopleft    [strip][wire]    // "GasLayer_TL_M"
+logicTrdGLtopright   [strip][wire]    // "GasLayer_TR_M"
+logicTrdGLbottomleft [strip][wire]    // "GasLayer_BL_M"
+logicTrdGLbottomright[strip][wire]    // "GasLayer_BR_M"
+\end{lstlisting}
+
+T and B are the two gas banks on either side of the cathode; L and R are the halves of the
+strip axis (L at $z>0$, R at $z<0$).
+
+\subsection{Voxel shape}
+
+Each voxel is a \code{G4Trap}. Its depth is the gas depth divided into 16 layers, with a
+0.1\,mm allowance against overlaps:
+\[
+  \code{izz} = \frac{2\,\code{Gz}}{\code{n\_wiresM}} - 0.1\,\text{mm} \approx 15.80\,\text{mm}.
+\]
+The width along the strip axis is chosen so that every strip subtends the same angle
+$\Delta\theta = \code{dthetaM}$ seen from the sample, at the inner ($x_1$) and outer ($x_2$)
+face of the voxel:
+
+\begin{lstlisting}
+GLx1[i][j] = (dist_det + (j - 1) * izz) * (tan(i * dtheta) - tan((i - 1) * dtheta));
+GLx2[i][j] = (dist_det +  j      * izz) * (tan(i * dtheta) - tan((i - 1) * dtheta));
+GLy1[i][j] = xx1 + (j - 1) * ixx;     // half-lengths across both gas banks
+GLy2[i][j] = xx1 +  j      * ixx;
+\end{lstlisting}
+
+Here \code{xx1} $= \code{Gx1} - 2\,\code{CathConvX1} - 3\,\code{CathSubstrX1}$ is the
+half-width at the inner face, and \code{ixx} its growth per wire layer. The trap is inclined by
+$\mp i\,\Delta\theta$ (left / right half) so that its sides point to the sample.
+
+The trap first spans both gas banks. Subtracting a \code{G4Box} cutter placed at
+\code{T14t} or \code{T14b} leaves the part in the upper (T) or lower (B) bank. A voxel is
+therefore not \code{GLy} thick: a T voxel is $\code{GLy}+\code{CathSubstrX1}$, a B voxel
+another \code{Bthick} more.
+
+% ====================================================================
+\section{Assembly and placement of the Mantel}
+
+\subsection{Rotations}
+
+Three rotation matrices are created before any placement:
+
+\begin{center}
+\small
+\begin{tabular}{@{}>{\ttfamily}lll@{}}
+\toprule
+\normalfont\bfseries Object & \bfseries Rotation & \bfseries Used for \\
+\midrule
+rotT13 & \code{rotateY(90°)}, then \code{rotateX(90°)} & shells, cathode and shield in the segment \\
+rotTa  & identity & the boolean subtractions \\
+rotGL  & \code{rotateY(90°)} & every gas voxel \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+They are held by \code{std::unique\_ptr}; their raw pointers are passed to Geant4, which
+copies the rotation when a volume is placed.
+
+\subsection{Segment assembly}
+
+One \code{G4AssemblyVolume} holds every logical volume of one segment. The segment frame
+has its origin at the centre of the inner face, $x$ pointing away from the sample:
+
+\begin{lstlisting}
+// Th = (Alz, 0, 0): the Trd centre, half a depth from the inner face
+assemblySegment->AddPlacedVolume(logicTrdAl,        Th,   rotT13_raw);  // Al haube
+assemblySegment->AddPlacedVolume(logicTrdB,         Th,   rotT13_raw);  // B4C lining
+assemblySegment->AddPlacedVolume(logicTrdCathodeC1, ThC1, rotT13_raw);  // B4C, +y face
+assemblySegment->AddPlacedVolume(logicTrdCathodeC2, ThC2, rotT13_raw);  // B4C, -y face
+assemblySegment->AddPlacedVolume(logicTrdCathodeS,  Th,   rotT13_raw);  // Al cathode
+// Th = (2*Alz + shieldz, 0, 0): behind the outer face
+assemblySegment->AddPlacedVolume(logicBShield,      Th,   rotT13_raw);  // shield
+\end{lstlisting}
+
+Then all 6\,144 gas voxels are added, each at its own offset: \code{voxelXXM[j]} along the
+depth, $+\code{voxelYu}$ or $-\code{voxelYd}$ for the T or B bank, and
+$\pm\code{voxelZZM[i][j]}$ along the strips for the L or R half. Every transform handed to
+\code{AddPlacedVolume} is also stored in \code{localVoxels}, for the lookup table.
+
+\subsection{Angular step between segments}
+\label{sec:pitch}
+
+\code{G4Trd} takes half-lengths, so the code keeps the haube's size as half-lengths:
+\code{Alx1} $=7.6$\,mm and \code{Alx2} $=11.4$\,mm are half the thickness at the inner and
+outer face, and \code{Alz} $=127.5$\,mm is half the depth. With full lengths:
+
+\begin{center}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\bfseries Symbol & \bfseries Code & \bfseries Value & \bfseries Meaning \\
+\midrule
+$t_\text{inner}$ & \code{2*Alx1} & 15.2\,mm & thickness at the inner face \\
+$t_\text{outer}$ & \code{2*Alx2} & 22.8\,mm & thickness at the outer face \\
+$D$ & \code{2*Alz} & 255\,mm & segment depth \\
+$d$ & \code{dist\_det} & 800\,mm & sample to inner face \\
+$g$ & \code{seg\_dist} & 0.4\,mm & gap between neighbours, without tilt \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A segment is a wedge, thicker outside than inside. Both its thickness and the arc available
+to it grow with the radius, at different rates; the outer face is where neighbours come
+closest, so it sets the pitch (Figure~\ref{fig:ring}a):
+\[
+  r_\text{outer} = d + D = 1055\,\text{mm},\qquad
+  \code{st\_angle} = \arcsin\frac{t_\text{outer}+g}{r_\text{outer}}
+  = \arcsin\frac{23.2\,\text{mm}}{1055\,\text{mm}} = 1.26007^\circ .
+\]
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{segment-ring-pitch}
+  \caption{(a) Two neighbouring segments and the quantities that set the pitch
+  \code{st\_angle}. (b) Each segment is then rotated by $10^\circ$ about the centre of its
+  inner face (\code{tilt\_theta} $=-10^\circ$).}
+  \label{fig:ring}
+\end{figure}
+
+The 232 segments of a full ring span $231\times1.26007^\circ = 291.075^\circ$ from the first
+to the last centre. \code{init\_angleM} $= 90^\circ - 291.075^\circ/2 = -55.5376^\circ$
+centres the remaining $68.9^\circ$ opening on $270^\circ$, straight down. Recompute
+\code{init\_angleM} $= 90 - (29\,\code{nM}-1)\,\code{st\_angle}/2$ if \code{seg\_dist} or
+\code{nM} changes.
+
+\begin{note}[The pitch formula ignores the tilt]
+The formula assumes that each segment points straight away from the sample, but every
+segment is also rotated by \code{tilt\_theta} $=-10^\circ$ (Figure~\ref{fig:ring}b). A tilted
+segment crosses the circle at an angle and takes up more arc than its thickness, so the real
+gap is smaller than \code{seg\_dist}. A 2-D calculation of two neighbours in the plane
+perpendicular to the beam gives:
+
+\smallskip
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\code{seg\_dist} & Tilt & haube / haube & shield / haube & shield / shield \\
+\midrule
+0.4\,mm & $0^\circ$ & 403\,\textmu m gap & 403\,\textmu m gap & 403\,\textmu m gap \\
+0.4\,mm & $-10^\circ$ & 147\,\textmu m gap & 147\,\textmu m gap & 169\,\textmu m gap \\
+0.2\,mm & $-10^\circ$ & 50\,\textmu m overlap & 50\,\textmu m overlap & 29\,\textmu m overlap \\
+\bottomrule
+\end{tabular}
+\smallskip
+
+\file{macros/check\_mantel\_overlaps.mac} agrees: no overlaps at 0.4\,mm; at 0.2\,mm,
+48--50\,\textmu m \code{Substrate Haube}/\code{Shielding} overlaps and 29\,\textmu m
+shield/shield overlaps. A true 0.4\,mm gap at $-10^\circ$ tilt would need a pitch of
+$1.27396^\circ$.
+\end{note}
+
+\code{distY\_seg} (the summed width of both gas banks, the cathode and the two haube walls)
+and \code{seg\_middle} are printed at start-up but do not enter the pitch.
+
+\subsection{Segments into a module}
+
+\begin{lstlisting}
+for (G4int i = 1; i <= config_.nM; i++) {
+  segX[i] = dist_det * cos((i - 1) * st_angle * M_PI / 180);
+  segY[i] = dist_det * sin((i - 1) * st_angle * M_PI / 180);
+  Ts = G4ThreeVector(segX[i], segY[i], 0.);
+
+  auto Rsa = std::make_unique<G4RotationMatrix>();
+  Rsa->rotateZ(((i - 1) * st_angle - config_.tilt_theta) * deg);
+
+  assemblyModule->AddPlacedAssembly(assemblySegment, Ts, Rsa.get());
+  segmentTransforms.emplace_back(*Rsa, Ts);   // kept for the lookup table
+}
+\end{lstlisting}
+
+The origin of segment $i$ (the centre of its inner face) lies at radius \code{dist\_det} and
+angle $(i-1)\,\code{st\_angle}$. The segment is rotated by that angle plus $10^\circ$, so its
+axis is tilted by $10^\circ$ against the radial direction.
+
+\subsection{Modules around the beam axis}
+
+Only the modules in the window $[\code{module\_first}, \code{module\_first}+\code{module\_count})$
+are built:
+
+\begin{lstlisting}
+for (G4int j = 0; j < module_count_; j++) {
+  const G4int copyMod = module_first_ + j + 1;     // absolute module number, 1-based
+  auto Rsb = std::make_unique<G4RotationMatrix>();
+  Rsb->rotateZ(((copyMod - 1) * config_.nM * st_angle) * deg
+               + init_angle * deg);  // init_angle = 90 - (no_modulesM*nM - 1)*st_angle/2
+  assemblyModule->MakeImprint(world, Tsm, Rsb.get(), copyMod, false);
+  moduleTransforms.emplace_back(*Rsb, Tsm);         // kept for the lookup table
+}
+\end{lstlisting}
+
+\code{MakeImprint} creates the physical volumes of one module directly in the world and
+writes the assembly's imprint counter into every volume name (Figure~\ref{fig:naming}). One
+module imprint advances that counter $\code{nM}+1$ times: once for the module and once for
+each nested segment assembly. The counter starts at zero however narrow the window is, so
+\code{SteppingAction} adds \code{module\_first} back:
+\[
+  \code{module} = \left\lfloor\frac{YY-1}{\code{nM}+1}\right\rfloor + 1 + \code{module\_first},
+  \qquad
+  \code{segment} = (YY-1) \bmod (\code{nM}+1).
+\]
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{imprint-naming}
+  \caption{How a gas voxel's physical volume name is decoded. Top: Mantel name created by
+  \code{G4AssemblyVolume::MakeImprint}. Bottom: endcap name, where the logical volume name
+  carries the address itself.}
+  \label{fig:naming}
+\end{figure}
+
+\subsection{Lookup table}
+
+The voxel centres are not computed a second time. For every module and segment that was
+built, the builder multiplies the stored transforms in the same order as
+\code{MakeImprint},
+\[
+  \code{moduleTransforms[m]} \cdot \code{segmentTransforms[s]} \cdot \code{localVoxel.transform},
+\]
+and takes the translation. The table therefore cannot describe a voxel anywhere other than
+where one was placed. \code{MantelLookupTableWriter::Write()} only formats these
+\code{MantelVoxelRecord} rows into \file{data/intermediate\_files/LookupTablePowtex.txt}:
+
+\begin{lstlisting}[style=plain]
+det_ID  sector  100*module+segment  wire  strip  counter     x         y         z
+   7       1          101             1      1      1      458.651  -665.240     3.339
+\end{lstlisting}
+
+\code{sector} is always 1 for the Mantel; \code{counter} is the quadrant (1~TL, 2~TR, 3~BL,
+4~BR); $x, y, z$ are in mm with the sample at the origin. The format string is
+
+\begin{lstlisting}
+const char* outform2 = "%4d  %4d  %4d  %4d   %4d   %4d     %8.3f    %8.3f   %8.3f\n";
+\end{lstlisting}
+
+The file is deleted at start-up and again at every geometry build, because the writer
+appends.
+
+% ====================================================================
+\section{Endcap (SUMO) construction}
+
+The two endcaps close the Mantel cylinder at both ends of the beam axis. Each is built by its
+own \code{EndcapDetectorBuilder}: \code{Side::kFrontal} (detector ID 8, tag \code{EF},
+$z>0$) and \code{Side::kRear} (ID 9, tag \code{ER}, $z<0$). The full description, including
+where the numbers come from and how they are checked, is in \file{docs/endcap\_geometry.md};
+this section only shows how the code fits together.
+
+\subsection{Module types and voxels}
+
+One sector holds five module types, SUMO1--SUMO5, with 2, 3, 4, 6 and 8 cassettes
+(\code{SumoWorkbookData::kSumoCassettes}). Each cassette has a central Al cathode with B$_4$C
+on both faces and two gas planes, one per cathode side; each plane is divided into
+$\code{n\_strips}\times\code{n\_wires} = 16\times16$ voxels.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+\bfseries Quantity & \bfseries Value \\
+\midrule
+Gas voxels per sector & $23 \text{ cassettes} \times 2 \times 16 \times 16 = 11\,776$ \\
+Sectors per endcap (full ring) & 24, $12^\circ$ apart \\
+Gas voxels per endcap & 282\,624 \\
+Gas voxels, both endcaps & 565\,248 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The slots are at \code{phi\_start} $+\,i\cdot$\code{phi\_step} $=-60^\circ + 12^\circ i$ in
+the builder's frame. The 24 sectors span $276^\circ$ from the first to the last centre; the
+remaining $84^\circ$ (centre to centre) are left open, at the bottom, like the Mantel's
+opening (Figure~\ref{fig:sectors}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{endcap-sector-tiling}
+  \caption{Sector numbering of the two endcaps, both seen from $+z$, with the angles of the
+  sector centres taken from the lookup table. The rear endcap is the frontal one turned by
+  $180^\circ$ about $y$, so its numbering runs the other way.}
+  \label{fig:sectors}
+\end{figure}
+
+\subsection{Build steps (per endcap side)}
+
+\begin{enumerate}
+  \item For each SUMO type, \code{SumoWorldCorners(type)} returns the 8 corners of its
+    sensitive volume in world coordinates, for the reference sector of the frontal endcap
+    (phi $=0$).
+  \item \code{SumoVoxelGrid} splits that shape by trilinear interpolation into cassettes,
+    cathode sides, strips and wires. Every gas voxel is a \code{G4GenericTrap} named
+    \code{GasLayer\_<EF|ER>\_M<N>\_K<kk>\_S<ss>\_W<aa>\_C<c>}.
+  \item For each cassette the builder adds the Al cathode (\code{Cathode Substrate E\ldots}),
+    its two B$_4$C coats (\code{Converter Cathode E\ldots\_P} and \code{\_M}), and the
+    housing: Al walls (\code{Haube E\ldots}) with a B$_4$C lining
+    (\code{Converter Haube E\ldots}), each made of six slabs: \code{\_wlo}, \code{\_whi}
+    (caps), \code{\_vlo}, \code{\_vhi} (side walls), \code{\_ulo}, \code{\_uhi} (front and
+    back). Each layer has a constant thickness (\file{docs/thickness\_proof.md}).
+  \item Each cassette is one \code{G4AssemblyVolume}, imprinted once per sector in the
+    window $[\code{sector\_first\_*}, \code{sector\_first\_*}+\code{sector\_count\_*})$ with
+    the rotation $R_z(-\phi_i)$, and for the rear endcap $R_y(180^\circ)\,R_z(-\phi_i)$.
+  \item The voxel centres go through the same transform into \code{SumoVoxelRecord} rows,
+    which \code{SumoLookupTableWriter} appends to \file{SumoLookupTablePowtex.txt} in
+    \file{data/intermediate\_files/}. Both sides share the file; it
+    is written only when an endcap is enabled.
+\end{enumerate}
+
+\begin{lstlisting}[style=plain]
+det_ID  sector  module  cassette  wire  strip  side      x          y          z
+\end{lstlisting}
+
+\code{module} is the SUMO type 1--5; \code{cassette}, \code{wire} and \code{strip} start at
+0; \code{side} is the cathode side 0 or 1. Sector numbers are absolute (1--24), whatever
+window is built. The format string is \code{outform} in \file{EndcapDetectorBuilder.cc}.
+
+Setting the environment variable \code{POWTEX\_DUMP\_SOLIDS=<path>} makes the builder also
+write every endcap solid it creates to that file;
+\file{python\_helper\_scripts/check\_wall\_closure.py} checks it.
+
+% ====================================================================
+\section{Hit recording (\texttt{SteppingAction})}
+\label{sec:hits}
+
+\subsection{Which steps are recorded}
+
+\code{UserSteppingAction} is called for every step of every track
+(Figure~\ref{fig:hits}). It records a step only if
+\begin{enumerate}
+  \item the particle is \code{"alpha"} or \code{"Li7"}, the charged products of
+    $^{10}$B(n,$\alpha$)$^7$Li (Geant4 11.4 names the ion \code{Li7}, without an
+    excitation suffix);
+  \item the name of the pre-step volume contains \code{"GasLayer"}, i.e.\ it is a gas voxel;
+  \item the pre-step point lies on a volume boundary (\code{fGeomBoundary}), i.e.\ this is
+    the first step of the particle in that voxel.
+\end{enumerate}
+A reaction product that crosses several voxels therefore writes one line per voxel it
+enters, and the alpha and the $^7$Li of the same neutron each write their own lines.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\linewidth]{hit-recording-flow}
+  \caption{Decision path of \code{SteppingAction::UserSteppingAction} for one step.}
+  \label{fig:hits}
+\end{figure}
+
+\subsection{Decoding the volume name}
+
+\begin{lstlisting}
+G4String str_vol = prepoint->GetTouchableHandle()->GetVolume()->GetName();
+// e.g. "av_3_impr_11_GasLayer_BR_M_pv_1537"
+
+G4int pos3 = str_vol.find("_", 9);                  // '_' after the imprint number
+imp_no = atoi(str_vol.substr(pos3 + 1, 3));         // YY
+G4int pos5 = str_vol.find_last_of("_");
+vox_no = atoi(str_vol.substr(pos5 + 1, 6));         // ZZ
+\end{lstlisting}
+
+\paragraph{Mantel.} The name contains \code{\_M\_}. Module and segment follow from the
+imprint number (Section~\ref{sec:pitch}); the quadrant comes from the logical volume name:
+
+\begin{lstlisting}
+mod_no = (imp_no - 1) / (fno_segments + 1) + 1 + fmodule_first;
+seg_no = (imp_no - 1) % (fno_segments + 1);
+G4String vname = prepoint->GetPhysicalVolume()->GetLogicalVolume()->GetName();
+if      (int(vname.find("TL")) > 0) copyS = 1;
+else if (int(vname.find("TR")) > 0) copyS = 2;
+else if (int(vname.find("BL")) > 0) copyS = 3;
+else if (int(vname.find("BR")) > 0) copyS = 4;
+\end{lstlisting}
+
+\paragraph{Endcap.} The name contains \code{\_EF\_} or \code{\_ER\_}; both search strings
+are built from the tag constants in \code{PowtexDetectorIds}, so builder and decoder cannot
+drift apart. The fields of \code{GasLayer\_<EF|ER>\_M<N>\_K<kk>\_S<ss>\_W<aa>\_C<c>} map to
+the output columns as follows:
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\bfseries Output column & \bfseries Endcap value \\
+\midrule
+\code{detID} & 8 (frontal) or 9 (rear) \\
+\code{sector} & imprint number + \code{sector\_first\_frontal} or \code{sector\_first\_rear} (absolute, 1--24) \\
+\code{module} & SUMO type \code{N} (1--5) \\
+\code{segment} & cassette \code{K} (0-based) \\
+\code{voxel} & $100\cdot\code{S} + \code{aa}$ (strip $\times$ 100 + wire) \\
+\code{counter} & cathode side \code{c} (0 or 1) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Each cassette assembly is imprinted once per sector, so its imprint counter counts sectors.
+The counter belongs to the assembly and starts at 1 on each side, hence the added window
+start.
+
+\subsection{Which converter layer}
+
+The volume in which the reaction product was created tells which B$_4$C layer absorbed the
+neutron:
+
+\begin{lstlisting}
+G4String str_vol_m = fTrack->GetOriginTouchable()->GetVolume()->GetName();
+dd = (int(str_vol_m.find("Converter Cathode")) > 0) ? 10 : 20;
+// 10: B4C on a cathode; 20: anything else, in practice the haube lining
+\end{lstlisting}
+
+The endcap's cathode coats are also named \code{Converter Cathode E\ldots}, so the same rule
+applies there.
+
+\subsection{Output file \texttt{myfile\_info.txt}}
+
+One tab-separated line per recorded step, appended to
+\file{data/intermediate\_files/myfile\_info.txt}:
+
+\begin{lstlisting}[style=plain]
+tof  stepNo  dd  detID  sector  module  segment  voxel  counter  weight  Ekin  x  y  z
+\end{lstlisting}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}lL@{}}
+\toprule
+\normalfont\bfseries Column & \bfseries Meaning \\
+\midrule
+tof & global time of the reaction product at the end of the step, in ns: the VITESS
+  time of flight of the neutron (set as the time of the primary vertex) plus the time
+  inside Geant4 \\
+stepNo & step number of the reaction product's track \\
+dd & converter layer: 10 cathode, 20 haube lining \\
+detID & 7 Mantel, 8 frontal endcap, 9 rear endcap \\
+sector & always 1 for the Mantel; sector number for the endcaps \\
+module, segment, voxel, counter & detector address, see above \\
+weight & statistical weight of the neutron from VITESS, inherited by the reaction products \\
+Ekin & kinetic energy of the reaction product at the voxel boundary, in MeV (not a
+  deposited energy) \\
+x, y, z & position of the reaction product at the end of the step, in mm, sample at the
+  origin \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Step limit}
+
+Tracks with more than 500 steps are killed, with their secondaries, to stop endless loops:
+
+\begin{lstlisting}
+if (fTrack->GetCurrentStepNumber() > 500)
+  fTrack->SetTrackStatus(fKillTrackAndSecondaries);
+\end{lstlisting}
+
+% ====================================================================
+\section{Changing the detector}
+
+All geometry changes are made in \file{DetectorConfig.hh}, except switching the endcaps on
+or off, which a macro can also do. Rebuild with \file{./scripts/compile\_Powtex\_cmake.sh}
+after every edit; until then the old geometry is used.
+
+\paragraph{Converter thickness.}
+\code{G4double Bthick = 2.0 * um;} (default 1.1\,\textmu m). A thicker converter absorbs
+more neutrons but lets fewer reaction products escape into the gas. The start-up output
+shows the new values (\code{Bthick/cos(theta\_x)} and the path lengths through the B$_4$C
+layers).
+
+\paragraph{Number of modules.}
+\code{G4int no\_modulesM = 29;} builds the full ring of the IDF:
+$29\times8\times6\,144 = 1\,425\,408$ voxels and lookup table rows. To build only part of the
+ring, for example for a figure, keep \code{no\_modulesM} and set \code{module\_first} and
+\code{module\_count}.
+
+\paragraph{Segments per module.}
+\code{G4int nM = 16;} (default 8). \code{st\_angle} depends only on the outer thickness of a
+segment and \code{seg\_dist}, and does not have to divide $360^\circ$. The span of the ring
+changes with \code{nM}, so recompute \code{init\_angleM} to keep the opening centred
+(Section~\ref{sec:pitch}).
+
+\paragraph{Endcaps on or off.}
+In \file{DetectorConfig.hh}: \code{enable\_mantel}, \code{enable\_frontal\_endcap},
+\code{enable\_rear\_endcap}. From a macro, before \code{/run/beamOn}:
+\begin{lstlisting}[style=plain]
+/powtex/detector/enableEndcap both     # frontal | rear | both | none
+\end{lstlisting}
+The geometry is rebuilt at the next \code{/run/beamOn}. To build only some endcap sectors,
+set \code{n\_sectors} (24 = full ring) and \code{sector\_first\_*}/\code{sector\_count\_*} in
+\code{SumoConfig}. Changes to the endcap shape come from the CDT workbook via
+\file{python\_helper\_scripts/ods\_to\_workbook\_header.py}; never edit
+\file{SumoWorkbookData.hh} by hand.
+
+\paragraph{Counting gas.}
+In \code{PowtexMaterialsCatalog::Build()}, set \code{gas\_mat\_ = CF4;} instead of
+\code{ArCO2} (Section~\ref{sec:gas}).
+
+\paragraph{Checking a change.}
+\begin{itemize}
+  \item Mantel: \file{macros/check\_mantel\_overlaps.mac}. Set \code{n\_stripsM} to about 4
+    first; the check is far too slow with the full strip count, and the pitch does not
+    depend on it.
+  \item Endcap: the three checks in \file{python\_helper\_scripts/} (see its
+    \file{README.md}) and \file{macros/check\_endcap\_overlaps\_census.mac}.
+\end{itemize}
+
+The Mantel builder prints these values at every start:
+\begin{lstlisting}[style=plain]
+angle wings segment theta_y [deg]= 49.4842
+angle tapering segment theta_x [deg]= 0.853756
+Gx1 [mm] = ...   Gx2 [mm] = ...   Gy1 [mm] = ...   Gy2 [mm] = ...   Gz [mm] = ...
+distY_seg (mm) = ...
+segment thickness at outer face (mm) = 22.8, inner face (mm) = 15.2
+solid angle covered by a segment is = 1.26007
+\end{lstlisting}
+(The last line is the angular pitch \code{st\_angle} in degrees, not a solid angle.)
+
+% ====================================================================
+\section{Quick reference}
+
+\subsection{Construction sequence}
+
+\begin{enumerate}[label=\arabic*.]
+  \item Delete both lookup tables.
+  \item \code{PowtexMaterialsCatalog::Build()}.
+  \item World: 10\,m cube of vacuum.
+  \item \code{MantelDetectorBuilder::Construct()}, if \code{enable\_mantel}:
+    \begin{enumerate}[label=\alph*.]
+      \item dimensions of Trd1--Trd6 and the shield from the configuration;
+      \item \code{JalousieVoxelGrid::Build()}: 6\,144 gas logical volumes;
+      \item shell logical volumes via \code{G4SubtractionSolid};
+      \item segment assembly: shells and all 6\,144 gas voxels;
+      \item module assembly: \code{nM} segments;
+      \item \code{MakeImprint()} for each module in the window: 49\,152 gas voxels per module;
+      \item \code{MantelLookupTableWriter::Write()}: \file{LookupTablePowtex.txt}.
+    \end{enumerate}
+  \item \code{EndcapDetectorBuilder::Construct()} for the frontal and/or rear side:
+    \begin{enumerate}[label=\alph*.]
+      \item per SUMO type: \code{SumoWorldCorners()}, then \code{SumoVoxelGrid};
+      \item per cassette: cathode, B$_4$C coats, haube walls, in one assembly;
+      \item \code{MakeImprint()} for each sector in the window: 11\,776 gas voxels per sector;
+      \item \code{SumoLookupTableWriter::Write()}: \file{SumoLookupTablePowtex.txt}.
+    \end{enumerate}
+\end{enumerate}
+
+\subsection{Numbers for the full detector}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+\bfseries Quantity & \bfseries Value \\
+\midrule
+Mantel modules $\times$ segments & $29\times8 = 232$ \\
+Mantel gas voxels & 1\,425\,408 ($6\,144\times232$) \\
+Endcap sectors & 24 per side, 2 sides \\
+Endcap gas voxels & 565\,248 ($11\,776\times24\times2$) \\
+All gas voxels & 1\,990\,656 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Where to change what}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lp{0.36\linewidth}L@{}}
+\toprule
+\bfseries Task & \bfseries File & \bfseries What to change \\
+\midrule
+Mantel dimensions, counts & \file{DetectorConfig.hh} & \code{MantelConfig} fields \\
+Endcap sectors, clearances & \file{DetectorConfig.hh} & \code{SumoConfig} fields \\
+Detectors on/off & \file{DetectorConfig.hh} or macro & \code{enable\_*},
+  \code{/powtex/detector/enableEndcap} \\
+Endcap shape & CDT workbook, \file{ods\_to\_workbook\_header.py} & regenerate
+  \file{SumoWorkbookData.hh} \\
+Material composition & \file{PowtexMaterialsCatalog.cc} & \code{Build()} \\
+Counting gas & \file{PowtexMaterialsCatalog.cc} & \code{gas\_mat\_ = \ldots} \\
+Volume names, hit logic & \file{SteppingAction.cc} & \code{UserSteppingAction()} \\
+Mantel table format & \file{mantel/MantelDetectorBuilder.cc} & \code{outform2} \\
+Endcap table format & \file{endcap/EndcapDetectorBuilder.cc} & \code{outform} \\
+Mantel voxel shape & \file{JalousieVoxelGrid.cc} & \code{Build()} loop \\
+Endcap voxel shape & \file{endcap/SumoVoxelGrid.cc} & \code{Build()}, \code{LocalCorner()} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\end{document}
