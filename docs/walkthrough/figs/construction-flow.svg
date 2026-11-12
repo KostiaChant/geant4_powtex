@@ -78,7 +78,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <!-- files -->
 <path d="M85,628 H350 L365,643 V685 H85 Z" class="file file-f"/>
 <path d="M350,628 V643 H365" class="file"/>
-<text x="102" y="656" class="mono file-t">MantelLookupTable.txt</text>
+<text x="102" y="656" class="mono file-t">MantelLookupTablePowtex.txt</text>
 <text x="102" y="676" class="small">one row per Mantel gas voxel</text>
 
 <path d="M520,628 H815 L830,643 V685 H520 Z" class="file file-f"/>
