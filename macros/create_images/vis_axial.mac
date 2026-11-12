@@ -8,6 +8,7 @@
 # with. Framed for no_modulesM = 29, module_first = 6, module_count = 22, all 24 sectors and
 # all enable_* true (same build as vis_3q.mac).
 
+/control/alias image_name powtex_axial
 /control/execute macros/create_images/shared_setup.mac
 
 # Light fixed to the camera, near-frontal: steeper angles turn the cassette side faces black.
@@ -26,5 +27,4 @@
 # Tracks of the detected neutrons, shared with the other vis macros; fires one event.
 /control/execute macros/trajectories_detected.mac
 
-/control/alias image_name powtex_axial
 /control/execute macros/create_images/shared_export.mac
