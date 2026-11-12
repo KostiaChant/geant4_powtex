@@ -26,7 +26,7 @@ namespace PowtexDetectorIds
 
   inline const std::string kIntermediateDir       = "data/intermediate_files";
   inline const std::string kHitsFile              = kIntermediateDir + "/myfile_info.txt";
-  inline const std::string kMantelLookupTableFile = kIntermediateDir + "/MantelLookupTable.txt";
+  inline const std::string kMantelLookupTableFile = kIntermediateDir + "/MantelLookupTablePowtex.txt";
   inline const std::string kSumoLookupTableFile   = kIntermediateDir + "/SumoLookupTablePowtex.txt";
 }
 
@@ -157,7 +157,7 @@ struct SumoConfig
     {4, SumoWorkbookData::kSumoCassettes[3], SumoWorkbookData::kSumoNPlanes[3], 1.*um},
     {5, SumoWorkbookData::kSumoCassettes[4], SumoWorkbookData::kSumoNPlanes[4], 1.*um},
   };
-  
+
 };
 
 /// Top-level configuration for the Powtex detector.
