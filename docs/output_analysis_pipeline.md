@@ -28,7 +28,7 @@ flowchart TB
 
   subgraph SIMOUT["Simulation outputs (data/intermediate_files/)"]
     HITTXT["myfile_info.txt"]
-    LOOKUPTXT["MantelLookupTable.txt"]
+    LOOKUPTXT["MantelLookupTablePowtex.txt"]
   end
 
   subgraph RAW["Runtime artifacts (workspace root)"]

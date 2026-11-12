@@ -138,7 +138,7 @@ PowtexMaterialsCatalog.hh/cc & All detector materials \\
 DetectorConfig.hh & Geometry parameters (structs), detector IDs, output file paths \\
 mantel/MantelDetectorBuilder.hh/cc & Mantel geometry and its lookup-table rows \\
 JalousieVoxelGrid.hh/cc & Mantel gas voxel logical volumes \\
-mantel/MantelLookupTableWriter.hh/cc & Writes \file{MantelLookupTable.txt} \\
+mantel/MantelLookupTableWriter.hh/cc & Writes \file{MantelLookupTablePowtex.txt} \\
 endcap/EndcapDetectorBuilder.hh/cc & One SUMO endcap (frontal or rear): cathodes, walls, placement \\
 endcap/SumoWorldCorners.hh/cc & Function returning the 8 world-frame corners of a SUMO module type \\
 endcap/SumoVoxelGrid.hh/cc & Endcap gas voxels (trilinear cells of those corners) \\
@@ -738,7 +738,7 @@ built, the builder multiplies the stored transforms in the same order as
 \]
 and takes the translation. The table therefore cannot describe a voxel anywhere other than
 where one was placed. \code{MantelLookupTableWriter::Write()} only formats these
-\code{MantelVoxelRecord} rows into \file{data/intermediate\_files/MantelLookupTable.txt}:
+\code{MantelVoxelRecord} rows into \file{data/intermediate\_files/MantelLookupTablePowtex.txt}:
 
 \begin{lstlisting}[style=plain]
 det_ID  sector  100*module+segment  wire  strip  counter     x         y         z
@@ -1044,7 +1044,7 @@ solid angle covered by a segment is = 1.26007
       \item segment assembly: shells and all 6\,144 gas voxels;
       \item module assembly: \code{nM} segments;
       \item \code{MakeImprint()} for each module in the window: 49\,152 gas voxels per module;
-      \item \code{MantelLookupTableWriter::Write()}: \file{MantelLookupTable.txt}.
+      \item \code{MantelLookupTableWriter::Write()}: \file{MantelLookupTablePowtex.txt}.
     \end{enumerate}
   \item \code{EndcapDetectorBuilder::Construct()} for the frontal and/or rear side:
     \begin{enumerate}[label=\alph*.]

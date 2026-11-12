@@ -2,7 +2,7 @@
 // SumoLookupTableWriter.hh
 //
 // Writes the SUMO endcap voxel lookup table used by the analysis scripts,
-// analogous to MantelLookupTableWriter / MantelLookupTable.txt.
+// analogous to MantelLookupTableWriter / MantelLookupTablePowtex.txt.
 //******************************************************************************
 #ifndef SumoLookupTableWriter_h
 #define SumoLookupTableWriter_h 1

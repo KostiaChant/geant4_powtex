@@ -7,7 +7,7 @@ set -e  # Exit on error
 # Output files of Powtex; same paths as include/analysis_paths.h
 INTERMEDIATE_DIR="data/intermediate_files"
 HITS_FILE="$INTERMEDIATE_DIR/myfile_info.txt"
-MANTEL_LOOKUP_FILE="$INTERMEDIATE_DIR/MantelLookupTable.txt"
+MANTEL_LOOKUP_FILE="$INTERMEDIATE_DIR/MantelLookupTablePowtex.txt"
 SUMO_LOOKUP_FILE="$INTERMEDIATE_DIR/SumoLookupTablePowtex.txt"
 
 echo "========================================"
