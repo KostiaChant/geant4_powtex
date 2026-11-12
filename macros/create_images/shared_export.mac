@@ -6,5 +6,4 @@
 # vector; no z-buffer, so it mis-sorts transparency: use the PNG for anything with alpha).
 
 /vis/viewer/flush
-/vis/tsg/export zb_png data/images/{image_name}.png
 /vis/tsg/export gl2ps_pdf data/images/{image_name}.pdf
