@@ -9,6 +9,7 @@
 # with. Framed for no_modulesM = 29, module_first = 0, module_count = 17, all 24 sectors and
 # all enable_* true (same build as vis_side_view.mac).
 
+/control/alias image_name powtex_cad_view
 /control/execute macros/create_images/shared_setup.mac
 
 /vis/viewer/set/projection perspective 25 deg
@@ -25,5 +26,4 @@
 # Tracks of the detected neutrons, shared with the other vis macros; fires one event.
 /control/execute macros/trajectories_detected.mac
 
-/control/alias image_name powtex_cad_view
 /control/execute macros/create_images/shared_export.mac

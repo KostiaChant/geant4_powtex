@@ -10,6 +10,7 @@
 # all enable_* true: this leaves a 141.4 deg opening centred on 295 deg, through which the
 # camera sees into the barrel. With the full ring it sees mostly the blue outer shell.
 
+/control/alias image_name powtex_3q
 /control/execute macros/create_images/shared_setup.mac
 
 # Light fixed to the camera, near-frontal: steeper angles turn the cassette side faces black.
@@ -27,5 +28,4 @@
 # Tracks of the detected neutrons, shared with the other vis macros; fires one event.
 /control/execute macros/trajectories_detected.mac
 
-/control/alias image_name powtex_3q
 /control/execute macros/create_images/shared_export.mac

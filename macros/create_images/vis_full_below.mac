@@ -10,6 +10,7 @@
 # all enable_* true: this leaves a 141.4 deg opening centred on 275 deg, so the barrel forms
 # a ring around the endcap instead of hiding it.
 
+/control/alias image_name powtex_under_view_full
 /control/execute macros/create_images/shared_setup.mac
 
 /vis/viewer/set/projection perspective 35 deg
@@ -26,5 +27,4 @@
 # Tracks of the detected neutrons, shared with the other vis macros; fires one event.
 /control/execute macros/trajectories_detected.mac
 
-/control/alias image_name powtex_under_view_full
 /control/execute macros/create_images/shared_export.mac

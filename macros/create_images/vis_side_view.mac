@@ -11,6 +11,7 @@
 # all enable_* true: this leaves a 191.4 deg opening centred on 210 deg, so the camera looks
 # into the barrel at an angle and both endcaps stay clear of it.
 
+/control/alias image_name powtex_side_view
 /control/execute macros/create_images/shared_setup.mac
 
 # Field HALF angle: smaller puts the camera further back, so the subject is larger and less
@@ -32,5 +33,4 @@
 # Tracks of the detected neutrons, shared with the other vis macros; fires one event.
 /control/execute macros/trajectories_detected.mac
 
-/control/alias image_name powtex_side_view
 /control/execute macros/create_images/shared_export.mac
