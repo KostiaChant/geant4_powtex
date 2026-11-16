@@ -3,7 +3,7 @@
 //******************************************************************************
 #include "mantel/MantelDetectorBuilder.hh"
 
-#include "JalousieVoxelGrid.hh"
+#include "mantel/MantelVoxelGrid.hh"
 #include "mantel/MantelLookupTableWriter.hh"
 
 #include "G4AssemblyVolume.hh"
@@ -163,7 +163,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   T14h = G4ThreeVector(config_.Bthick / cos(theta_x + config_.tilt_theta * deg) / 2, 0., 0.);
 
   // Gas voxel templates for the Jalousie detector geometry.
-  JalousieVoxelGrid mantelVoxels(config_.n_stripsM / 2, config_.n_wiresM);
+  MantelVoxelGrid mantelVoxels(config_.n_stripsM / 2, config_.n_wiresM);
 
   // Available gas width after removing cathode substrate and converter layers.
   G4double xx1 = (Gx1 - 2 * CathConvX1 - 3 * CathSubstrX1);

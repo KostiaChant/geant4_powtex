@@ -59,8 +59,8 @@ class PowtexMaterialsCatalog {
   -nconv_mat_ : G4Material*
   -world_mat_ : G4Material*
 }
-class JalousieVoxelGrid {
-  +JalousieVoxelGrid(G4int strip_count_half, G4int wire_count)
+class MantelVoxelGrid {
+  +MantelVoxelGrid(G4int strip_count_half, G4int wire_count)
   +Build(...) void
   +StripCountHalf() G4int
   +WireCount() G4int
@@ -270,7 +270,7 @@ PowtexMaterialsCatalog ..> G4Material : configures materials
 
 MantelDetectorBuilder ..> MantelConfig : reads
 MantelDetectorBuilder ..> PowtexMaterialsCatalog : uses
-MantelDetectorBuilder ..> JalousieVoxelGrid : builds gas voxels
+MantelDetectorBuilder ..> MantelVoxelGrid : builds gas voxels
 MantelDetectorBuilder ..> MantelLookupTableWriter : writes MantelLookupTablePowtex.txt
 MantelDetectorBuilder ..> G4AssemblyVolume : segment and module assemblies
 MantelDetectorBuilder ..> MantelVoxelRecord : fills one per voxel
@@ -289,7 +289,7 @@ SumoVoxelGrid ..> Cell : MakeCell() returns
 MantelLookupTableWriter ..> MantelVoxelRecord : one row each
 SumoLookupTableWriter ..> SumoVoxelRecord : one row each
 
-JalousieVoxelGrid ..> G4LogicalVolume : creates gas voxels
+MantelVoxelGrid ..> G4LogicalVolume : creates gas voxels
 SumoVoxelGrid ..> G4LogicalVolume : creates gas voxels
 
 PrimaryGeneratorAction *-- PrimaryGenerator : owns
@@ -311,7 +311,7 @@ G4RunManager --> SteppingAction : SetUserAction()
 ```
 
 Legend:
-- Project classes: PowtexConstruction, PowtexDetectorMessenger, DetectorComponent, MantelDetectorBuilder, EndcapDetectorBuilder, PowtexMaterialsCatalog, JalousieVoxelGrid, SumoVoxelGrid, MantelLookupTableWriter, SumoLookupTableWriter, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, DefineUserGas, and the configuration structs PowtexDetectorConfig, MantelConfig, SumoConfig, SumoModuleConfig (all in `DetectorConfig.hh`).
+- Project classes: PowtexConstruction, PowtexDetectorMessenger, DetectorComponent, MantelDetectorBuilder, EndcapDetectorBuilder, PowtexMaterialsCatalog, MantelVoxelGrid, SumoVoxelGrid, MantelLookupTableWriter, SumoLookupTableWriter, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, DefineUserGas, and the configuration structs PowtexDetectorConfig, MantelConfig, SumoConfig, SumoModuleConfig (all in `DetectorConfig.hh`).
 - `Cell`, `MantelVoxelRecord` and `SumoVoxelRecord` are plain data structs: `Cell` (nested in `SumoVoxelGrid`) is the `G4GenericTrap` input: `SumoVoxelGrid` uses it for the gas voxels, `EndcapDetectorBuilder` for the walls and cathodes; the builders fill one record per voxel from the same transforms they place, and the writers only format them.
 - `SumoWorldCorners` is a free function, not a class; it turns the workbook's module matrix into a true rotation (CLHEP `rectify()`) before placing the corners; `SumoWorkbookData` is a namespace of constants in a header generated from the CDT workbook (`python_helper_scripts/ods_to_workbook_header.py`).
 - Geant4 classes: G4VUserDetectorConstruction, G4VUserPrimaryGeneratorAction, G4VPrimaryGenerator, G4UImessenger, G4UserSteppingAction, G4RunManager, QGSP_BERT_HP, G4Event, G4Step, G4Material, G4LogicalVolume, G4AssemblyVolume, G4GenericTrap, G4UIcmdWithAString, G4UIdirectory.

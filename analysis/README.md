@@ -344,9 +344,9 @@ d_spacing = λ / (2 * sin(θ))
 - ROOT (to be tested with ROOT 6+!)
 - Geant4 output files
 - Header files in `../include/`:
-  - `S_for_Mantel.h` - Strip calculation functions (Mantel only; endcap strip/wire decode is
+  - `mantel/S_for_Mantel.h` - Strip calculation functions (Mantel only; endcap strip/wire decode is
     inline arithmetic in `analysis_powtex.C`)
-  - `W_for_Mantel.h` - Wire calculation functions (Mantel only)
+  - `mantel/W_for_Mantel.h` - Wire calculation functions (Mantel only)
   - `const_for_POWTEX.h` - Physical constants
   - `analysis_paths.h` - Paths of Geant4's output files (`data/intermediate_files/...`), used by
     `CreatePowtexTree.C`, `ReadLookupTable.C` and `ReadSumoLookupTable.C`; the same paths are

@@ -10,7 +10,7 @@ flowchart LR
     PMC["PowtexMaterialsCatalog\\nBuild()"]
     DUG["DefineUserGas\\ncustom gas properties"]
     MDB["MantelDetectorBuilder\\nConstruct()"]
-    JVG["JalousieVoxelGrid\\nBuild()"]
+    JVG["MantelVoxelGrid\\nBuild()"]
     MLTW["MantelLookupTableWriter\\nWrite()"]
     EDB["EndcapDetectorBuilder\\nConstruct() (frontal, rear)"]
     ODS["CDT workbook (.ods)\\ndata/, not in git"]
