@@ -1,7 +1,7 @@
 //******************************************************************************
-// JalousieVoxelGrid.cc
+// MantelVoxelGrid.cc
 //******************************************************************************
-#include "JalousieVoxelGrid.hh"
+#include "mantel/MantelVoxelGrid.hh"
 
 #include "G4Box.hh"
 #include "G4Colour.hh"
@@ -16,7 +16,7 @@
 
 #include <cmath>
 
-JalousieVoxelGrid::JalousieVoxelGrid(G4int strip_count_half, G4int wire_count)
+MantelVoxelGrid::MantelVoxelGrid(G4int strip_count_half, G4int wire_count)
     : strip_count_half_(strip_count_half), wire_count_(wire_count)
 {
   logicTrdGLtopleft.assign(strip_count_half_ + 1,
@@ -40,21 +40,21 @@ JalousieVoxelGrid::JalousieVoxelGrid(G4int strip_count_half, G4int wire_count)
              std::vector<G4double>(wire_count_ + 1, 0.));
 }
 
-void JalousieVoxelGrid::Build(G4double dist_det,
-                              G4double dtheta,
-                              G4double xx1,
-                              G4double ixx,
-                              G4double izz,
-                              G4RotationMatrix* rotTa,
-                              const G4ThreeVector& cut_top,
-                              const G4ThreeVector& cut_bottom,
-                              G4double Gz,
-                              G4double Gx1,
-                              G4Material* gas_mat,
-                              const G4Colour& top_left_vis,
-                              const G4Colour& bottom_left_vis,
-                              const G4Colour& top_right_vis,
-                              const G4Colour& bottom_right_vis)
+void MantelVoxelGrid::Build(G4double dist_det,
+                            G4double dtheta,
+                            G4double xx1,
+                            G4double ixx,
+                            G4double izz,
+                            G4RotationMatrix* rotTa,
+                            const G4ThreeVector& cut_top,
+                            const G4ThreeVector& cut_bottom,
+                            G4double Gz,
+                            G4double Gx1,
+                            G4Material* gas_mat,
+                            const G4Colour& top_left_vis,
+                            const G4Colour& bottom_left_vis,
+                            const G4Colour& top_right_vis,
+                            const G4Colour& bottom_right_vis)
 {
   // Cutter solid used to split top/bottom gas trapezoids around the cathode.
   G4Box* cutBox = new G4Box("Cut", Gz + 1 * cm, Gx1, 10 * cm);
@@ -118,12 +118,12 @@ void JalousieVoxelGrid::Build(G4double dist_det,
   }
 }
 
-G4int JalousieVoxelGrid::StripCountHalf() const
+G4int MantelVoxelGrid::StripCountHalf() const
 {
   return strip_count_half_;
 }
 
-G4int JalousieVoxelGrid::WireCount() const
+G4int MantelVoxelGrid::WireCount() const
 {
   return wire_count_;
 }

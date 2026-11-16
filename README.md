@@ -54,7 +54,7 @@ The *PowtexConstruction.cc* file contains the PowtexConstruction() class which i
 
 - **PowtexMaterialsCatalog** (PowtexMaterialsCatalog.hh/cc): Centralized material creation and management
 - **MantelDetectorBuilder** (MantelDetectorBuilder.hh/cc): Builds the Mantel detector geometry and lookup tables
-- **JalousieVoxelGrid** (JalousieVoxelGrid.hh/cc): Helper container for building Jalousie-style gas voxels
+- **MantelVoxelGrid** (MantelVoxelGrid.hh/cc): Helper container for building Jalousie-style gas voxels
 - **MantelLookupTableWriter** (MantelLookupTableWriter.hh/cc): Writes Mantel voxel lookup tables used by analysis scripts
 - **DetectorConfig** (DetectorConfig.hh): Configuration structures for detector geometry parameters
 - **DetectorComponent** (DetectorComponent.hh): Lightweight interface for detector subcomponents

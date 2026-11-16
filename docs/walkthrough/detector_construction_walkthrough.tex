@@ -137,7 +137,7 @@ PowtexDetectorMessenger.hh/cc & Macro command \code{/powtex/detector/enableEndca
 PowtexMaterialsCatalog.hh/cc & All detector materials \\
 DetectorConfig.hh & Geometry parameters (structs), detector IDs, output file paths \\
 mantel/MantelDetectorBuilder.hh/cc & Mantel geometry and its lookup-table rows \\
-JalousieVoxelGrid.hh/cc & Mantel gas voxel logical volumes \\
+mantel/MantelVoxelGrid.hh/cc & Mantel gas voxel logical volumes \\
 mantel/MantelLookupTableWriter.hh/cc & Writes \file{MantelLookupTablePowtex.txt} \\
 endcap/EndcapDetectorBuilder.hh/cc & One SUMO endcap (frontal or rear): cathodes, walls, placement \\
 endcap/SumoWorldCorners.hh/cc & Function returning the 8 world-frame corners of a SUMO module type \\
@@ -195,7 +195,7 @@ Figure~\ref{fig:classes} shows the classes and how they relate.
     \code{PowtexDetectorConfig}, owns the \code{PowtexDetectorMessenger}, and creates the
     builders.
   \item \code{MantelDetectorBuilder} builds the whole Mantel. It uses
-    \code{JalousieVoxelGrid} (a 2-D \code{[strip][wire]} grid of gas logical volumes per
+    \code{MantelVoxelGrid} (a 2-D \code{[strip][wire]} grid of gas logical volumes per
     quadrant) and \code{MantelLookupTableWriter} (formats \code{MantelVoxelRecord} rows).
   \item \code{EndcapDetectorBuilder} builds one SUMO endcap. It uses the function
     \code{SumoWorldCorners()} (corners from \file{SumoWorkbookData.hh}),
@@ -492,7 +492,7 @@ G4LogicalVolume* logicTrdB =
 \end{lstlisting}
 
 % ====================================================================
-\section{Mantel gas voxels (\texttt{JalousieVoxelGrid})}
+\section{Mantel gas voxels (\texttt{MantelVoxelGrid})}
 \label{sec:voxels}
 
 \subsection{Grid and quadrants}
@@ -512,7 +512,7 @@ strips, along the depth they follow the wire layers (Figure~\ref{fig:grid}).
   \label{fig:grid}
 \end{figure}
 
-One \code{JalousieVoxelGrid} is built per segment template, with
+One \code{MantelVoxelGrid} is built per segment template, with
 \code{strip\_count\_half} $= \code{n\_stripsM}/2 = 96$ and \code{wire\_count}
 $= \code{n\_wiresM} = 16$. It creates $4\times96\times16 = 6\,144$ logical volumes, stored in
 four 2-D arrays with 1-based indices (index 0 is allocated but not used):
@@ -1039,7 +1039,7 @@ solid angle covered by a segment is = 1.26007
   \item \code{MantelDetectorBuilder::Construct()}, if \code{enable\_mantel}:
     \begin{enumerate}[label=\alph*.]
       \item dimensions of Trd1--Trd6 and the shield from the configuration;
-      \item \code{JalousieVoxelGrid::Build()}: 6\,144 gas logical volumes;
+      \item \code{MantelVoxelGrid::Build()}: 6\,144 gas logical volumes;
       \item shell logical volumes via \code{G4SubtractionSolid};
       \item segment assembly: shells and all 6\,144 gas voxels;
       \item module assembly: \code{nM} segments;
@@ -1091,7 +1091,7 @@ Counting gas & \file{PowtexMaterialsCatalog.cc} & \code{gas\_mat\_ = \ldots} \\
 Volume names, hit logic & \file{SteppingAction.cc} & \code{UserSteppingAction()} \\
 Mantel table format & \file{mantel/MantelDetectorBuilder.cc} & \code{outform2} \\
 Endcap table format & \file{endcap/EndcapDetectorBuilder.cc} & \code{outform} \\
-Mantel voxel shape & \file{JalousieVoxelGrid.cc} & \code{Build()} loop \\
+Mantel voxel shape & \file{mantel/MantelVoxelGrid.cc} & \code{Build()} loop \\
 Endcap voxel shape & \file{endcap/SumoVoxelGrid.cc} & \code{Build()}, \code{LocalCorner()} \\
 \bottomrule
 \end{tabularx}
