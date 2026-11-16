@@ -67,8 +67,9 @@ SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module,
   d_wire_  = (A - I).mag();        // wire span (chord)
   d_plane_ = (R - L).mag();        // plane span (chord)
 
-  // Cache the face normal of every w-node surface (planar to ≤0.1 mm), oriented
-  // toward +w. All wall faces and gas w-faces are lattice-line offsets off these quads.
+  // Cache the face normal of every w-node surface, oriented toward +w (a surface's
+  // fourth corner lies up to ~12 µm off the plane through the other three). All wall
+  // faces and gas w-faces are lattice-line offsets off these quads.
   const G4ThreeVector toward_w = LocalCorner(0.5, 0.5, 1.) - LocalCorner(0.5, 0.5, 0.);
   w_node_n_.reserve(module_.n_planes + 1);
   for (G4int e = 0; e <= module_.n_planes; ++e) {
@@ -120,8 +121,11 @@ G4ThreeVector SumoVoxelGrid::FaceNormal(const G4ThreeVector (&q)[4],
 G4ThreeVector SumoVoxelGrid::WNodeShift(G4int e, G4double t, G4double u, G4double v) const
 {
   // Offset along the point's own lattice w-line (horizontal: z depends only on u),
-  // scaled so the NORMAL travel is exactly t (the per-corner /cosθ correction). Node
-  // quads are planar, so all shifted corners land exactly on the parallel plane.
+  // scaled by 1/cosθ (θ = angle between the w-line and the node normal) so that the
+  // point moves by t along the node normal. For a slab whose faces are the offsets t1
+  // and t2, the distance from each point of one face to the other face, along the
+  // local normal at that point, is |t2 − t1| to within 1e-5 relative
+  // (docs/thickness_proof.md §5).
   const G4ThreeVector D = LocalCorner(u, v, 1.) - LocalCorner(u, v, 0.);
   return (t / w_node_n_[e].dot(D)) * D;
 }
@@ -129,8 +133,8 @@ G4ThreeVector SumoVoxelGrid::WNodeShift(G4int e, G4double t, G4double u, G4doubl
 G4ThreeVector SumoVoxelGrid::VSideShift(G4int side, G4double w0, G4double w1, G4double t,
                                         G4double u, G4double w) const
 {
-  // Band-restricted face normal (the full side face is twisted; per band the
-  // residual normal spread is negligible), oriented outward.
+  // Normal of the part of the side face between w0 and w1 (one cassette), oriented
+  // outward.
   const G4double vv = side;
   const G4ThreeVector q[4] = {LocalCorner(0, vv, w0), LocalCorner(1, vv, w0),
                               LocalCorner(1, vv, w1), LocalCorner(0, vv, w1)};

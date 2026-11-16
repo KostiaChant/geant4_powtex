@@ -30,12 +30,15 @@ side wall deviated by 0.3988 %; the revised table brings that down about 1 700-f
 
 The proof has two steps:
 
-1. **Theorem 1 (exact).** Measured along one fixed direction, the normal n̂ of the
-   cathode surface, the plate has exactly the intended thickness at every point. This
-   is pure algebra and needs no assumption about the shape of the module.
-2. **Theorem 2 (estimate).** The true thickness is measured perpendicular to the plate
-   itself, which tilts slightly away from n̂ because the cathode surface is not exactly
-   flat. Theorem 2 limits the difference using three small measured angles and lengths.
+1. **Theorem 1 (exact).** Take any point on one face of the plate and the matching
+   point on the other face. Their height difference along n̂, the normal of the cathode
+   surface, is exactly the intended value Δt. This is pure algebra and needs no
+   assumption about the shape of the module.
+2. **Theorem 2 (estimate).** The thickness at a point of a face is the distance from that
+   point to the other face, measured along the plate's local normal at that point. The
+   cathode surface is not exactly flat, so this local normal tilts slightly away from n̂.
+   Theorem 2 limits the difference between the thickness and Δt at every point, using
+   three small measured angles and lengths.
 
 It relies on two assumptions, both checked (§2):
 **(A)** the front and back faces of every module are parallel, and
@@ -94,7 +97,10 @@ four corners at −halfz and four at +halfz. Our slabs have four corners at one 
 and four at the other. So all points with the same u must have the same z.
 
 This holds because each module's front face (the four corners with i = 0) is flat and
-parallel to its back face (i = 1). Both are measured to within 3·10⁻⁶ mm and 10⁻⁶°.
+parallel to its back face (i = 1). In the workbook's module frame all four front corners
+have the same z coordinate, and so do all four back corners (`kSumoLocalCorners` in
+`SumoWorkbookData.hh`). A rotation and a shift keep this exactly, so in the world frame
+both faces are flat and parallel to double-precision rounding (measured ≤ 2·10⁻¹³ mm).
 Group the interpolation by u:
 
     P(u,v,w) = (1 − u) · A(v,w) + u · B(v,w)
@@ -112,14 +118,14 @@ Two consequences are used below:
 - All four corners at the same strip end share one z value, so the two end faces are
   valid `G4GenericTrap` input.
 
-**What happens to the small residual.** The parallelism is only good to 3·10⁻⁶ mm.
-`CellAbout` takes `halfz` from corner 0 alone and keeps only the (x, y) of the other
-three corners, which moves them onto corner 0's z plane. The largest z spread within any
-end face, over all cassettes of all 5 modules, is 2.0·10⁻⁶ mm (audit row
-`Fact A z-slip`). So a corner moves by at most 2.0 nm. Both thickness faces of a slab
-move together, so the effect on the thickness itself is about 10⁻⁵ nm. The slab's
-placement point, the centroid of its corners, agrees with the middle of its two end
-planes to the same accuracy.
+**What happens to the rounding residual.** `CellAbout` takes `halfz` from corner 0
+alone and keeps only the (x, y) of the other three corners, which moves them onto
+corner 0's z plane. The largest z spread within any end face, over all cassettes of all
+5 modules, is 4·10⁻¹³ mm (audit row `Fact A z-slip`): double-precision rounding on
+coordinates of about 1000 mm. A corner therefore moves by less than 10⁻⁶ nm, far below
+Geant4's surface tolerance (`kCarTolerance` = 10⁻⁹ mm = 1 pm). The slab's placement
+point, the centroid of its corners, agrees with the middle of its two end planes to the
+same accuracy.
 
 ### Assumption B: the shape of `G4GenericTrap`'s side faces
 
@@ -174,7 +180,7 @@ Each corner is a point of the cathode surface, moved along its own w-line (`WNod
 
 The three cathode parts use these offsets:
 
-| Volume | t_near | t_far | thickness Δt = t_far − t_near |
+| Volume | t_near | t_far | intended thickness Δt = t_far − t_near |
 |---|---|---|---|
 | `Cathode Substrate E…` | −Althick/2 | +Althick/2 | **Althick** |
 | `Converter Cathode E…_P` | +Althick/2 | +Althick/2 + Bthick | **Bthick** |
@@ -207,7 +213,7 @@ then proportional to the local plane spacing, which produced thickness errors of
 
 ---
 
-## 4. Theorem 1: exact thickness along n̂
+## 4. Theorem 1: exact height difference along n̂
 
 **Theorem 1.** Take any point on the near face and the matching point on the far face.
 The far point is higher by exactly Δt = t_far − t_near.
@@ -236,16 +242,17 @@ to the cathode surface (n̂·D ≠ 0). In practice they cross it at 78.7°–89.
 **Corollary 1a: the coats sit flush on the substrate.** The substrate's far face and the
 + coat's near face are computed from the same formula (offset +Althick/2 from the same
 cathode surface), so they are the same surface: there is no gap and no overlap. Their
-(x, y) corners agree to rounding error. Their z extents can differ by up to 2.0 nm,
-because each slab takes `halfz` from its own corner 0 (Assumption A). The same holds for
-the − coat.
+corners agree to double-precision rounding, including the z extents, which each slab
+takes from its own corner 0 (Assumption A). The same holds for the − coat.
 
 ---
 
-## 5. Theorem 2: true thickness
+## 5. Theorem 2: thickness at each point
 
-Theorem 1 measures along n̂, one fixed direction. The true thickness at a point is
-measured perpendicular to the plate at that point.
+Theorem 1 gives the height difference along n̂, one fixed direction for the whole plate.
+The thickness T at a point of the near face is the distance from that point to the far
+face, measured along the plate's local normal at that point. That direction changes from
+point to point, so T can differ slightly from Δt.
 
 **Flat case.** If the cathode quadrilateral were exactly flat, all four near-face corners
 would be at the same height. A weighted average of points in a plane stays in that
@@ -262,7 +269,7 @@ describe this:
   surface (about twice as large), because n̂ is the direction the offsets were built with.
 - **θ, obliquity**: the angle between a w-line and n̂, taken at the corners.
 
-The true thickness T differs from Δt through two small effects:
+The thickness T at a point differs from Δt through two small effects:
 
 1. A corner does not move straight along n̂. Its movement has a component Δt along n̂ and
    a sideways component of length Δt · tan θ. The difference between matching points is
@@ -372,8 +379,9 @@ How closely the script copies the C++ builder differs by part:
 - **Caps, side walls, front and back walls**: a simplified version. For the caps, the
   script uses a rectangular (u, v) range instead of the builder's per-corner edge push
   (§7). For side walls and front/back walls, it trims the w range with a fixed step
-  instead of the builder's per-corner offset. By Theorem 1 the thickness does not depend on either choice, but
-  these rows measure a slightly different solid from the one Geant4 builds.
+  instead of the builder's per-corner offset. By Theorem 1 the height difference along
+  n̂ does not depend on either choice, but these rows measure a slightly different solid
+  from the one Geant4 builds.
 
 The script does **not** create `G4GenericTrap` objects: Assumption B rests on reading the
 Geant4 source, not on a measurement. The numbers above were produced on 2026-09-29 from
@@ -574,7 +582,7 @@ The proof depends on five things in the code:
    between consecutive corners (Assumption B).
 5. **Parallel front and back faces**: Assumption A makes the offsets free of z and the
    end faces valid. Its residual is absorbed silently when `CellAbout` keeps only corner
-   0's z. Watch the audit row `Fact A z-slip` (currently ≤ 2.0·10⁻⁶ mm).
+   0's z. Watch the audit row `Fact A z-slip` (currently ≤ 4·10⁻¹³ mm, i.e. rounding).
 
 Everything else is the arithmetic of §4 and §5.
 
@@ -586,16 +594,16 @@ Everything else is the arithmetic of §4 and §5.
 |---|---|
 | module corners C_ijk | `SumoWorldCorners` (from `SumoWorkbookData.hh`), index i·4 + j·2 + k |
 | P(u,v,w) | `SumoVoxelGrid::LocalCorner`, `SumoVoxelGrid.cc:89-104` |
-| local frame, ẑ | `SumoVoxelGrid.cc:57-64` |
-| n̂ | `FaceNormal` (`SumoVoxelGrid.cc:113-119`), cached in `w_node_n_` (`:73-80`) |
-| w-line direction D and offset t·D/(n̂·D) | `WNodeShift`, `SumoVoxelGrid.cc:121-128` |
-| v-line offset for side walls and cap edges | `VSideShift`, `SumoVoxelGrid.cc:130-144` |
-| corners → `G4GenericTrap` input | `MakeCell` / `CellAbout`, `SumoVoxelGrid.cc:146-177`; `halfz` at `:161`; clockwise reordering at `:150-157` |
+| local frame, ẑ | `SumoVoxelGrid.cc:55-64` |
+| n̂ | `FaceNormal` (`SumoVoxelGrid.cc:113-119`), cached in `w_node_n_` (`:70-80`) |
+| w-line direction D and offset t·D/(n̂·D) | `WNodeShift`, `SumoVoxelGrid.cc:121-131` |
+| v-line offset for side walls and cap edges | `VSideShift`, `SumoVoxelGrid.cc:133-147` |
+| corners → `G4GenericTrap` input | `CellAbout` / `MakeCell`, `SumoVoxelGrid.cc:149-180`; `halfz` at `:164`; clockwise reordering at `:153-160` |
 | 8 corners of a slab | `cellOf`, `EndcapDetectorBuilder.cc:125-133` |
-| cathode surface w_c | `wc`, `EndcapDetectorBuilder.cc:166` |
-| cathode plate | `nodeSlab` and its three calls, `EndcapDetectorBuilder.cc:168-178` |
-| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:229-246` |
-| haube front and back walls | `zSlab`, `EndcapDetectorBuilder.cc:257-267` |
-| haube side walls | `vSlab`, `EndcapDetectorBuilder.cc:270-282` |
-| gas-face offsets | `SumoVoxelGrid.cc:40-41` (distances), `:204-220` (corners) |
-| clearance values | `DetectorConfig.hh:106-127` |
+| cathode surface w_c | `wc`, `EndcapDetectorBuilder.cc:167` |
+| cathode plate | `nodeSlab` and its three calls, `EndcapDetectorBuilder.cc:169-179` |
+| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:230-247` |
+| haube front and back walls | `zSlab`, `EndcapDetectorBuilder.cc:258-268` |
+| haube side walls | `vSlab`, `EndcapDetectorBuilder.cc:271-283` |
+| gas-face offsets | `SumoVoxelGrid.cc:39-40` (distances), `:207-223` (corners) |
+| clearance values | `DetectorConfig.hh:104-129` |
