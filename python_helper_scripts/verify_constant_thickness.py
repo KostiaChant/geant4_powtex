@@ -1,15 +1,15 @@
 """Independent numerical audit of the constant-thickness endcap construction.
 
 Re-implements, in the module-local frame, the per-corner offset recipe that SumoVoxelGrid
-(WNodeShift / VSideShift) and EndcapDetectorBuilder (w inset gap/2 + Althick + wall_seam)
+(PlaneNodeShift / WireSideShift) and EndcapDetectorBuilder (p inset gap/2 + Althick + wall_seam)
 use to grow the Al cathode, the B4C coats and the haube (Al shell + B4C lining) from the
 trilinear gas envelope. For every SUMO type and cassette it samples each wall, measures
 its thickness along the face normal and checks the deviation from Althick / Bthick --
 the numerical check of thickness_proof.md Theorem 2.
 
-Offset: d(t) = (t / (n̂·D)) · D, with D = LocalCorner(u,v,1) - LocalCorner(u,v,0) the
-per-corner lattice line and n̂ the node-quad normal, so each corner lands at normal
-distance t.
+Parameters: s (strip), w (wire), p (plane), each in [0, 1]; r(s, w, p) is the trilinear point.
+Offset: d(t) = (t / (n̂·D)) · D, with D = r(s,w,1) - r(s,w,0) the per-corner lattice line
+and n̂ the node-quad normal, so each corner lands at normal distance t.
 
 Geometry values are parsed from DetectorConfig.hh (read_headers.read_config). Prints a
 per-module worst-deviation table and exits nonzero if any wall, clearance or gap is out
@@ -25,12 +25,12 @@ cfg = read_config()
 CORNERS, NPLANES = read_envelope()
 AL, B = cfg.Althick, cfg.Bthick
 EPSI, EPSC = cfg.gas_side_margin_inner, cfg.gas_conv_gap
-DU, DV = cfg.gas_strip_margin, cfg.gas_wire_margin
+STRIP_MARGIN, WIRE_MARGIN = cfg.gas_strip_margin, cfg.gas_wire_margin
 NS = NW = 16                           # n_strips, n_wires
 
 
-def bilerp(c4, s, t):
-    return ((1-s)*(1-t)*c4[0] + s*(1-t)*c4[1] + (1-s)*t*c4[2] + s*t*c4[3])
+def bilerp(c4, a, b):
+    return ((1-a)*(1-b)*c4[0] + a*(1-b)*c4[1] + (1-a)*b*c4[2] + a*b*c4[3])
 
 
 UNIT = ((0., 1.), (0., 1.))
@@ -39,24 +39,24 @@ UNIT = ((0., 1.), (0., 1.))
 def pair_gap(face_a, face_b, fpa=UNIT, fpb=UNIT, nsamp=7):
     """Min/max separation of two bilinear faces, along face a's local normal.
 
-    Sampled at matched trilinear (u,v). Pass the faces' (u,v) footprints as fpa/fpb when they
+    Sampled at matched trilinear (s,w). Pass the faces' (s,w) footprints as fpa/fpb when they
     differ -- a gas voxel face spans one cell while the wall face it looks at spans the whole
-    module -- so the two faces are always evaluated at the same physical (u,v).
+    module -- so the two faces are always evaluated at the same physical (s,w).
     """
-    (ua, ua1), (va, va1) = fpa
-    (ub, ub1), (vb, vb1) = fpb
+    (sa, sa1), (wa, wa1) = fpa
+    (sb, sb1), (wb, wb1) = fpb
     vals = []
-    for s in np.linspace(0, 1, nsamp):
-        for t in np.linspace(0, 1, nsamp):
-            sb = (ua + s*(ua1-ua) - ub) / (ub1-ub)
-            tb = (va + t*(va1-va) - vb) / (vb1-vb)
-            a = bilerp(face_a, s, t)
-            b = bilerp(face_b, sb, tb)
-            ds = (1-t)*(face_a[1]-face_a[0]) + t*(face_a[3]-face_a[2])
-            dt = (1-s)*(face_a[2]-face_a[0]) + s*(face_a[3]-face_a[1])
-            n = np.cross(ds, dt)
+    for a in np.linspace(0, 1, nsamp):
+        for b in np.linspace(0, 1, nsamp):
+            a_on_b = (sa + a*(sa1-sa) - sb) / (sb1-sb)
+            b_on_b = (wa + b*(wa1-wa) - wb) / (wb1-wb)
+            pa = bilerp(face_a, a, b)
+            pb = bilerp(face_b, a_on_b, b_on_b)
+            da = (1-b)*(face_a[1]-face_a[0]) + b*(face_a[3]-face_a[2])
+            db = (1-a)*(face_a[2]-face_a[0]) + a*(face_a[3]-face_a[1])
+            n = np.cross(da, db)
             n /= np.linalg.norm(n)
-            vals.append(abs((b-a) @ n))
+            vals.append(abs((pb-pa) @ n))
     return min(vals), max(vals)
 
 
@@ -69,15 +69,15 @@ for idx in range(5):
 
     # tri() and the local frame re-derive SumoVoxelGrid's recipe on purpose: a check that
     # imports the code it checks proves nothing.
-    def tri(u, v, w):
+    def tri(s, w, p):
         out = np.zeros(3)
-        for i in (0, 1):
-            wu = u if i else 1-u
-            for j in (0, 1):
-                wv = v if j else 1-v
-                for k in (0, 1):
-                    ww = w if k else 1-w
-                    out += wu*wv*ww*c8[i*4+j*2+k]
+        for i_s in (0, 1):
+            f_s = s if i_s else 1-s
+            for i_w in (0, 1):
+                f_w = w if i_w else 1-w
+                for i_p in (0, 1):
+                    f_p = p if i_p else 1-p
+                    out += f_s*f_w*f_p*c8[i_s*4+i_w*2+i_p]
         return out
 
     V, H = c8[:4].mean(0), c8[4:].mean(0)
@@ -85,46 +85,46 @@ for idx in range(5):
     origin = c8.mean(0)
     z = np.cross(c8[1]-c8[0], c8[2]-c8[0]); z /= np.linalg.norm(z)
     if z @ (H-V) < 0: z = -z
-    wd = A-I; y = wd-(wd@z)*z; y /= np.linalg.norm(y)
+    wire_dir = A-I; y = wire_dir-(wire_dir@z)*z; y /= np.linalg.norm(y)
     x = np.cross(y, z)
     R = np.column_stack([x, y, z])
-    local = lambda u, v, w: R.T @ (tri(u, v, w) - origin)
+    local = lambda s, w, p: R.T @ (tri(s, w, p) - origin)
     d_strip = (H-V) @ z
     d_wire = np.linalg.norm(local(.5, 1, .5) - local(.5, 0, .5))
-    tw = local(.5, .5, 1) - local(.5, .5, 0)
-    a_dir = local(.5, 1., .5) - local(.5, 0., .5)
+    toward_p = local(.5, .5, 1) - local(.5, .5, 0)
+    wire_dir_local = local(.5, 1., .5) - local(.5, 0., .5)
 
-    def node_n(e):
-        w = e/n_planes
-        q = [local(0, 0, w), local(1, 0, w), local(1, 1, w), local(0, 1, w)]
+    def node_n(P):
+        p = P/n_planes
+        q = [local(0, 0, p), local(1, 0, p), local(1, 1, p), local(0, 1, p)]
         n = np.cross(q[2]-q[0], q[3]-q[1]); n /= np.linalg.norm(n)
-        return n if n@tw > 0 else -n
+        return n if n@toward_p > 0 else -n
 
-    def wshift(e, t, u, v):
-        D = local(u, v, 1.) - local(u, v, 0.)
-        return (t / (node_n(e) @ D)) * D
+    def plane_node_shift(P, t, s, w):
+        D = local(s, w, 1.) - local(s, w, 0.)
+        return (t / (node_n(P) @ D)) * D
 
-    def vside_n(side, w0, w1):
-        q = [local(0, side, w0), local(1, side, w0), local(1, side, w1), local(0, side, w1)]
+    def side_n(side, p0, p1):
+        q = [local(0, side, p0), local(1, side, p0), local(1, side, p1), local(0, side, p1)]
         n = np.cross(q[2]-q[0], q[3]-q[1]); n /= np.linalg.norm(n)
-        hint = -a_dir if side == 0 else a_dir
+        hint = -wire_dir_local if side == 0 else wire_dir_local
         return n if n@hint > 0 else -n
 
-    def vshift(side, w0, w1, t, u, w):
-        n = vside_n(side, w0, w1)
-        D = local(u, 1., w) - local(u, 0., w)
+    def wire_side_shift(side, p0, p1, t, s, p):
+        n = side_n(side, p0, p1)
+        D = local(s, 1., p) - local(s, 0., p)
         if side == 0: D = -D
         return (t / (n @ D)) * D
 
-    def wparam_inset(e, t):
+    def plane_param_inset(P, t):
         # t is the wall/coat target (gap/2 + Althick[+ Bthick]); EndcapDetectorBuilder adds
         # wall_seam to both, which keeps the wall end off the cap's inner face.
-        n = node_n(e)
-        g = min(n @ (local(i, j, 1) - local(i, j, 0)) for i in (0, 1) for j in (0, 1))
+        n = node_n(P)
+        g = min(n @ (local(i_s, i_w, 1) - local(i_s, i_w, 0)) for i_s in (0, 1) for i_w in (0, 1))
         return (t + cfg.wall_seam) / g
 
-    pu_conv, pu_wall = B/d_strip, (B+AL)/d_strip
-    pv_conv, pv_wall = B/d_wire, (B+AL)/d_wire
+    ds_conv, ds_wall = B/d_strip, (B+AL)/d_strip
+    dw_conv, dw_wall = B/d_wire, (B+AL)/d_wire
     t_gc, t_gb = AL/2 + B + EPSI, GAP/2 + AL + B + EPSC
     worst = {}
     # Fact A residual: CellAbout takes halfz from corner 0 alone and drops the other three
@@ -132,8 +132,8 @@ for idx in range(5):
     # This is the one measured assumption the whole proof rests on -- track what it absorbs.
     flat = 0.
 
-    def znonflat(e, wn, u, vts):
-        zs = [(local(u, v, wn) + wshift(e, t, u, v))[2] for v, t in vts]
+    def znonflat(P, p_node, s, wts):
+        zs = [(local(s, w, p_node) + plane_node_shift(P, t, s, w))[2] for w, t in wts]
         return max(zs) - min(zs)
 
     def rec(label, lohi, nominal):
@@ -142,132 +142,134 @@ for idx in range(5):
         if label not in worst or err > worst[label][0]:
             worst[label] = (err, nominal)
 
-    def wface(e, wn, t, uc, vc):
-        """node-plane face: 4 corners (bilerp order) at footprint (uc0,uc1)x(vc0,vc1)."""
-        return [local(u, v, wn) + wshift(e, t, u, v)
-                for v in vc for u in uc]
+    def node_face(P, p_node, t, sc, wc):
+        """node-plane face: 4 corners (bilerp order) at footprint (sc0,sc1)x(wc0,wc1)."""
+        return [local(s, w, p_node) + plane_node_shift(P, t, s, w)
+                for w in wc for s in sc]
 
-    def vface(side, w0, w1, t, uc, wc):
-        return [local(u, side, w) + vshift(side, w0, w1, t, u, w)
-                for w in wc for u in uc]
+    def side_face(side, p0, p1, t, sc, pc):
+        return [local(s, side, p) + wire_side_shift(side, p0, p1, t, s, p)
+                for p in pc for s in sc]
 
-    for k in range(n_planes//2):
-        wc_, wl, wh = (2*k+1)/n_planes, 2*k/n_planes, (2*k+2)/n_planes
-        ec, e_lo, e_hi = 2*k+1, 2*k, 2*k+2
+    for K in range(n_planes//2):
+        p_cath, p_lo, p_hi = (2*K+1)/n_planes, 2*K/n_planes, (2*K+2)/n_planes
+        P_cath, P_lo, P_hi = 2*K+1, 2*K, 2*K+2
         # cathode stack
-        uc, vc = (0., 1.), (0., 1.)
-        rec("cathode Al", pair_gap(wface(ec, wc_, -AL/2, uc, vc),
-                                   wface(ec, wc_, AL/2, uc, vc)), AL)
-        rec("cathode B4C", pair_gap(wface(ec, wc_, AL/2, uc, vc),
-                                    wface(ec, wc_, AL/2+B, uc, vc)), B)
-        for u in uc:  # substrate z-polygons: (v, t) of the four lateral corners
-            flat = max(flat, znonflat(ec, wc_, u,
+        sc, wc = (0., 1.), (0., 1.)
+        rec("cathode Al", pair_gap(node_face(P_cath, p_cath, -AL/2, sc, wc),
+                                   node_face(P_cath, p_cath, AL/2, sc, wc)), AL)
+        rec("cathode B4C", pair_gap(node_face(P_cath, p_cath, AL/2, sc, wc),
+                                    node_face(P_cath, p_cath, AL/2+B, sc, wc)), B)
+        for s in sc:  # substrate z-polygons: (w, t) of the four lateral corners
+            flat = max(flat, znonflat(P_cath, p_cath, s,
                                       ((0, -AL/2), (1, -AL/2), (1, AL/2), (0, AL/2))))
         # caps at both boundary nodes
-        for e, wn, sg in ((e_lo, wl, +1), (e_hi, wh, -1)):
-            ucW, vcW = (-pu_wall, 1+pu_wall), (-pv_wall, 1+pv_wall)
-            ucB, vcB = (-pu_conv, 1+pu_conv), (-pv_conv, 1+pv_conv)
-            for u in ucW:
-                flat = max(flat, znonflat(e, wn, u,
-                                          ((-pv_wall, sg*GAP/2), (1+pv_wall, sg*GAP/2),
-                                           (1+pv_wall, sg*(GAP/2+AL)), (-pv_wall, sg*(GAP/2+AL)))))
-            rec("haube Al cap", pair_gap(wface(e, wn, sg*GAP/2, ucW, vcW),
-                                         wface(e, wn, sg*(GAP/2+AL), ucW, vcW)), AL)
-            rec("lining B4C cap", pair_gap(wface(e, wn, sg*(GAP/2+AL), ucB, vcB),
-                                           wface(e, wn, sg*(GAP/2+AL+B), ucB, vcB)), B)
-        # side walls, Al and B4C lining (w-trimmed footprints)
-        wbl, wbh = wl + wparam_inset(e_lo, GAP/2+AL), wh - wparam_inset(e_hi, GAP/2+AL)
-        wcl, wch = wl + wparam_inset(e_lo, GAP/2+AL+B), wh - wparam_inset(e_hi, GAP/2+AL+B)
+        for P, p_node, sg in ((P_lo, p_lo, +1), (P_hi, p_hi, -1)):
+            scW, wcW = (-ds_wall, 1+ds_wall), (-dw_wall, 1+dw_wall)
+            scB, wcB = (-ds_conv, 1+ds_conv), (-dw_conv, 1+dw_conv)
+            for s in scW:
+                flat = max(flat, znonflat(P, p_node, s,
+                                          ((-dw_wall, sg*GAP/2), (1+dw_wall, sg*GAP/2),
+                                           (1+dw_wall, sg*(GAP/2+AL)), (-dw_wall, sg*(GAP/2+AL)))))
+            rec("haube Al cap", pair_gap(node_face(P, p_node, sg*GAP/2, scW, wcW),
+                                         node_face(P, p_node, sg*(GAP/2+AL), scW, wcW)), AL)
+            rec("lining B4C cap", pair_gap(node_face(P, p_node, sg*(GAP/2+AL), scB, wcB),
+                                           node_face(P, p_node, sg*(GAP/2+AL+B), scB, wcB)), B)
+        # side walls, Al and B4C lining (p-trimmed footprints)
+        pbl = p_lo + plane_param_inset(P_lo, GAP/2+AL)
+        pbh = p_hi - plane_param_inset(P_hi, GAP/2+AL)
+        pcl = p_lo + plane_param_inset(P_lo, GAP/2+AL+B)
+        pch = p_hi - plane_param_inset(P_hi, GAP/2+AL+B)
         for side in (0, 1):
-            rec("haube Al v-wall",
-                pair_gap(vface(side, wl, wh, B, (-pu_conv, 1+pu_conv), (wbl, wbh)),
-                         vface(side, wl, wh, B+AL, (-pu_conv, 1+pu_conv), (wbl, wbh))), AL)
-            rec("lining B4C v-wall",
-                pair_gap(vface(side, wl, wh, 0., (0., 1.), (wcl, wch)),
-                         vface(side, wl, wh, B, (0., 1.), (wcl, wch))), B)
+            rec("haube Al side wall",
+                pair_gap(side_face(side, p_lo, p_hi, B, (-ds_conv, 1+ds_conv), (pbl, pbh)),
+                         side_face(side, p_lo, p_hi, B+AL, (-ds_conv, 1+ds_conv), (pbl, pbh))), AL)
+            rec("lining B4C side wall",
+                pair_gap(side_face(side, p_lo, p_hi, 0., (0., 1.), (pcl, pch)),
+                         side_face(side, p_lo, p_hi, B, (0., 1.), (pcl, pch))), B)
         # front/back walls: thickness is the z-extent CellAbout derives from the corners, so
-        # measure it off local() rather than re-evaluating (pu_wall-pu_conv)*d_strip, which
+        # measure it off local() rather than re-evaluating (ds_wall-ds_conv)*d_strip, which
         # is AL by construction and would test nothing. The spread over the four corners is
         # the Fact A residual (d_strip uses the quad centroids, a corner sits marginally off
         # them).
-        def zext(uA, uB, pv, wA, wB):
-            zs = [local(uB, v, w)[2] - local(uA, v, w)[2]
-                  for v, w in ((-pv, wA), (1+pv, wA), (1+pv, wB), (-pv, wB))]
+        def zext(sA, sB, dw, pA, pB):
+            zs = [local(sB, w, p)[2] - local(sA, w, p)[2]
+                  for w, p in ((-dw, pA), (1+dw, pA), (1+dw, pB), (-dw, pB))]
             return min(zs), max(zs)
-        rec("haube Al front/back", zext(-pu_wall, -pu_conv, pv_wall, wbl, wbh), AL)
-        rec("lining B4C front/back", zext(-pu_conv, 0., pv_conv, wcl, wch), B)
+        rec("haube Al front/back", zext(-ds_wall, -ds_conv, dw_wall, pbl, pbh), AL)
+        rec("lining B4C front/back", zext(-ds_conv, 0., dw_conv, pcl, pch), B)
         # gas clearances for corner + central voxels, both sides
-        du, dv = DU/d_strip, DV/d_wire
-        for (S, a) in ((0, 0), (7, 7), (15, 15), (0, 15), (15, 0)):
-            ug = (S/NS+du, (S+1)/NS-du)
-            vg = (a/NW+dv, (a+1)/NW-dv)
+        ds, dw = STRIP_MARGIN/d_strip, WIRE_MARGIN/d_wire
+        for (S, W) in ((0, 0), (7, 7), (15, 15), (0, 15), (15, 0)):
+            s_cell = (S/NS+ds, (S+1)/NS-ds)
+            w_cell = (W/NW+dw, (W+1)/NW-dw)
             for sd in (0, 1):
-                e = 2*k+sd
+                P = 2*K+sd
                 t_lo = t_gb if sd == 0 else t_gc
                 t_hi = t_gc if sd == 0 else t_gb
-                glo = wface(e, e/n_planes, t_lo, ug, vg)
-                ghi = wface(e+1, (e+1)/n_planes, -t_hi, ug, vg)
+                glo = node_face(P, P/n_planes, t_lo, s_cell, w_cell)
+                ghi = node_face(P+1, (P+1)/n_planes, -t_hi, s_cell, w_cell)
                 # The facing wall surfaces are AS BUILT, on their own footprints: the cathode
                 # coat spans the full (0,1)^2, the haube lining the extrapolated cap footprint.
-                # Both differ from the gas cell's, so pair_gap maps through (u,v).
-                fg = (ug, vg)
+                # Both differ from the gas cell's, so pair_gap maps through (s,w).
+                fg = (s_cell, w_cell)
                 ff = ((0., 1.), (0., 1.))
-                fv = ((-pu_conv, 1+pu_conv), (-pv_conv, 1+pv_conv))
+                fv = ((-ds_conv, 1+ds_conv), (-dw_conv, 1+dw_conv))
                 if sd == 0:
                     rec("gas-cavity eps",
-                        pair_gap(glo, wface(e, e/n_planes, GAP/2+AL+B, *fv), fg, fv), EPSC)
+                        pair_gap(glo, node_face(P, P/n_planes, GAP/2+AL+B, *fv), fg, fv), EPSC)
                     rec("gas-coat eps",
-                        pair_gap(ghi, wface(e+1, (e+1)/n_planes, -(AL/2+B), *ff), fg, ff), EPSI)
+                        pair_gap(ghi, node_face(P+1, (P+1)/n_planes, -(AL/2+B), *ff), fg, ff), EPSI)
                 else:
                     rec("gas-coat eps",
-                        pair_gap(glo, wface(e, e/n_planes, AL/2+B, *ff), fg, ff), EPSI)
+                        pair_gap(glo, node_face(P, P/n_planes, AL/2+B, *ff), fg, ff), EPSI)
                     rec("gas-cavity eps",
-                        pair_gap(ghi, wface(e+1, (e+1)/n_planes, -(GAP/2+AL+B), *fv), fg, fv), EPSC)
+                        pair_gap(ghi, node_face(P+1, (P+1)/n_planes, -(GAP/2+AL+B), *fv), fg, fv), EPSC)
         # inter-cassette air gap
-        if k+1 < n_planes//2:
-            e = 2*k+2
-            uc4, vc4 = (0., 1.), (0., 1.)
+        if K+1 < n_planes//2:
+            P = 2*K+2
+            sc4, wc4 = (0., 1.), (0., 1.)
             rec("inter-cassette gap",
-                pair_gap(wface(e, e/n_planes, -GAP/2, uc4, vc4),
-                         wface(e, e/n_planes, GAP/2, uc4, vc4)), GAP)
+                pair_gap(node_face(P, P/n_planes, -GAP/2, sc4, wc4),
+                         node_face(P, P/n_planes, GAP/2, sc4, wc4)), GAP)
     # ── Theorem 2 inputs: quad non-planarity delta, normal spread alpha vs the cached face
     # normal, lattice obliquity theta, and the resulting |T-dt|/dt bound. Measured for the
-    # w-node quads (cathode + caps) and, separately, the side-wall bands (one per cassette).
+    # p-node quads (cathode + caps) and, separately, the side-wall bands (one per cassette).
     def quad_stats(q, n):
         pl = np.cross(q[1]-q[0], q[3]-q[0]); pl /= np.linalg.norm(pl)
-        a = 0.
-        for s in np.linspace(0, 1, 5):
-            for t in np.linspace(0, 1, 5):
-                ds = (1-t)*(q[1]-q[0]) + t*(q[2]-q[3])
-                dt = (1-s)*(q[3]-q[0]) + s*(q[2]-q[1])
-                nn = np.cross(ds, dt); nn /= np.linalg.norm(nn)
-                a = max(a, np.degrees(np.arccos(min(1., abs(nn @ n)))))
-        return abs(pl @ (q[2]-q[0])), a
+        alpha = 0.
+        for a in np.linspace(0, 1, 5):
+            for b in np.linspace(0, 1, 5):
+                da = (1-b)*(q[1]-q[0]) + b*(q[2]-q[3])
+                db = (1-a)*(q[3]-q[0]) + a*(q[2]-q[1])
+                nn = np.cross(da, db); nn /= np.linalg.norm(nn)
+                alpha = max(alpha, np.degrees(np.arccos(min(1., abs(nn @ n)))))
+        return abs(pl @ (q[2]-q[0])), alpha
 
     def obliq(n, D):
         return np.degrees(np.arccos(abs(n @ D) / np.linalg.norm(D)))
 
     def bound(th, al):
-        r = np.radians(al)
-        return (np.tan(np.radians(th))*np.tan(r) + .5*r*r) * 100
+        al_rad = np.radians(al)
+        return (np.tan(np.radians(th))*np.tan(al_rad) + .5*al_rad*al_rad) * 100
 
     nd = na = 0.; nth = []
-    for e in range(n_planes+1):
-        w = e/n_planes
-        n = node_n(e)
-        d, a = quad_stats([local(0, 0, w), local(1, 0, w), local(1, 1, w), local(0, 1, w)], n)
-        nd, na = max(nd, d), max(na, a)
-        nth += [obliq(n, local(i, j, 1.)-local(i, j, 0.)) for i in (0, 1) for j in (0, 1)]
+    for P in range(n_planes+1):
+        p = P/n_planes
+        n = node_n(P)
+        d, alpha = quad_stats([local(0, 0, p), local(1, 0, p), local(1, 1, p), local(0, 1, p)], n)
+        nd, na = max(nd, d), max(na, alpha)
+        nth += [obliq(n, local(i_s, i_w, 1.)-local(i_s, i_w, 0.)) for i_s in (0, 1) for i_w in (0, 1)]
     bd = ba = 0.; bth = []
-    for k in range(n_planes//2):
-        w0, w1 = 2*k/n_planes, (2*k+2)/n_planes
+    for K in range(n_planes//2):
+        p0, p1 = 2*K/n_planes, (2*K+2)/n_planes
         for side in (0, 1):
-            n = vside_n(side, w0, w1)
-            d, a = quad_stats([local(0, side, w0), local(1, side, w0),
-                               local(1, side, w1), local(0, side, w1)], n)
-            bd, ba = max(bd, d), max(ba, a)
-            bth += [obliq(n, local(u, 1., w)-local(u, 0., w))
-                    for u in (0, 1) for w in (w0, w1)]
+            n = side_n(side, p0, p1)
+            d, alpha = quad_stats([local(0, side, p0), local(1, side, p0),
+                                   local(1, side, p1), local(0, side, p1)], n)
+            bd, ba = max(bd, d), max(ba, alpha)
+            bth += [obliq(n, local(s, 1., p)-local(s, 0., p))
+                    for s in (0, 1) for p in (p0, p1)]
     theo[m] = (nd, na, min(nth), max(nth), bound(max(nth), na),
                bd, ba, max(bth), bound(max(bth), ba), flat)
     results[m] = worst
@@ -329,7 +331,7 @@ for m, w in results.items():
                 print(f"! SUMO{m} {lab}: {err*nom*1e6:.2f} nm deviation exceeds 10 nm")
                 fail = True
             continue
-        lim = bb if "v-wall" in lab else nb
+        lim = bb if "side wall" in lab else nb
         if err > lim * 1.05:
             print(f"! SUMO{m} {lab}: {err*100:.4f}% exceeds bound {lim*100:.4f}%")
             fail = True

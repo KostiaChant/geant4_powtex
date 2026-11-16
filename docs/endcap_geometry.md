@@ -106,18 +106,19 @@ Given a module's 8 corners (keyed `VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR` — s
 corner-index convention below), build the **node lattice**:
 
 ```
-N(i, j, k) = trilinear(corners, i/16, j/16, k/n_planes)     i, j = 0..16,  k = 0..n_planes
+N(S, W, P) = r(S/n_strips, W/n_wires, P/n_planes)     S, W = 0..16,  P = 0..n_planes
 ```
 
-where `n_planes` is the number of anode planes (2 per physical cassette) and `trilinear` is
-the standard 3-linear interpolation of the 8 corner vectors at parameters `(u, v, w) ∈ [0,1]³`.
+where `n_strips = n_wires = 16`, `n_planes` is the number of anode planes (2 per physical
+cassette) and `r(s, w, p)` is the standard 3-linear interpolation of the 8 corner vectors at
+parameters `(s, w, p) ∈ [0,1]³` (strip, wire, plane).
 
-- **Voxel shape**: voxel `(strip s, wire a, plane e)`'s 8 corners are the 8 adjacent nodes
-  `(s..s+1, a..a+1, e..e+1)`. This is the `G4GenericTrap` input — 8 corner points, no
+- **Voxel shape**: voxel `(strip S, wire W, plane P)`'s 8 corners are the 8 adjacent nodes
+  `(S..S+1, W..W+1, P..P+1)`. This is the `G4GenericTrap` input — 8 corner points, no
   fitting.
-- **Voxel center**: the cell center, i.e. `trilinear(corners, (s+½)/16, (a+½)/16, (e+½)/n_planes)`
+- **Voxel center**: the cell center, i.e. `r((S+½)/n_strips, (W+½)/n_wires, (P+½)/n_planes)`
   — equivalently the mean of the 8 shape corners above.
-- **Cassette** `k` occupies planes `e ∈ {2k, 2k+1}` (two anode planes per physical
+- **Cassette** `K` occupies planes `P ∈ {2K, 2K+1}` (two anode planes per physical
   cassette).
 
 The recipe needs **no per-module fit parameters** and **no per-cassette placement
@@ -134,12 +135,12 @@ The 8 corners are named by octant (German, from the workbook):
 
 | token | meaning | grid axis | index 0 | index 1 |
 |---|---|---|---|---|
-| V / H | Vorne / Hinten (front/back) | strip `s`, parameter `u` | V → u=0 | H → u=1 |
-| I / A | Innen / Außen (inner/outer) | wire `a`, parameter `v` | I → v=0 | A → v=1 |
-| L / R | Links / Rechts (left/right) | plane `e`, parameter `w` | L → w=0 | R → w=1 |
+| V / H | Vorne / Hinten (front/back) | strip `S`, parameter `s` | V → s=0 | H → s=1 |
+| I / A | Innen / Außen (inner/outer) | wire `W`, parameter `w` | I → w=0 | A → w=1 |
+| L / R | Links / Rechts (left/right) | plane `P`, parameter `p` | L → p=0 | R → p=1 |
 
-So `VIL` is the corner of voxel (s=0, a=0, e=0) and `HAR` the corner of voxel
-(s=15, a=15, e=n_planes−1). Header order is `i*4 + j*2 + k` for (i, j, k) = (strip, wire, plane)
+So `VIL` is the corner of voxel (S=0, W=0, P=0) and `HAR` the corner of voxel
+(S=15, W=15, P=n_planes−1). Header order is `is*4 + iw*2 + ip` for (is, iw, ip) = (strip, wire, plane)
 in {0, 1}: `VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR`.
 
 ## Frame and world placement
