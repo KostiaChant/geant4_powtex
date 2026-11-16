@@ -102,7 +102,8 @@ struct SumoConfig
   G4int n_wires  = 16;
 
   // Numerical clearances: no physics, they only keep volume faces from coinciding
-  // (Geant4 treats faces closer than kCarTolerance = 1 nm as one surface).
+  // (Geant4 treats a point within kCarTolerance/2 = 0.5 pm of a face as lying on it;
+  // kCarTolerance = 1e-9 mm by default).
   // Minimum 1 um each; at 0.1 um the overlap census reports cap/wall overlaps.
   // Verify changes with verify_constant_thickness.py, check_wall_closure.py and
   // macros/check_endcap_overlaps_census.mac.

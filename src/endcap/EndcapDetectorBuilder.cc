@@ -161,8 +161,9 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
             place(grid.Logical(k, S, a, side), grid.Center(k, S, a, side));
 
       // ── Central cathode (Al substrate + B4C coat on each face) at the cathode node ──
-      // Each part is a slab between two parallel offsets of the cathode-node plane, so
-      // its thickness is exactly Althick / Bthick over the whole face.
+      // Each part is a slab between two offsets of the cathode-node surface. At each
+      // point of a slab face, the distance to the other face along the local normal at
+      // that point is Althick / Bthick to within 1e-5 relative (docs/thickness_proof.md §5).
       const G4double wc = double(2 * k + 1) / Nc;  // cathode node (cassette centre in w)
       const G4int ec = 2 * k + 1;
       auto nodeSlab = [&](G4double t_near, G4double t_far) {
