@@ -16,7 +16,7 @@ the delivered +61.661 to -61.661.
 Corner names (German, by octant) map onto the (strip, wire, plane) index cube:
   V/H  Vorne/Hinten  (front/back)  -> strip axis   V = strip 0,  H = strip 15
   I/A  Innen/Aussen  (inner/outer) -> wire axis    I = wire 0,   A = wire 15
-  L/R  Links/Rechts  (left/right)  -> plane axis   L = plane 0,  R = plane Nc-1
+  L/R  Links/Rechts  (left/right)  -> plane axis   L = plane 0,  R = plane n_planes-1
 Canonical header order (index 0..7): VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR,
 i.e. ``i*4 + j*2 + k`` for (i, j, k) = (strip, wire, plane) in {0, 1} -- the ordering
 ``SumoVoxelGrid::LocalCorner`` relies on.

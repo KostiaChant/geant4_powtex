@@ -7,7 +7,7 @@
 //
 // Every voxel is the exact TRILINEAR cell of the module's 8 corners:
 //   voxel (strip S, wire a, plane e) spans nodes (S..S+1, a..a+1, e..e+1)
-//   in parameter space (u=S/16, v=a/16, w=e/Nc), evaluated by LocalCorner().
+//   in parameter space (u=S/16, v=a/16, w=e/n_planes), evaluated by LocalCorner().
 // cassette k occupies planes {2k, 2k+1} straddling its central cathode.
 //
 // Because the module's front (V) and back (H) corner faces are parallel planes, 

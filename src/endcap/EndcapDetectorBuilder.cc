@@ -95,8 +95,8 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
   G4int sumoT = 0;  // SUMO module type 1..5 (= array index + 1)
   for (const SumoModuleConfig& module : config_.modules) {
     ++sumoT;
-    const G4int cass = module.cassettes;
-    const G4int Nc = module.n_planes;
+    const G4int n_cassettes = module.cassettes;
+    const G4int n_planes = module.n_planes;
 
     // Trilinear gas voxel grid for this module type (all cassettes, module-local frame).
     SumoVoxelGrid grid(module, SumoWorldCorners(sumoT - 1), sumoT, tag_, Althick,
@@ -132,7 +132,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       return grid.MakeCell(pn, pf);
     };
 
-    for (G4int k = 0; k < cass; ++k) {
+    for (G4int k = 0; k < n_cassettes; ++k) {
       G4AssemblyVolume* cassette = new G4AssemblyVolume();
       const G4String sfx = "_" + tag_ + "_M" + std::to_string(sumoT) + "_K" +
                            std::to_string(k);
@@ -164,7 +164,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       // Each part is a slab between two offsets of the cathode-node surface. At each
       // point of a slab face, the distance to the other face along the local normal at
       // that point is Althick / Bthick to within 1e-5 relative (docs/thickness_proof.md §5).
-      const G4double wc = double(2 * k + 1) / Nc;  // cathode node (cassette centre in w)
+      const G4double wc = double(2 * k + 1) / n_planes;  // cathode node (cassette centre in w)
       const G4int ec = 2 * k + 1;
       auto nodeSlab = [&](G4double t_near, G4double t_far) {
         const G4double cv[4] = {0., 1., 1., 0.};
@@ -201,7 +201,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       //   - side walls (v):    from the side faces, outward
       //   - front/back (u):    at fixed local z
       // Side, front and back walls stop wall_seam short of the caps.
-      const G4double w_lo = double(2 * k) / Nc, w_hi = double(2 * k + 2) / Nc;
+      const G4double w_lo = double(2 * k) / n_planes, w_hi = double(2 * k + 2) / n_planes;
       const G4int e_lo = 2 * k, e_hi = 2 * k + 2;
       const G4double gap2 = config_.cassette_gap[sumoT - 1] / 2;
       // w-end targets for the slabs that butt into a cap: just inside its Al / B4C face.

@@ -46,7 +46,7 @@ SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module,
   const G4ThreeVector I = (WorldCorner(0) + WorldCorner(1) + WorldCorner(4) + WorldCorner(5)) / 4.;  // wire 0
   const G4ThreeVector A = (WorldCorner(2) + WorldCorner(3) + WorldCorner(6) + WorldCorner(7)) / 4.;  // wire 15
   const G4ThreeVector L = (WorldCorner(0) + WorldCorner(2) + WorldCorner(4) + WorldCorner(6)) / 4.;  // plane 0
-  const G4ThreeVector R = (WorldCorner(1) + WorldCorner(3) + WorldCorner(5) + WorldCorner(7)) / 4.;  // plane Nc-1
+  const G4ThreeVector R = (WorldCorner(1) + WorldCorner(3) + WorldCorner(5) + WorldCorner(7)) / 4.;  // plane n_planes-1
 
   origin_ = G4ThreeVector();
   for (G4int c = 0; c < 8; ++c) origin_ += WorldCorner(c);
@@ -185,16 +185,16 @@ void SumoVoxelGrid::Build(G4Material* gas_mat, const G4Colour& side0_vis,
   const G4VisAttributes* vis0 = new G4VisAttributes(side0_vis);
   const G4VisAttributes* vis1 = new G4VisAttributes(side1_vis);
 
-  const G4int cass = module_.cassettes;
-  logical_.assign(cass, std::vector<std::vector<std::vector<G4LogicalVolume*>>>(
-                            n_strips_, std::vector<std::vector<G4LogicalVolume*>>(
-                                           n_wires_, std::vector<G4LogicalVolume*>(2, nullptr))));
+  const G4int n_cassettes = module_.cassettes;
+  logical_.assign(n_cassettes, std::vector<std::vector<std::vector<G4LogicalVolume*>>>(
+                                   n_strips_, std::vector<std::vector<G4LogicalVolume*>>(
+                                                  n_wires_, std::vector<G4LogicalVolume*>(2, nullptr))));
 
   const G4double du = DParam(0, strip_margin_);
   const G4double dv = DParam(1, wire_margin_);
-  const G4int Np = module_.n_planes;
+  const G4int n_planes = module_.n_planes;
 
-  for (G4int k = 0; k < cass; ++k) {
+  for (G4int k = 0; k < n_cassettes; ++k) {
     for (G4int S = 0; S < n_strips_; ++S) {
       for (G4int a = 0; a < n_wires_; ++a) {
         for (G4int side = 0; side < 2; ++side) {
@@ -210,7 +210,7 @@ void SumoVoxelGrid::Build(G4Material* gas_mat, const G4Colour& side0_vis,
           const G4double u1 = double(S + 1) / n_strips_ - du;
           const G4double v0 = double(a) / n_wires_ + dv;
           const G4double v1 = double(a + 1) / n_wires_ - dv;
-          const G4double w_lo = double(e) / Np, w_hi = double(e + 1) / Np;
+          const G4double w_lo = double(e) / n_planes, w_hi = double(e + 1) / n_planes;
           // Lateral corners, cyclic: (v0,lo), (v1,lo), (v1,hi), (v0,hi).
           const G4double cv[4] = {v0, v1, v1, v0};
           const G4double cw[4] = {w_lo, w_lo, w_hi, w_hi};

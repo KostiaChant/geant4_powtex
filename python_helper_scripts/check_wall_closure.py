@@ -85,13 +85,13 @@ class Module:
 
     Grid positions run from 0 to 1 in three directions: u steps from strip to strip (front
     face V to back face H), v from wire to wire (inner I to outer A), and w across all gas
-    planes of the module (L to R). Plane boundary e sits at w = e / Np. All points are
+    planes of the module (L to R). Plane boundary e sits at w = e / n_planes. All points are
     returned in the module's own coordinate frame.
     """
 
     def __init__(self, corners, n_planes):
         self.C = corners
-        self.Np = n_planes
+        self.n_planes = n_planes
         # Module frame: origin at the centre of the 8 corners; z along the common normal of
         # the front and back faces; y along the wire direction, made perpendicular to z.
         self.origin = corners.mean(0)
@@ -107,12 +107,12 @@ class Module:
         self.Rinv = np.column_stack([x, y, z]).T
         self.d_strip = (H - V) @ z
         self.d_wire = np.linalg.norm(A - I)
-        # Unit normal of every plane boundary e = 0..Np, pointing towards increasing w.
+        # Unit normal of every plane boundary e = 0..n_planes, pointing towards increasing w.
         toward_w = self.at(.5, .5, 1.) - self.at(.5, .5, 0.)
         self.wn = [self._quad_normal(
-            [self.at(0, 0, e / self.Np), self.at(1, 0, e / self.Np),
-             self.at(1, 1, e / self.Np), self.at(0, 1, e / self.Np)], toward_w)
-            for e in range(self.Np + 1)]
+            [self.at(0, 0, e / self.n_planes), self.at(1, 0, e / self.n_planes),
+             self.at(1, 1, e / self.n_planes), self.at(0, 1, e / self.n_planes)], toward_w)
+            for e in range(self.n_planes + 1)]
 
     def at(self, u, v, w):
         """Point at grid position (u, v, w): trilinear interpolation of the 8 corners."""
@@ -160,7 +160,7 @@ def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
     Returns {solid name: (8, 3) corners in the module frame}. `gap` is the module's
     cassette_gap, `modN` its type 1..5, and `tag` the endcap side ("EF" or "ER").
     """
-    Al, B, Np = cfg.Althick, cfg.Bthick, mod.Np
+    Al, B, n_planes = cfg.Althick, cfg.Bthick, mod.n_planes
     gap2 = gap / 2
     # Distances of the gas faces from their plane boundary: t_cath on the side of the
     # central cathode, t_bnd on the side of the cap (cassette boundary).
@@ -181,9 +181,9 @@ def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
         return np.array([mod.at(uA, cv[i], cw[i]) + sh(uA, i) for i in range(4)] +
                         [mod.at(uB, cv[i], cw[i]) + sh(uB, i) for i in range(4)])
 
-    for k in range(Np // 2):  # cassette k holds gas planes 2k and 2k+1
+    for k in range(n_planes // 2):  # cassette k holds gas planes 2k and 2k+1
         sfx = f"_{tag}_M{modN}_K{k}"
-        w_lo, w_hi, e_lo, e_hi = 2 * k / Np, (2 * k + 2) / Np, 2 * k, 2 * k + 2
+        w_lo, w_hi, e_lo, e_hi = 2 * k / n_planes, (2 * k + 2) / n_planes, 2 * k, 2 * k + 2
         ce, sg, cwn = [e_lo, e_lo, e_hi, e_hi], [1., 1., -1., -1.], [w_lo, w_lo, w_hi, w_hi]
 
         # Gas voxels: 16 strips x 16 wires, on both sides (C0/C1) of the central cathode.
@@ -194,14 +194,14 @@ def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
                     t_lo, t_hi = (t_bnd, t_cath) if side == 0 else (t_cath, t_bnd)
                     u0, u1 = S / 16 + du, (S + 1) / 16 - du
                     v0, v1 = a / 16 + dv, (a + 1) / 16 - dv
-                    cv, cw = [v0, v1, v1, v0], [e / Np, e / Np, (e + 1) / Np, (e + 1) / Np]
+                    cv, cw = [v0, v1, v1, v0], [e / n_planes, e / n_planes, (e + 1) / n_planes, (e + 1) / n_planes]
                     out[f"GasLayer_{tag}_M{modN}_K{k:02d}_S{S:02d}_W{a:02d}_C{side}"] = cell(
                         u0, u1, cv, cw,
                         lambda u, i, cv=cv, e=e, t_lo=t_lo, t_hi=t_hi:
                         mod.w_shift(e if i < 2 else e + 1, t_lo if i < 2 else -t_hi, u, cv[i]))
 
         # Central cathode (plane boundary 2k+1): aluminium, with B4C on both sides.
-        wc, ec = (2 * k + 1) / Np, 2 * k + 1
+        wc, ec = (2 * k + 1) / n_planes, 2 * k + 1
 
         def node_slab(tn, tf, wc=wc, ec=ec):
             cv, tt = [0., 1., 1., 0.], [tn, tn, tf, tf]
@@ -265,14 +265,14 @@ def thinnest_gas_plane(mod: Module, cfg: Cfg, gap: float):
     t_gas = gap / 2 + Al + B + cfg.gas_conv_gap
     t_cat = Al / 2 + B + cfg.gas_side_margin_inner
     gas_min = np.inf
-    for e in range(mod.Np):
+    for e in range(mod.n_planes):
         t_lo = t_gas if e % 2 == 0 else t_cat
         t_hi = t_cat if e % 2 == 0 else t_gas
         for u in SAMPLES:
             for v in SAMPLES:
                 D = mod.at(u, v, 1.) - mod.at(u, v, 0.)
-                a = mod.at(u, v, e / mod.Np) + mod.w_shift(e, t_lo, u, v)
-                b = mod.at(u, v, (e + 1) / mod.Np) + mod.w_shift(e + 1, -t_hi, u, v)
+                a = mod.at(u, v, e / mod.n_planes) + mod.w_shift(e, t_lo, u, v)
+                b = mod.at(u, v, (e + 1) / mod.n_planes) + mod.w_shift(e + 1, -t_hi, u, v)
                 gas_min = min(gas_min, (b - a) @ (D / np.linalg.norm(D)))
     return gas_min
 
@@ -372,7 +372,7 @@ def largest_tilt(mod: Module):
         for v in SAMPLES:
             D = mod.at(u, v, 1.) - mod.at(u, v, 0.)
             D /= np.linalg.norm(D)
-            for e in range(0, mod.Np + 1, 2):
+            for e in range(0, mod.n_planes + 1, 2):
                 tilt = max(tilt, np.arccos(min(1., abs(mod.wn[e] @ D))))
     return tilt
 
@@ -437,7 +437,7 @@ def seams(mod: Module, built: dict, rebuilt: dict, modN: int, tag: str):
         not_measured.append(name)
         return None
 
-    for k in range(mod.Np // 2):
+    for k in range(mod.n_planes // 2):
         for pre in ("Haube_E", "Converter_Haube_E"):  # aluminium, then B4C lining
             base = f"{pre}_{tag}_M{modN}_K{k}"
             walls = {wall: measurable(base + wall) for wall in WALLS}
