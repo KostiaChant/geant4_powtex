@@ -54,7 +54,7 @@ struct MantelConfig
   /// numbers are absolute, e.g, first=14, count=15 writes modules 15..29.
   /// MantelDetectorBuilder rejects first < 0, count < 0, or first + count > no_modulesM.
   G4int module_first = 0;
-  G4int module_count = 0;
+  G4int module_count = 1;
 
   // Distance and angular pitch.
   G4double dist_det = 800. * mm; // sample-to-segment reference distance
@@ -82,11 +82,6 @@ struct SumoModuleConfig
   G4int    cassettes;
   /// Anode planes (= 2 * cassettes); cassette k occupies planes {2k, 2k+1}.
   G4int    n_planes;
-
-  /// Uniform air gap between adjacent cassettes' haube walls. Minimum 1 um. Larger gaps
-  /// thin the gas planes. Verify changes with check_wall_closure.py (reports the thinnest
-  /// gas plane) and macros/check_endcap_overlaps_census.mac.
-  G4double cassette_gap;
 };
 
 /// SUMO endcap configuration: shared parameters and the per-type array.
@@ -151,13 +146,19 @@ struct SumoConfig
 
   // Indices 0..4 = SUMO1..5; counts come from SumoWorkbookData (generated).
   SumoModuleConfig modules[5] = {
-    // N, cassettes,                         n_planes,                          cassette_gap
-    {1, SumoWorkbookData::kSumoCassettes[0], SumoWorkbookData::kSumoNPlanes[0], 1.*um},
-    {2, SumoWorkbookData::kSumoCassettes[1], SumoWorkbookData::kSumoNPlanes[1], 1.*um},
-    {3, SumoWorkbookData::kSumoCassettes[2], SumoWorkbookData::kSumoNPlanes[2], 1.*um},
-    {4, SumoWorkbookData::kSumoCassettes[3], SumoWorkbookData::kSumoNPlanes[3], 1.*um},
-    {5, SumoWorkbookData::kSumoCassettes[4], SumoWorkbookData::kSumoNPlanes[4], 1.*um},
+    // N, cassettes,                         n_planes
+    {1, SumoWorkbookData::kSumoCassettes[0], SumoWorkbookData::kSumoNPlanes[0]},
+    {2, SumoWorkbookData::kSumoCassettes[1], SumoWorkbookData::kSumoNPlanes[1]},
+    {3, SumoWorkbookData::kSumoCassettes[2], SumoWorkbookData::kSumoNPlanes[2]},
+    {4, SumoWorkbookData::kSumoCassettes[3], SumoWorkbookData::kSumoNPlanes[3]},
+    {5, SumoWorkbookData::kSumoCassettes[4], SumoWorkbookData::kSumoNPlanes[4]},
   };
+
+  /// Uniform air gap between adjacent cassettes' haube walls, per SUMO type (indices
+  /// 0..4 = SUMO1..5, as in modules[]). Minimum 1 um. Larger gaps thin the gas planes.
+  /// Verify changes with check_wall_closure.py (reports the thinnest gas plane) and
+  /// macros/check_endcap_overlaps_census.mac.
+  G4double cassette_gap[5] = {1.*um, 1.*um, 1.*um, 1.*um, 1.*um};
 
 };
 

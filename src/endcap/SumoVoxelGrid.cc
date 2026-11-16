@@ -26,7 +26,7 @@ SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module,
                              const std::array<G4ThreeVector, 8>& corners, G4int sumoT,
                              const G4String& tag, G4double Althick, G4double Bthick,
                              G4int nStrips, G4int nWires,
-                             G4double gas_side_margin_inner, G4double gas_conv_gap,
+                             G4double cassette_gap, G4double gas_side_margin_inner, G4double gas_conv_gap,
                              G4double gas_wire_margin, G4double gas_strip_margin)
     : module_(module), corners_(corners), sumoT_(sumoT), tag_(tag),
       n_strips_(nStrips), n_wires_(nWires),
@@ -37,7 +37,7 @@ SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module,
   // inter-cassette face behind half the air gap + a full haube wall + its B4C lining.
   // Both are realized as constant translations of the node quad (constant thickness).
   t_gas_cathode_  = Althick / 2 + Bthick + gas_side_margin_inner;
-  t_gas_boundary_ = module_.cassette_gap / 2 + Althick + Bthick + gas_conv_gap;
+  t_gas_boundary_ = cassette_gap / 2 + Althick + Bthick + gas_conv_gap;
 
   // ── Module-local frame from the 8 world corners ────────────────────────────────────
   // Corner index c = i*4 + j*2 + k for (i,j,k) = (strip V/H, wire I/A, plane L/R).

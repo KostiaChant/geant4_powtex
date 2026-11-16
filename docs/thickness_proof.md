@@ -606,4 +606,4 @@ Everything else is the arithmetic of §4 and §5.
 | haube front and back walls | `zSlab`, `EndcapDetectorBuilder.cc:258-268` |
 | haube side walls | `vSlab`, `EndcapDetectorBuilder.cc:271-283` |
 | gas-face offsets | `SumoVoxelGrid.cc:39-40` (distances), `:207-223` (corners) |
-| clearance values | `DetectorConfig.hh:104-129` |
+| clearance values | `DetectorConfig.hh:99-124`, `cassette_gap` at `:161` |

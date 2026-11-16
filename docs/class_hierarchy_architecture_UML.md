@@ -189,12 +189,12 @@ class SumoConfig {
   +sector_first_frontal, sector_count_frontal : G4int
   +sector_first_rear, sector_count_rear : G4int
   +modules[5] : SumoModuleConfig
+  +cassette_gap[5] : G4double
 }
 class SumoModuleConfig {
   +N : G4int
   +cassettes : G4int
   +n_planes : G4int
-  +cassette_gap : G4double
 }
 
 class G4VUserDetectorConstruction {
