@@ -6,8 +6,8 @@
 #include "TRandom.h"
 #include "stdio.h"
 #include "stdlib.h"
-#include "../include/S_for_Mantel.h"
-#include "../include/W_for_Mantel.h"
+#include "../include/mantel/S_for_Mantel.h"
+#include "../include/mantel/W_for_Mantel.h"
 #include "../include/const_for_POWTEX.h"
 #include <iostream>
 

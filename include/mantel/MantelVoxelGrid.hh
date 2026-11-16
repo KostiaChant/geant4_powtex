@@ -1,10 +1,10 @@
 //******************************************************************************
-// JalousieVoxelGrid.hh
+// MantelVoxelGrid.hh
 //
 // Helper container for building Jalousie-style gas voxels.
 //******************************************************************************
-#ifndef JalousieVoxelGrid_h
-#define JalousieVoxelGrid_h 1
+#ifndef MantelVoxelGrid_h
+#define MantelVoxelGrid_h 1
 
 #include "globals.hh"
 #include "G4Colour.hh"
@@ -19,10 +19,10 @@ class G4Material;
 /// Stores gas voxel logical volumes and derived dimensions.
 ///
 /// Indexing is 1-based for compatibility with legacy loops.
-class JalousieVoxelGrid
+class MantelVoxelGrid
 {
   public:
-    JalousieVoxelGrid(G4int strip_count_half, G4int wire_count);
+    MantelVoxelGrid(G4int strip_count_half, G4int wire_count);
 
     void Build(G4double dist_det,
                G4double dtheta,

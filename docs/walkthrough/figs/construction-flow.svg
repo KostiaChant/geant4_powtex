@@ -48,7 +48,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="38" y="374" class="small">if enable_mantel</text>
 <g>
 <text x="38" y="404">1  trapezoid sizes from <tspan class="mono">MantelConfig</tspan></text>
-<text x="38" y="430">2  <tspan class="mono">JalousieVoxelGrid::Build()</tspan>: 6 144 gas LVs</text>
+<text x="38" y="430">2  <tspan class="mono">MantelVoxelGrid::Build()</tspan>: 6 144 gas LVs</text>
 <text x="38" y="456">3  shells: haube, B₄C lining, cathode, shield</text>
 <text x="38" y="482">4  segment assembly ← shells + gas voxels</text>
 <text x="38" y="508">5  module assembly ← <tspan class="mono">nM</tspan> segments</text>
