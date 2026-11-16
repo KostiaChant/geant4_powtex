@@ -17,15 +17,16 @@
 // cell is reproduced exactly (no shape approximation).
 //
 // CONSTANT-THICKNESS walls (Mantel generalization): every structural face
-// (cathode, converter coats, haube walls) is an envelope face quad OFFSET to
-// the parallel surface at normal distance t. Each corner moves along its OWN
-// lattice line (∂P/∂w for node quads, ∂P/∂v for side quads — both ⊥ local z)
-// by t · D/(n̂·D) — the /cosθ offset of MantelDetectorBuilder, per corner.
-// Node quads are planar, so the offset corners land exactly on the parallel
-// plane; staying on lattice lines means a face never strays out of its own
-// (u,v) footprint (no tangential leakage into neighbours). Thicknesses and
-// gas clearances are uniform; the GAS absorbs the plane fan (its w-faces hug
-// the walls at a constant epsilon).
+// (cathode, converter coats, haube walls) is an envelope face quad OFFSET by a
+// distance t. Each corner moves along its OWN lattice line (∂P/∂w for node quads,
+// ∂P/∂v for side quads — both ⊥ to local z) by t · D/(n̂·D) — the /cosθ offset
+// of MantelDetectorBuilder, per corner. For a slab between offsets t1 and t2, the
+// distance from each point of one face to the other face, along the local normal
+// at that point, is |t2 − t1| to within 1e-5 relative (docs/thickness_proof.md
+// §5). Staying on lattice lines means a face never strays out of its own (u,v)
+// footprint (no tangential leakage into neighbours). Thicknesses and gas
+// clearances are uniform; the GAS absorbs the plane fan (its w-faces hug the
+// walls at a constant epsilon).
 //
 // Module-local axes (this class works in this frame; EndcapDetectorBuilder maps
 // it to the world per phi-sector / endcap):
@@ -103,7 +104,7 @@ class SumoVoxelGrid
 
     /// Same for the wire-side envelope face v = side (0/1): offset of lattice point
     /// (u,w) OUTWARD by normal distance t along its lattice v-line, using the face
-    /// normal of the w-band [w0,w1] (per-cassette accuracy on the twisted face).
+    /// normal of the w-band [w0,w1] (one cassette's part of the side face).
     G4ThreeVector VSideShift(G4int side, G4double w0, G4double w1, G4double t,
                              G4double u, G4double w) const;
 
