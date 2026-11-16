@@ -106,16 +106,16 @@ Given a module's 8 corners (keyed `VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR` — s
 corner-index convention below), build the **node lattice**:
 
 ```
-N(i, j, k) = trilinear(corners, i/16, j/16, k/Nc)     i, j = 0..16,  k = 0..Nc
+N(i, j, k) = trilinear(corners, i/16, j/16, k/n_planes)     i, j = 0..16,  k = 0..n_planes
 ```
 
-where `Nc = n_planes` (2 anode planes per physical cassette) and `trilinear` is the standard
-3-linear interpolation of the 8 corner vectors at parameters `(u, v, w) ∈ [0,1]³`.
+where `n_planes` is the number of anode planes (2 per physical cassette) and `trilinear` is
+the standard 3-linear interpolation of the 8 corner vectors at parameters `(u, v, w) ∈ [0,1]³`.
 
 - **Voxel shape**: voxel `(strip s, wire a, plane e)`'s 8 corners are the 8 adjacent nodes
   `(s..s+1, a..a+1, e..e+1)`. This is the `G4GenericTrap` input — 8 corner points, no
   fitting.
-- **Voxel center**: the cell center, i.e. `trilinear(corners, (s+½)/16, (a+½)/16, (e+½)/Nc)`
+- **Voxel center**: the cell center, i.e. `trilinear(corners, (s+½)/16, (a+½)/16, (e+½)/n_planes)`
   — equivalently the mean of the 8 shape corners above.
 - **Cassette** `k` occupies planes `e ∈ {2k, 2k+1}` (two anode planes per physical
   cassette).
@@ -139,7 +139,7 @@ The 8 corners are named by octant (German, from the workbook):
 | L / R | Links / Rechts (left/right) | plane `e`, parameter `w` | L → w=0 | R → w=1 |
 
 So `VIL` is the corner of voxel (s=0, a=0, e=0) and `HAR` the corner of voxel
-(s=15, a=15, e=Nc−1). Header order is `i*4 + j*2 + k` for (i, j, k) = (strip, wire, plane)
+(s=15, a=15, e=n_planes−1). Header order is `i*4 + j*2 + k` for (i, j, k) = (strip, wire, plane)
 in {0, 1}: `VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR`.
 
 ## Frame and world placement

@@ -63,7 +63,7 @@ def pair_gap(face_a, face_b, fpa=UNIT, fpb=UNIT, nsamp=7):
 results, theo = {}, {}
 for idx in range(5):
     m = idx + 1
-    Nc = NPLANES[idx]
+    n_planes = NPLANES[idx]
     GAP = cfg.cassette_gap[idx]
     c8 = CORNERS[idx]
 
@@ -95,7 +95,7 @@ for idx in range(5):
     a_dir = local(.5, 1., .5) - local(.5, 0., .5)
 
     def node_n(e):
-        w = e/Nc
+        w = e/n_planes
         q = [local(0, 0, w), local(1, 0, w), local(1, 1, w), local(0, 1, w)]
         n = np.cross(q[2]-q[0], q[3]-q[1]); n /= np.linalg.norm(n)
         return n if n@tw > 0 else -n
@@ -151,8 +151,8 @@ for idx in range(5):
         return [local(u, side, w) + vshift(side, w0, w1, t, u, w)
                 for w in wc for u in uc]
 
-    for k in range(Nc//2):
-        wc_, wl, wh = (2*k+1)/Nc, 2*k/Nc, (2*k+2)/Nc
+    for k in range(n_planes//2):
+        wc_, wl, wh = (2*k+1)/n_planes, 2*k/n_planes, (2*k+2)/n_planes
         ec, e_lo, e_hi = 2*k+1, 2*k, 2*k+2
         # cathode stack
         uc, vc = (0., 1.), (0., 1.)
@@ -205,8 +205,8 @@ for idx in range(5):
                 e = 2*k+sd
                 t_lo = t_gb if sd == 0 else t_gc
                 t_hi = t_gc if sd == 0 else t_gb
-                glo = wface(e, e/Nc, t_lo, ug, vg)
-                ghi = wface(e+1, (e+1)/Nc, -t_hi, ug, vg)
+                glo = wface(e, e/n_planes, t_lo, ug, vg)
+                ghi = wface(e+1, (e+1)/n_planes, -t_hi, ug, vg)
                 # The facing wall surfaces are AS BUILT, on their own footprints: the cathode
                 # coat spans the full (0,1)^2, the haube lining the extrapolated cap footprint.
                 # Both differ from the gas cell's, so pair_gap maps through (u,v).
@@ -215,21 +215,21 @@ for idx in range(5):
                 fv = ((-pu_conv, 1+pu_conv), (-pv_conv, 1+pv_conv))
                 if sd == 0:
                     rec("gas-cavity eps",
-                        pair_gap(glo, wface(e, e/Nc, GAP/2+AL+B, *fv), fg, fv), EPSC)
+                        pair_gap(glo, wface(e, e/n_planes, GAP/2+AL+B, *fv), fg, fv), EPSC)
                     rec("gas-coat eps",
-                        pair_gap(ghi, wface(e+1, (e+1)/Nc, -(AL/2+B), *ff), fg, ff), EPSI)
+                        pair_gap(ghi, wface(e+1, (e+1)/n_planes, -(AL/2+B), *ff), fg, ff), EPSI)
                 else:
                     rec("gas-coat eps",
-                        pair_gap(glo, wface(e, e/Nc, AL/2+B, *ff), fg, ff), EPSI)
+                        pair_gap(glo, wface(e, e/n_planes, AL/2+B, *ff), fg, ff), EPSI)
                     rec("gas-cavity eps",
-                        pair_gap(ghi, wface(e+1, (e+1)/Nc, -(GAP/2+AL+B), *fv), fg, fv), EPSC)
+                        pair_gap(ghi, wface(e+1, (e+1)/n_planes, -(GAP/2+AL+B), *fv), fg, fv), EPSC)
         # inter-cassette air gap
-        if k+1 < Nc//2:
+        if k+1 < n_planes//2:
             e = 2*k+2
             uc4, vc4 = (0., 1.), (0., 1.)
             rec("inter-cassette gap",
-                pair_gap(wface(e, e/Nc, -GAP/2, uc4, vc4),
-                         wface(e, e/Nc, GAP/2, uc4, vc4)), GAP)
+                pair_gap(wface(e, e/n_planes, -GAP/2, uc4, vc4),
+                         wface(e, e/n_planes, GAP/2, uc4, vc4)), GAP)
     # ── Theorem 2 inputs: quad non-planarity delta, normal spread alpha vs the cached face
     # normal, lattice obliquity theta, and the resulting |T-dt|/dt bound. Measured for the
     # w-node quads (cathode + caps) and, separately, the side-wall bands (one per cassette).
@@ -252,15 +252,15 @@ for idx in range(5):
         return (np.tan(np.radians(th))*np.tan(r) + .5*r*r) * 100
 
     nd = na = 0.; nth = []
-    for e in range(Nc+1):
-        w = e/Nc
+    for e in range(n_planes+1):
+        w = e/n_planes
         n = node_n(e)
         d, a = quad_stats([local(0, 0, w), local(1, 0, w), local(1, 1, w), local(0, 1, w)], n)
         nd, na = max(nd, d), max(na, a)
         nth += [obliq(n, local(i, j, 1.)-local(i, j, 0.)) for i in (0, 1) for j in (0, 1)]
     bd = ba = 0.; bth = []
-    for k in range(Nc//2):
-        w0, w1 = 2*k/Nc, (2*k+2)/Nc
+    for k in range(n_planes//2):
+        w0, w1 = 2*k/n_planes, (2*k+2)/n_planes
         for side in (0, 1):
             n = vside_n(side, w0, w1)
             d, a = quad_stats([local(0, side, w0), local(1, side, w0),
