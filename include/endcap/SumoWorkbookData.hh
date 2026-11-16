@@ -17,7 +17,7 @@
 //
 // Origin and axis points are in the CDT frame (beam=x); local corners in the module
 // frame. Corner index 0..7 = [VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR]; with
-// (i,j,k) = (strip V/H, wire I/A, plane L/R) in {0,1}, index = i*4 + j*2 + k.
+// (is,iw,ip) = (strip V/H, wire I/A, plane L/R) in {0,1}, index = is*4 + iw*2 + ip.
 // The Main sheet lists them in another order; each row names its Main row.
 //******************************************************************************
 #ifndef SumoWorkbookData_h

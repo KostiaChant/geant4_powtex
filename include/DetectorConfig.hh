@@ -119,7 +119,7 @@ struct SumoConfig
   /// exactly 2x this value.
   G4double gas_strip_margin = 1. * um;
 
-  /// Gap where haube side/front/back walls butt against a w-cap. The most
+  /// Gap where haube side/front/back walls butt against a p-cap. The most
   /// overlap-sensitive clearance.
   G4double wall_seam = 1. * um;
 
