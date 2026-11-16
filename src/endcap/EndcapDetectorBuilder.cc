@@ -100,7 +100,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
     // Trilinear gas voxel grid for this module type (all cassettes, module-local frame).
     SumoVoxelGrid grid(module, SumoWorldCorners(sumoT - 1), sumoT, tag_, Althick,
-                       Bthick, config_.n_strips, config_.n_wires,
+                       Bthick, config_.n_strips, config_.n_wires, config_.cassette_gap[sumoT - 1],
                        config_.gas_side_margin_inner, config_.gas_conv_gap,
                        config_.gas_wire_margin, config_.gas_strip_margin);
     grid.Build(materials_.Gas(), vis_.gas_side0, vis_.gas_side1);
@@ -203,7 +203,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       // Side, front and back walls stop wall_seam short of the caps.
       const G4double w_lo = double(2 * k) / Nc, w_hi = double(2 * k + 2) / Nc;
       const G4int e_lo = 2 * k, e_hi = 2 * k + 2;
-      const G4double gap2 = module.cassette_gap / 2;
+      const G4double gap2 = config_.cassette_gap[sumoT - 1] / 2;
       // w-end targets for the slabs that butt into a cap: just inside its Al / B4C face.
       const G4double tw_wall = gap2 + Althick + config_.wall_seam;
       const G4double tw_coat = gap2 + Althick + Bthick + config_.wall_seam;
