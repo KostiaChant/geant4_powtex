@@ -57,16 +57,16 @@ class SumoVoxelGrid
 {
   public:
     /// @param module   configuration for this SUMO module type, specifying the number
-    ///                 of cassettes per module, anode planes, and cassette_gap
-    ///                 (air gap between neighbouring cassettes' Haube walls).
+    ///                 of cassettes per module and anode planes.
     /// @param corners  the module's 8 world corners (SumoWorldCorners), units applied
     /// @param sumoT    human-readable module type 1..5 (used in volume names)
     /// @param tag      SteppingAction tag, "EF" (forward) or "ER" (rear)
+    /// @param cassette_gap  air gap between neighbouring cassettes' Haube walls
     SumoVoxelGrid(const SumoModuleConfig& module,
                   const std::array<G4ThreeVector, 8>& corners, G4int sumoT,
                   const G4String& tag,
                   G4double Althick, G4double Bthick, G4int nStrips, G4int nWires,
-                  G4double gas_side_margin_inner, G4double gas_conv_gap,
+                  G4double cassette_gap, G4double gas_side_margin_inner, G4double gas_conv_gap,
                   G4double gas_wire_margin, G4double gas_strip_margin);
 
     /// Create the gas voxel logical volumes for all cassettes.
