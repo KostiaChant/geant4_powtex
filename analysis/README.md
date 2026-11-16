@@ -23,7 +23,7 @@ data/intermediate_files/SumoLookupTablePowtex.txt           →  [2b] ReadSumoLo
          ↓
     powtex.root      →  [3] analysis_powtex.C   →  powtex_new + powtex_new_cal.root
          ↓
-   [Optional]        →  [4] Extract_branches.C  →  detections.csv
+data/output/powtex.root + powtex_new_cal.root  →  [4] Extract_branches.C  →  detections.csv
 ```
 
 ## Scripts
@@ -233,8 +233,12 @@ root -l -q 'analysis/ReadSumoLookupTable.C'
 # 4. Run physics analysis
 root -l -q 'analysis/analysis_powtex.C'
 
-# 5. Optional: export to CSV
+# 5. Move the ROOT files to data/output/ (Extract_branches.C reads them from there)
+mv -f powtex*.root data/output/
+
+# 6. Export to CSV
 root -l -q 'analysis/Extract_branches.C'
+mv -f detections.csv data/output/
 ```
 
 ---
