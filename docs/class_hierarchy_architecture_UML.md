@@ -75,12 +75,12 @@ class SumoVoxelGrid {
   +Build(G4Material* gas, G4Colour side0, G4Colour side1) void
   +NStrips() G4int
   +NWires() G4int
-  +Logical(k, S, a, side) G4LogicalVolume*
-  +Center(k, S, a, side) G4ThreeVector
-  +LocalCorner(u, v, w) G4ThreeVector
+  +Logical(K, S, W, side) G4LogicalVolume*
+  +Center(K, S, W, side) G4ThreeVector
+  +LocalCorner(s, w, p) G4ThreeVector
   +DParam(axis, dist) G4double
-  +WNodeShift(e, t, u, v) G4ThreeVector
-  +VSideShift(side, w0, w1, t, u, w) G4ThreeVector
+  +PlaneNodeShift(P, t, s, w) G4ThreeVector
+  +WireSideShift(side, p0, p1, t, s, p) G4ThreeVector
   +MakeCell(pn[4], pf[4]) Cell
   +ModuleRotation() G4RotationMatrix
   +ModuleOrigin() G4ThreeVector

@@ -69,7 +69,7 @@ POWTEX = ROOT / "Powtex"  # the binary that writes the dump
 AGREE_TOL = 1e-4  # mm
 # Largest allowed deviation of a measured seam from wall_seam (step 3). Measured: at most
 # 2.2 nm. Do not raise it: shifting by t instead of t / cos(tilt) along the grid line (the
-# error SumoVoxelGrid::WNodeShift avoids), made in both the C++ and step 1, moves the
+# error SumoVoxelGrid::PlaneNodeShift avoids), made in both the C++ and step 1, moves the
 # seams by at least 10.5 nm.
 SEAM_TOL = 1e-5  # mm
 # Largest allowed gap or overhang where a side wall meets a front or back wall (step 4).
@@ -83,9 +83,9 @@ SAMPLES = np.linspace(0., 1., 5)  # grid positions 0, 0.25, ..., 1 where steps 1
 class Module:
     """One SUMO module type: its 8 corners, and points on the grid between them.
 
-    Grid positions run from 0 to 1 in three directions: u steps from strip to strip (front
-    face V to back face H), v from wire to wire (inner I to outer A), and w across all gas
-    planes of the module (L to R). Plane boundary e sits at w = e / n_planes. All points are
+    Grid positions run from 0 to 1 in three directions: s steps from strip to strip (front
+    face V to back face H), w from wire to wire (inner I to outer A), and p across all gas
+    planes of the module (L to R). Plane boundary P sits at p = P / n_planes. All points are
     returned in the module's own coordinate frame.
     """
 
@@ -107,21 +107,21 @@ class Module:
         self.Rinv = np.column_stack([x, y, z]).T
         self.d_strip = (H - V) @ z
         self.d_wire = np.linalg.norm(A - I)
-        # Unit normal of every plane boundary e = 0..n_planes, pointing towards increasing w.
-        toward_w = self.at(.5, .5, 1.) - self.at(.5, .5, 0.)
-        self.wn = [self._quad_normal(
-            [self.at(0, 0, e / self.n_planes), self.at(1, 0, e / self.n_planes),
-             self.at(1, 1, e / self.n_planes), self.at(0, 1, e / self.n_planes)], toward_w)
-            for e in range(self.n_planes + 1)]
+        # Unit normal of every plane boundary P = 0..n_planes, pointing towards increasing p.
+        toward_p = self.at(.5, .5, 1.) - self.at(.5, .5, 0.)
+        self.plane_node_normal = [self._quad_normal(
+            [self.at(0, 0, P / self.n_planes), self.at(1, 0, P / self.n_planes),
+             self.at(1, 1, P / self.n_planes), self.at(0, 1, P / self.n_planes)], toward_p)
+            for P in range(self.n_planes + 1)]
 
-    def at(self, u, v, w):
-        """Point at grid position (u, v, w): trilinear interpolation of the 8 corners."""
+    def at(self, s, w, p):
+        """Point r(s, w, p) at grid position (s, w, p): trilinear interpolation of the 8 corners."""
         world = np.zeros(3)
-        for i in (0, 1):
-            for j in (0, 1):
-                for k in (0, 1):
-                    world += ((u if i else 1 - u) * (v if j else 1 - v) *
-                              (w if k else 1 - w) * self.C[i * 4 + j * 2 + k])
+        for i_s in (0, 1):
+            for i_w in (0, 1):
+                for i_p in (0, 1):
+                    world += ((s if i_s else 1 - s) * (w if i_w else 1 - w) *
+                              (p if i_p else 1 - p) * self.C[i_s * 4 + i_w * 2 + i_p])
         return self.Rinv @ (world - self.origin)
 
     @staticmethod
@@ -131,26 +131,26 @@ class Module:
         n /= np.linalg.norm(n)
         return -n if n @ toward < 0 else n
 
-    def w_shift(self, e, t, u, v):
-        """Shift that moves point (u, v) of plane boundary e to distance t from it,
+    def plane_node_shift(self, P, t, s, w):
+        """Shift that moves point (s, w) of plane boundary P to distance t from it,
         measured along the boundary's normal. The point moves along its own grid line
-        in w. Same as SumoVoxelGrid::WNodeShift."""
-        D = self.at(u, v, 1.) - self.at(u, v, 0.)
-        return (t / (self.wn[e] @ D)) * D
+        in p. Same as SumoVoxelGrid::PlaneNodeShift."""
+        D = self.at(s, w, 1.) - self.at(s, w, 0.)
+        return (t / (self.plane_node_normal[P] @ D)) * D
 
-    def v_normal(self, side, w0, w1):
-        """Outward unit normal of side face v = side (0 or 1), between w0 and w1."""
-        q = [self.at(0, side, w0), self.at(1, side, w0),
-             self.at(1, side, w1), self.at(0, side, w1)]
-        a_dir = self.at(.5, 1., .5) - self.at(.5, 0., .5)
-        return self._quad_normal(q, -a_dir if side == 0 else a_dir)
+    def side_normal(self, side, p0, p1):
+        """Outward unit normal of side face w = side (0 or 1), between p0 and p1."""
+        q = [self.at(0, side, p0), self.at(1, side, p0),
+             self.at(1, side, p1), self.at(0, side, p1)]
+        wire_dir = self.at(.5, 1., .5) - self.at(.5, 0., .5)
+        return self._quad_normal(q, -wire_dir if side == 0 else wire_dir)
 
-    def v_shift(self, side, w0, w1, t, u, w):
-        """Shift that moves point (u, w) of side face v = side outwards, to distance t from
-        the face along its normal. The point moves along its own grid line in v.
-        Same as SumoVoxelGrid::VSideShift."""
-        D = self.at(u, 1., w) - self.at(u, 0., w)
-        return (t / (self.v_normal(side, w0, w1) @ D)) * D
+    def wire_side_shift(self, side, p0, p1, t, s, p):
+        """Shift that moves point (s, p) of side face w = side outwards, to distance t from
+        the face along its normal. The point moves along its own grid line in w.
+        Same as SumoVoxelGrid::WireSideShift."""
+        D = self.at(s, 1., p) - self.at(s, 0., p)
+        return (t / (self.side_normal(side, p0, p1) @ D)) * D
 
 
 # ── Step 1a: rebuild every solid that EndcapDetectorBuilder creates ───────────────────
@@ -167,87 +167,87 @@ def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
     t_cath = Al / 2 + B + cfg.gas_side_margin_inner
     t_bnd = gap2 + Al + B + cfg.gas_conv_gap
     # Where the side, front and back walls end, measured from the cassette boundary:
-    # wall_seam past the inner surface of the cap's aluminium (tw_wall) or of its B4C
-    # lining (tw_coat).
-    tw_wall, tw_coat = gap2 + Al + cfg.wall_seam, gap2 + Al + B + cfg.wall_seam
-    # The same lengths as fractions of the grid (u or v from 0 to 1).
-    du, dv = cfg.gas_strip_margin / mod.d_strip, cfg.gas_wire_margin / mod.d_wire
-    pu_conv, pu_wall = B / mod.d_strip, (B + Al) / mod.d_strip
+    # wall_seam past the inner surface of the cap's aluminium (tp_wall) or of its B4C
+    # lining (tp_coat).
+    tp_wall, tp_coat = gap2 + Al + cfg.wall_seam, gap2 + Al + B + cfg.wall_seam
+    # The same lengths as fractions of the grid (s or w from 0 to 1).
+    ds, dw = cfg.gas_strip_margin / mod.d_strip, cfg.gas_wire_margin / mod.d_wire
+    ds_conv, ds_wall = B / mod.d_strip, (B + Al) / mod.d_strip
     out = {}
 
-    def cell(uA, uB, cv, cw, sh):
-        """Solid with 4 corners at u = uA and 4 at u = uB; corner i sits at grid position
-        (cv[i], cw[i]), moved by sh(u, i)."""
-        return np.array([mod.at(uA, cv[i], cw[i]) + sh(uA, i) for i in range(4)] +
-                        [mod.at(uB, cv[i], cw[i]) + sh(uB, i) for i in range(4)])
+    def cell(sA, sB, cw, cp, sh):
+        """Solid with 4 corners at s = sA and 4 at s = sB; corner i sits at grid position
+        (cw[i], cp[i]), moved by sh(s, i)."""
+        return np.array([mod.at(sA, cw[i], cp[i]) + sh(sA, i) for i in range(4)] +
+                        [mod.at(sB, cw[i], cp[i]) + sh(sB, i) for i in range(4)])
 
-    for k in range(n_planes // 2):  # cassette k holds gas planes 2k and 2k+1
-        sfx = f"_{tag}_M{modN}_K{k}"
-        w_lo, w_hi, e_lo, e_hi = 2 * k / n_planes, (2 * k + 2) / n_planes, 2 * k, 2 * k + 2
-        ce, sg, cwn = [e_lo, e_lo, e_hi, e_hi], [1., 1., -1., -1.], [w_lo, w_lo, w_hi, w_hi]
+    for K in range(n_planes // 2):  # cassette K holds gas planes 2K and 2K+1
+        sfx = f"_{tag}_M{modN}_K{K}"
+        p_lo, p_hi, P_lo, P_hi = 2 * K / n_planes, (2 * K + 2) / n_planes, 2 * K, 2 * K + 2
+        cP, sg, cpn = [P_lo, P_lo, P_hi, P_hi], [1., 1., -1., -1.], [p_lo, p_lo, p_hi, p_hi]
 
         # Gas voxels: 16 strips x 16 wires, on both sides (C0/C1) of the central cathode.
         for S in range(16):
-            for a in range(16):
+            for W in range(16):
                 for side in (0, 1):
-                    e = 2 * k + side
+                    P = 2 * K + side
                     t_lo, t_hi = (t_bnd, t_cath) if side == 0 else (t_cath, t_bnd)
-                    u0, u1 = S / 16 + du, (S + 1) / 16 - du
-                    v0, v1 = a / 16 + dv, (a + 1) / 16 - dv
-                    cv, cw = [v0, v1, v1, v0], [e / n_planes, e / n_planes, (e + 1) / n_planes, (e + 1) / n_planes]
-                    out[f"GasLayer_{tag}_M{modN}_K{k:02d}_S{S:02d}_W{a:02d}_C{side}"] = cell(
-                        u0, u1, cv, cw,
-                        lambda u, i, cv=cv, e=e, t_lo=t_lo, t_hi=t_hi:
-                        mod.w_shift(e if i < 2 else e + 1, t_lo if i < 2 else -t_hi, u, cv[i]))
+                    s0, s1 = S / 16 + ds, (S + 1) / 16 - ds
+                    w0, w1 = W / 16 + dw, (W + 1) / 16 - dw
+                    cw, cp = [w0, w1, w1, w0], [P / n_planes, P / n_planes, (P + 1) / n_planes, (P + 1) / n_planes]
+                    out[f"GasLayer_{tag}_M{modN}_K{K:02d}_S{S:02d}_W{W:02d}_C{side}"] = cell(
+                        s0, s1, cw, cp,
+                        lambda s, i, cw=cw, P=P, t_lo=t_lo, t_hi=t_hi:
+                        mod.plane_node_shift(P if i < 2 else P + 1, t_lo if i < 2 else -t_hi, s, cw[i]))
 
-        # Central cathode (plane boundary 2k+1): aluminium, with B4C on both sides.
-        wc, ec = (2 * k + 1) / n_planes, 2 * k + 1
+        # Central cathode (plane boundary 2K+1): aluminium, with B4C on both sides.
+        pc, Pc = (2 * K + 1) / n_planes, 2 * K + 1
 
-        def node_slab(tn, tf, wc=wc, ec=ec):
-            cv, tt = [0., 1., 1., 0.], [tn, tn, tf, tf]
-            return cell(0., 1., cv, [wc] * 4,
-                        lambda u, i: mod.w_shift(ec, tt[i], u, cv[i]))
+        def node_slab(tn, tf, pc=pc, Pc=Pc):
+            cw, tt = [0., 1., 1., 0.], [tn, tn, tf, tf]
+            return cell(0., 1., cw, [pc] * 4,
+                        lambda s, i: mod.plane_node_shift(Pc, tt[i], s, cw[i]))
         out[f"Cathode_Substrate_E{sfx}"] = node_slab(-Al / 2, Al / 2)
         out[f"Converter_Cathode_E{sfx}_P"] = node_slab(Al / 2, Al / 2 + B)
         out[f"Converter_Cathode_E{sfx}_M"] = node_slab(-Al / 2 - B, -Al / 2)
 
-        # Housing. cap_slab: a cap at cassette boundary e, from t0 to t1 inside it, reaching
+        # Housing. cap_slab: a cap at cassette boundary P, from t0 to t1 inside it, reaching
         # sideways to the side walls' outer surface. z_slab: the front or back wall.
-        # v_slab: a side wall at a wire end. Each wall exists twice: aluminium (Haube_E)
+        # side_slab: a side wall at a wire end. Each wall exists twice: aluminium (Haube_E)
         # and its B4C lining (Converter_Haube_E).
-        def cap_slab(e, wn, sgn, t0, t1, pu, tv):
-            cv, tt = [0., 1., 1., 0.], [sgn * t0, sgn * t0, sgn * t1, sgn * t1]
-            return cell(-pu, 1. + pu, cv, [wn] * 4,
-                        lambda u, i: mod.w_shift(e, tt[i], u, cv[i]) +
-                        mod.v_shift(int(cv[i]), w_lo, w_hi, tv, u, wn))
+        def cap_slab(P, p_node, sgn, t0, t1, ds_out, tw):
+            cw, tt = [0., 1., 1., 0.], [sgn * t0, sgn * t0, sgn * t1, sgn * t1]
+            return cell(-ds_out, 1. + ds_out, cw, [p_node] * 4,
+                        lambda s, i: mod.plane_node_shift(P, tt[i], s, cw[i]) +
+                        mod.wire_side_shift(int(cw[i]), p_lo, p_hi, tw, s, p_node))
 
-        def z_slab(uA, uB, tv, tw):
-            cv = [0., 1., 1., 0.]
-            return cell(uA, uB, cv, cwn,
-                        lambda u, i: mod.v_shift(int(cv[i]), w_lo, w_hi, tv, u, cwn[i]) +
-                        mod.w_shift(ce[i], sg[i] * tw, u, cv[i]))
+        def z_slab(sA, sB, tw, tp):
+            cw = [0., 1., 1., 0.]
+            return cell(sA, sB, cw, cpn,
+                        lambda s, i: mod.wire_side_shift(int(cw[i]), p_lo, p_hi, tw, s, cpn[i]) +
+                        mod.plane_node_shift(cP[i], sg[i] * tp, s, cw[i]))
 
-        def v_slab(side, t0, t1, uA, uB, tw):
-            cv, tt = [float(side)] * 4, [t0, t1, t1, t0]
-            return cell(uA, uB, cv, cwn,
-                        lambda u, i: mod.v_shift(side, w_lo, w_hi, tt[i], u, cwn[i]) +
-                        mod.w_shift(ce[i], sg[i] * tw, u, cv[i]))
+        def side_slab(side, t0, t1, sA, sB, tp):
+            cw, tt = [float(side)] * 4, [t0, t1, t1, t0]
+            return cell(sA, sB, cw, cpn,
+                        lambda s, i: mod.wire_side_shift(side, p_lo, p_hi, tt[i], s, cpn[i]) +
+                        mod.plane_node_shift(cP[i], sg[i] * tp, s, cw[i]))
 
         AW = B + Al
         for pre, parts in (("Haube_E", (
-                ("_wlo", cap_slab(e_lo, w_lo, +1., gap2, gap2 + Al, pu_wall, AW)),
-                ("_whi", cap_slab(e_hi, w_hi, -1., gap2, gap2 + Al, pu_wall, AW)),
-                ("_ulo", z_slab(-pu_wall, -pu_conv, AW, tw_wall)),
-                ("_uhi", z_slab(1. + pu_conv, 1. + pu_wall, AW, tw_wall)),
-                ("_vlo", v_slab(0, B, AW, -pu_conv, 1. + pu_conv, tw_wall)),
-                ("_vhi", v_slab(1, B, AW, -pu_conv, 1. + pu_conv, tw_wall)))),
+                ("_wlo", cap_slab(P_lo, p_lo, +1., gap2, gap2 + Al, ds_wall, AW)),
+                ("_whi", cap_slab(P_hi, p_hi, -1., gap2, gap2 + Al, ds_wall, AW)),
+                ("_ulo", z_slab(-ds_wall, -ds_conv, AW, tp_wall)),
+                ("_uhi", z_slab(1. + ds_conv, 1. + ds_wall, AW, tp_wall)),
+                ("_vlo", side_slab(0, B, AW, -ds_conv, 1. + ds_conv, tp_wall)),
+                ("_vhi", side_slab(1, B, AW, -ds_conv, 1. + ds_conv, tp_wall)))),
                 ("Converter_Haube_E", (
-                ("_wlo", cap_slab(e_lo, w_lo, +1., gap2 + Al, gap2 + Al + B, pu_conv, B)),
-                ("_whi", cap_slab(e_hi, w_hi, -1., gap2 + Al, gap2 + Al + B, pu_conv, B)),
-                ("_ulo", z_slab(-pu_conv, 0., B, tw_coat)),
-                ("_uhi", z_slab(1., 1. + pu_conv, B, tw_coat)),
-                ("_vlo", v_slab(0, 0., B, 0., 1., tw_coat)),
-                ("_vhi", v_slab(1, 0., B, 0., 1., tw_coat))))):
+                ("_wlo", cap_slab(P_lo, p_lo, +1., gap2 + Al, gap2 + Al + B, ds_conv, B)),
+                ("_whi", cap_slab(P_hi, p_hi, -1., gap2 + Al, gap2 + Al + B, ds_conv, B)),
+                ("_ulo", z_slab(-ds_conv, 0., B, tp_coat)),
+                ("_uhi", z_slab(1., 1. + ds_conv, B, tp_coat)),
+                ("_vlo", side_slab(0, 0., B, 0., 1., tp_coat)),
+                ("_vhi", side_slab(1, 0., B, 0., 1., tp_coat))))):
             for part, V in parts:
                 out[pre + sfx + part] = V
     return out
@@ -257,7 +257,7 @@ def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
 def thinnest_gas_plane(mod: Module, cfg: Cfg, gap: float):
     """Thickness of the thinnest gas plane of one module type [mm].
 
-    The two faces of gas plane e lie on the same grid line through (u, v), so their
+    The two faces of gas plane P lie on the same grid line through (s, w), so their
     distance along that line is the plane's thickness there. Zero or less means the walls
     fill the whole plane; this sets the upper limit on cassette_gap.
     """
@@ -265,15 +265,15 @@ def thinnest_gas_plane(mod: Module, cfg: Cfg, gap: float):
     t_gas = gap / 2 + Al + B + cfg.gas_conv_gap
     t_cat = Al / 2 + B + cfg.gas_side_margin_inner
     gas_min = np.inf
-    for e in range(mod.n_planes):
-        t_lo = t_gas if e % 2 == 0 else t_cat
-        t_hi = t_cat if e % 2 == 0 else t_gas
-        for u in SAMPLES:
-            for v in SAMPLES:
-                D = mod.at(u, v, 1.) - mod.at(u, v, 0.)
-                a = mod.at(u, v, e / mod.n_planes) + mod.w_shift(e, t_lo, u, v)
-                b = mod.at(u, v, (e + 1) / mod.n_planes) + mod.w_shift(e + 1, -t_hi, u, v)
-                gas_min = min(gas_min, (b - a) @ (D / np.linalg.norm(D)))
+    for P in range(mod.n_planes):
+        t_lo = t_gas if P % 2 == 0 else t_cat
+        t_hi = t_cat if P % 2 == 0 else t_gas
+        for s in SAMPLES:
+            for w in SAMPLES:
+                D = mod.at(s, w, 1.) - mod.at(s, w, 0.)
+                low_face = mod.at(s, w, P / mod.n_planes) + mod.plane_node_shift(P, t_lo, s, w)
+                high_face = mod.at(s, w, (P + 1) / mod.n_planes) + mod.plane_node_shift(P + 1, -t_hi, s, w)
+                gas_min = min(gas_min, (high_face - low_face) @ (D / np.linalg.norm(D)))
     return gas_min
 
 
@@ -353,7 +353,7 @@ def agreement_limit(raw_corners, rotated_corners, n_planes, cfg: Cfg, gap: float
 # inner face, the one facing into the cassette, at corners 2, 3 and 6, 7.
 WALL_END = {"_wlo": [0, 1, 4, 5], "_whi": [2, 3, 6, 7]}
 CAP_INNER = [2, 3, 6, 7]
-# Each cap: its name, its plane boundary counted from the cassette's first one (2k), and
+# Each cap: its name, its plane boundary counted from the cassette's first one (2K), and
 # the sign that turns that boundary's normal into the cassette.
 CAPS = (("_wlo", 0, 1.), ("_whi", 2, -1.))
 WALLS = ("_ulo", "_uhi", "_vlo", "_vhi")
@@ -364,43 +364,43 @@ SIDE_WALLS = ("_vlo", "_vhi")
 
 
 def largest_tilt(mod: Module):
-    """Largest angle between a grid line in w and the normal of a cap's plane boundary
+    """Largest angle between a grid line in p and the normal of a cap's plane boundary
     [rad]. A wall end sits wall_seam from its cap along that line, so it can land up to
     wall_seam * tan(angle) sideways of where the cap face's normal points."""
     tilt = 0.
-    for u in SAMPLES:
-        for v in SAMPLES:
-            D = mod.at(u, v, 1.) - mod.at(u, v, 0.)
+    for s in SAMPLES:
+        for w in SAMPLES:
+            D = mod.at(s, w, 1.) - mod.at(s, w, 0.)
             D /= np.linalg.norm(D)
-            for e in range(0, mod.n_planes + 1, 2):
-                tilt = max(tilt, np.arccos(min(1., abs(mod.wn[e] @ D))))
+            for P in range(0, mod.n_planes + 1, 2):
+                tilt = max(tilt, np.arccos(min(1., abs(mod.plane_node_normal[P] @ D))))
     return tilt
 
 
-def face_point(F, s, t):
-    """Point (s, t) of a G4GenericTrap side face, given as its 2 front corners, then its 2
+def face_point(F, a, b):
+    """Point (a, b) of a G4GenericTrap side face, given as its 2 front corners, then its 2
     back corners. G4GenericTrap joins front and back by straight lines, so the face is this
     bilinear surface."""
-    return (1 - t) * ((1 - s) * F[0] + s * F[1]) + t * ((1 - s) * F[2] + s * F[3])
+    return (1 - b) * ((1 - a) * F[0] + a * F[1]) + b * ((1 - a) * F[2] + a * F[3])
 
 
-def distance_to_face(P, F, inward):
-    """Distance from point P to side face F, along the face's normal, positive on the side
-    `inward` points to. Also returns how far P's foot point lies beyond the face's edges
+def distance_to_face(pt, F, inward):
+    """Distance from point pt to side face F, along the face's normal, positive on the side
+    `inward` points to. Also returns how far pt's foot point lies beyond the face's edges
     (0 if it lies on the face)."""
     # The front corners share one z and the back corners another, so cutting the face at
-    # P's z gives a straight segment A-B. Its closest point to P is the foot point.
-    t = (P[2] - F[0][2]) / (F[2][2] - F[0][2])
-    A, B = (1 - t) * F[0] + t * F[2], (1 - t) * F[1] + t * F[3]
-    s = (P - A) @ (B - A) / ((B - A) @ (B - A))
-    n = np.cross(B - A, (1 - s) * (F[2] - F[0]) + s * (F[3] - F[1]))
+    # pt's z gives a straight segment A-B. Its closest point to pt is the foot point.
+    b = (pt[2] - F[0][2]) / (F[2][2] - F[0][2])
+    A, B = (1 - b) * F[0] + b * F[2], (1 - b) * F[1] + b * F[3]
+    a = (pt - A) @ (B - A) / ((B - A) @ (B - A))
+    n = np.cross(B - A, (1 - a) * (F[2] - F[0]) + a * (F[3] - F[1]))
     n /= np.linalg.norm(n)
     if n @ inward < 0:
         n = -n
     # Straight-line distance past the edges, so that it compares with a sideways shift.
-    beyond = np.hypot(max(0., -s, s - 1) * np.linalg.norm(B - A),
-                      max(0., -t, t - 1) * np.linalg.norm(F[2] - F[0]))
-    return n @ (P - (A + s * (B - A))), beyond
+    beyond = np.hypot(max(0., -a, a - 1) * np.linalg.norm(B - A),
+                      max(0., -b, b - 1) * np.linalg.norm(F[2] - F[0]))
+    return n @ (pt - (A + a * (B - A))), beyond
 
 
 def distance_outside(p, Q):
@@ -410,8 +410,8 @@ def distance_outside(p, Q):
         return (b - a)[0] * (p - a)[1] - (b - a)[1] * (p - a)[0]
 
     def to_edge(a, b):
-        s = np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0., 1.)
-        return np.linalg.norm(p - a - s * (b - a))
+        f = np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0., 1.)
+        return np.linalg.norm(p - a - f * (b - a))
 
     edges = [(Q[i], Q[(i + 1) % 4]) for i in range(4)]
     sides = [side(a, b) for a, b in edges]
@@ -437,34 +437,34 @@ def seams(mod: Module, built: dict, rebuilt: dict, modN: int, tag: str):
         not_measured.append(name)
         return None
 
-    for k in range(mod.n_planes // 2):
+    for K in range(mod.n_planes // 2):
         for pre in ("Haube_E", "Converter_Haube_E"):  # aluminium, then B4C lining
-            base = f"{pre}_{tag}_M{modN}_K{k}"
+            base = f"{pre}_{tag}_M{modN}_K{K}"
             walls = {wall: measurable(base + wall) for wall in WALLS}
-            for cap, de, sgn in CAPS:
+            for cap, dP, sgn in CAPS:
                 C = measurable(base + cap)
-                for wall, W in walls.items():
-                    if C is None or W is None:
+                for wall, Wc in walls.items():
+                    if C is None or Wc is None:
                         continue
-                    F, ends = C[CAP_INNER], W[WALL_END[cap]]
-                    for s in SAMPLES:
-                        for t in SAMPLES:
-                            gap, out = distance_to_face(face_point(ends, s, t), F,
-                                                        sgn * mod.wn[2 * k + de])
+                    F, ends = C[CAP_INNER], Wc[WALL_END[cap]]
+                    for a in SAMPLES:
+                        for b in SAMPLES:
+                            gap, out = distance_to_face(face_point(ends, a, b), F,
+                                                        sgn * mod.plane_node_normal[2 * K + dP])
                             lo, hi, beyond = min(lo, gap), max(hi, gap), max(beyond, out)
             for front_back, face, end in FRONT_BACK:
                 for side_wall in SIDE_WALLS:
-                    W, S = walls[front_back], walls[side_wall]
-                    if W is None or S is None:
+                    Fc, Sc = walls[front_back], walls[side_wall]
+                    if Fc is None or Sc is None:
                         continue
                     # Both faces are z-faces of a G4GenericTrap, so each lies at one z.
-                    F, E = W[face], S[end]
+                    F, E = Fc[face], Sc[end]
                     corner = max(corner, abs(E[0, 2] - F[0, 2]))
-                    for s in SAMPLES:
-                        for t in SAMPLES:
+                    for a in SAMPLES:
+                        for b in SAMPLES:
                             # face_point wants two opposite edges: corners 0, 1 and 3, 2.
-                            P = face_point(E[[0, 1, 3, 2]], s, t)
-                            corner = max(corner, distance_outside(P[:2], F[:, :2]))
+                            pt = face_point(E[[0, 1, 3, 2]], a, b)
+                            corner = max(corner, distance_outside(pt[:2], F[:, :2]))
     return lo, hi, beyond, corner, not_measured
 
 
