@@ -18,6 +18,8 @@
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 \usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage{pifont}  % \ding{172}.. = circled 1.. (figure markers)
 \usepackage[hidelinks,unicode]{hyperref}
 
 \graphicspath{{build/figs/}}
@@ -406,18 +408,10 @@ from one end face to the other (Figure~\ref{fig:trd}). The constructor takes hal
 
 \subsection{Layers of a segment}
 
-Figure~\ref{fig:shells} shows a cut through one segment. From outside to inside: the
-aluminium housing (haube), its B$_4$C lining, the gas, and in the middle the cathode, an
+Figure~\ref{fig:shells-mantel} shows two cuts through one segment. From outside to inside:
+the aluminium housing (haube), its B$_4$C lining, the gas, and in the middle the cathode, an
 aluminium sheet coated with B$_4$C on both faces. A block of natural B$_4$C sits behind the
 outer face.
-
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=0.92\linewidth]{mantel-nested-shells}
-  \caption{Cut through one Mantel segment, perpendicular to the strips. The names in
-  quotes are the logical volume names; the stepping action uses them (Section~\ref{sec:hits}).}
-  \label{fig:shells}
-\end{figure}
 
 \begin{center}
 \small
@@ -434,6 +428,67 @@ Shield Box & Shielding & natural B$_4$C, 5\,cm deep, behind the outer face \\
 \bottomrule
 \end{tabularx}
 \end{center}
+
+The gas does not fill the housing. The gas box \code{Trd3} is never placed; only the gas
+voxels of Section~\ref{sec:voxels} are. Inside the housing, every point outside a voxel and
+outside the cathode is the world material, vacuum. The marked regions:
+\begin{itemize}[nosep]
+  \item[\ding{172}] Between each gas bank and the B$_4$C lining, along the thickness:
+  0.15\,mm at the inner face, growing to 2.0\,mm at the outer face. The voxels start
+  \code{Althick}/2 short of the lining, and their width grows with depth at half the rate of
+  the housing's (\code{ixx} $=(\code{xx2}-\code{xx1})/2/\code{n\_wiresM}$ per wire layer).
+  \item[\ding{173}] Behind wire 16: 1.6\,mm, because each wire layer is 0.1\,mm thinner than
+  its share of the depth (\code{izz}).
+  \item[\ding{174}] The cathode ends \code{marginz} $=3$\,mm before the haube at both depth
+  ends. The gas banks stop at the cathode faces over the whole depth, so where the cathode is
+  missing, the 0.3\,mm slab between the banks is vacuum.
+  \item[\ding{175}] Beyond strip 96: the strips cover $\pm45^\circ$ seen from the sample, but
+  the side walls lean out further, so the vacuum is about 50\,mm wide at the inner face and
+  90\,mm at the outer face.
+  \item[\ding{176}] The cathode ends \code{margin} $=10$\,mm before the haube along the
+  height, inside the vacuum of \ding{175}.
+\end{itemize}
+Neighbouring strip voxels are also separated by vacuum slits up to 0.07\,mm wide, too thin to
+draw. All sizes were measured on the built geometry with
+\code{G4Navigator::LocateGlobalPointAndSetup}.
+
+The endcap cassette (Figure~\ref{fig:shells-endcap}, Section~\ref{sec:endcap}) has none of
+these regions:
+\begin{itemize}[nosep]
+  \item[\ding{177}] The cathode spans the whole cassette and ends on the B$_4$C lining of the
+  front, back and side walls, with no gap.
+  \item[\ding{178}] The gas voxels fill the cassette. The only vacuum is in the 1\,\textmu m
+  numerical clearances of \code{SumoConfig} (to the cathode, the lining and the neighbouring
+  voxels), far thinner than the range of an alpha or a $^7$Li ion.
+  \item[\ding{179}] Neighbouring cassettes sit \code{cassette\_gap} $=1$\,\textmu m apart,
+  each with its own cap walls.
+\end{itemize}
+The endcap has no shield. Its strips divide the depth and its wires the radial width; in the
+Mantel, the wires divide the depth and the strips the height.
+
+\begin{figure}[!p]
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[width=0.92\linewidth]{mantel-nested-shells}
+    \caption{Mantel segment. Left: cut perpendicular to the beam axis, through one strip.
+    Right: cut through gas bank T, parallel to the cathode.}
+    \label{fig:shells-mantel}
+  \end{subfigure}
+
+  \vspace{4mm}
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[width=0.92\linewidth]{endcap-cassette-layers}
+    \caption{Endcap cassette (drawn from SUMO1, cassette 0). Left: cut across the planes,
+    at the middle wire. Right: cut through gas side C0, parallel to the cathode.}
+    \label{fig:shells-endcap}
+  \end{subfigure}
+  \caption{Layers of a Mantel segment and of an endcap cassette as built in Geant4. Hatched:
+  vacuum (world material) inside the housing. Not to scale: layer thicknesses and gaps are
+  exaggerated; the true sizes are in the text.}
+  \label{fig:shells}
+\end{figure}
 
 \subsection{Dimensions}
 
@@ -757,6 +812,7 @@ appends.
 
 % ====================================================================
 \section{Endcap (SUMO) construction}
+\label{sec:endcap}
 
 The two endcaps close the Mantel cylinder at both ends of the beam axis. Each is built by its
 own \code{EndcapDetectorBuilder}: \code{Side::kFrontal} (detector ID 8, tag \code{EF},

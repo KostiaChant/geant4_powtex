@@ -1,94 +1,85 @@
-<svg width="900" height="590" viewBox="0 70 900 590" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+<svg width="920" height="585" viewBox="0 0 920 585" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
 <style>
 svg { color: #222; font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
-text { fill: currentColor; stroke: none; font-size: 16px; }
+text { fill: currentColor; stroke: none; font-size: 15px; }
 .small { font-size: 13px; fill: #555; }
-.mono { font-family: 'Source Code Pro', 'DejaVu Sans Mono', monospace; font-size: 14px; }
-.al { fill: #9ccf7f; stroke: #4f7f35; stroke-width: 1; }
+.title { font-size: 15px; font-weight: bold; }
+.mono { font-family: 'Source Code Pro', 'DejaVu Sans Mono', monospace; font-size: 13px; }
+.al { fill: #9ccf7f; stroke: #4f7f35; stroke-width: 0.8; }
 .b4c { fill: #a8733a; stroke: none; }
-.gas { fill: #f3f6f8; stroke: none; }
+.gas { fill: #d6eaf8; stroke: none; }
+.vac { fill: url(#hatch); stroke: none; }
 .shield { fill: #1f69c1; stroke: #164f93; stroke-width: 1; }
-.wire { stroke: #b8c2cc; stroke-width: 1; stroke-dasharray: 4 4; }
-.lead { stroke: #666; stroke-width: 1; }
+.wire { stroke: #7f9db5; stroke-width: 0.9; stroke-dasharray: 4 3; }
+.cathline { stroke: #4f7f35; stroke-width: 2; stroke-dasharray: 7 4; fill: none; }
+.lead { stroke: #444; stroke-width: 1; }
 .dim { stroke: #555; stroke-width: 1.2; }
+.mk { fill: #fff; stroke: #c0392b; stroke-width: 1.6; }
+.mkt { fill: #c0392b; font-size: 13px; font-weight: bold; }
+.ghost { opacity: 0.45; }
 </style>
 <defs>
-<marker id="ah-dim-sh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,1.5 L9,5 L0,8.5 z" fill="#555" stroke="none"/></marker>
-<marker id="ah-sh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#222" stroke="none"/></marker>
+<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<rect width="7" height="7" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="7" stroke="#c0392b" stroke-width="1.1" stroke-opacity="0.55"/></pattern>
+<marker id="ah-dim-sc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,1.5 L9,5 L0,8.5 z" fill="#555" stroke="none"/></marker>
+<marker id="ah-sc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#222" stroke="none"/></marker>
 </defs>
-
-<!-- shield -->
-<rect x="170" y="82" width="360" height="78" class="shield"/>
-<!-- Al haube (outer) -->
-<path d="M230,560 L470,560 L530,160 L170,160 Z" class="al"/>
-<!-- B4C lining -->
-<path d="M241.9,546 L458.1,546 L513.9,174 L186.1,174 Z" class="b4c"/>
-<!-- gas -->
-<path d="M246.2,541 L453.8,541 L508.2,179 L191.8,179 Z" class="gas"/>
-
-<!-- wire layers (16 layers -> 15 boundaries) -->
-<g class="wire">
-<path d="M196.2,201.6 H503.8 M199.6,224.3 H500.4 M203.0,246.9 H497.0 M206.4,269.5 H493.6 M209.8,292.1 H490.2 M213.2,314.8 H486.8 M216.6,337.4 H483.4 M220.0,360 H480.0 M223.4,382.6 H476.6 M226.8,405.3 H473.2 M230.2,427.9 H469.8 M233.6,450.5 H466.4 M237.0,473.1 H463.0 M240.4,495.8 H459.6 M243.8,518.4 H456.2"/>
-</g>
-
-<!-- central cathode -->
-<rect x="340" y="199" width="4" height="322" class="b4c"/>
-<rect x="344" y="199" width="12" height="322" class="al"/>
-<rect x="356" y="199" width="4" height="322" class="b4c"/>
-
-<!-- bank labels -->
-<text x="272" y="300" text-anchor="middle" font-weight="bold">bank B</text>
-<text x="272" y="320" text-anchor="middle" class="small">BL, BR voxels</text>
-<text x="428" y="300" text-anchor="middle" font-weight="bold">bank T</text>
-<text x="428" y="320" text-anchor="middle" class="small">TL, TR voxels</text>
-
-<!-- wire numbering -->
-<text x="290" y="535" class="small" text-anchor="middle">wire 1</text>
-<text x="272" y="196" class="small" text-anchor="middle">wire 16</text>
-
-<!-- sample arrow -->
-<path d="M350,640 V570" marker-end="url(#ah-sh)"/>
-<text x="362" y="622">neutrons from the sample</text>
-<text x="362" y="642" class="small">sample 800 mm below the inner face</text>
-
-<!-- depth dimension -->
-<path d="M120,160 V560" class="dim" marker-start="url(#ah-dim-sh)" marker-end="url(#ah-dim-sh)"/>
-<path d="M114,160 H165 M114,560 H225" class="dim"/>
-<text x="108" y="356" text-anchor="end">255 mm</text>
-<text x="108" y="376" text-anchor="end" class="small">depth (2·Alz)</text>
-<path d="M120,82 V160" class="dim" marker-start="url(#ah-dim-sh)" marker-end="url(#ah-dim-sh)"/>
-<path d="M114,82 H165" class="dim"/>
-<text x="108" y="126" text-anchor="end">50 mm</text>
-
-<!-- thickness axis -->
-<path d="M600,610 H680" marker-end="url(#ah-sh)"/>
-<text x="688" y="615" class="small">+y in the segment frame</text>
-
-<!-- leaders and labels (right) -->
-<g>
-<path d="M530,110 H600" class="lead"/>
-<text x="608" y="106">B₄C shield, natural boron</text>
-<text x="608" y="125" class="small">5 cm deep, <tspan class="mono">NonConverter()</tspan></text>
-
-<path d="M518,190 L600,190" class="lead"/>
-<text x="608" y="186">Al haube (Al5083)</text>
-<text x="608" y="205" class="small">300 µm, <tspan class="mono">"Substrate Haube"</tspan></text>
-
-<path d="M501.5,240 L600,250" class="lead"/>
-<text x="608" y="246">B₄C lining</text>
-<text x="608" y="265" class="small">1.1 µm, <tspan class="mono">"Converter Haube"</tspan></text>
-
-<path d="M480,330 L600,320" class="lead"/>
-<text x="608" y="316">Ar–CO₂ gas, 16 wire layers</text>
-<text x="608" y="335" class="small">voxels <tspan class="mono">GasLayer_??_M</tspan></text>
-
-<path d="M350,420 L600,400" class="lead"/>
-<text x="608" y="396">Al cathode substrate</text>
-<text x="608" y="415" class="small">300 µm, <tspan class="mono">"Substrate Cathode"</tspan></text>
-
-<path d="M358,470 L600,470" class="lead"/>
-<text x="608" y="466">B₄C on both cathode faces</text>
-<text x="608" y="485" class="small">1.1 µm each, <tspan class="mono">"Converter Cathode1/2"</tspan></text>
-</g>
-<text x="20" y="640" class="small">not to scale: thicknesses and taper exaggerated</text>
+<rect x="90.0" y="40" width="330.0" height="50" class="shield"/>
+<path d="M145.0,450.0 L365.0,450.0 L420.0,90.0 L90.0,90.0 Z" class="al"/>
+<path d="M151.8,442.0 L358.2,442.0 L410.8,98.0 L99.2,98.0 Z" class="b4c"/>
+<path d="M154.3,439.0 L355.7,439.0 L407.3,101.0 L102.7,101.0 Z" class="vac"/>
+<path d="M248.0,439.0 L159.3,439.0 L131.1,110.0 L248.0,110.0 Z" class="gas"/>
+<path d="M262.0,439.0 L350.7,439.0 L378.9,110.0 L262.0,110.0 Z" class="gas"/>
+<path d="M157.6,418.4 H248 M262,418.4 H352.4 M155.8,397.9 H248 M262,397.9 H354.2 M154.0,377.3 H248 M262,377.3 H356.0 M152.3,356.8 H248 M262,356.8 H357.7 M150.5,336.2 H248 M262,336.2 H359.5 M148.7,315.6 H248 M262,315.6 H361.3 M147.0,295.1 H248 M262,295.1 H363.0 M145.2,274.5 H248 M262,274.5 H364.8 M143.4,253.9 H248 M262,253.9 H366.6 M141.7,233.4 H248 M262,233.4 H368.3 M139.9,212.8 H248 M262,212.8 H370.1 M138.1,192.2 H248 M262,192.2 H371.9 M136.4,171.7 H248 M262,171.7 H373.6 M134.6,151.1 H248 M262,151.1 H375.4 M132.8,130.6 H248 M262,130.6 H377.2 " class="wire"/>
+<rect x="248" y="118" width="3" height="304" class="b4c"/>
+<rect x="251" y="118" width="8" height="304" class="al"/>
+<rect x="259" y="118" width="3" height="304" class="b4c"/>
+<text x="200" y="250" text-anchor="middle" font-weight="bold">bank B</text>
+<text x="310" y="250" text-anchor="middle" font-weight="bold">bank T</text>
+<text x="205" y="433" text-anchor="middle" class="small">wire 1</text>
+<text x="205" y="125" text-anchor="middle" class="small">wire 16</text>
+<circle cx="387.7" cy="150.0" r="9" class="mk"/><text x="387.7" y="154.5" text-anchor="middle" class="mkt">1</text>
+<path d="M445.0,108.0 L375.0,105.0" class="lead"/><circle cx="445.0" cy="108.0" r="9" class="mk"/><text x="445.0" y="112.5" text-anchor="middle" class="mkt">2</text>
+<path d="M289.0,470.0 L255.0,431.0" class="lead"/><circle cx="289.0" cy="470.0" r="9" class="mk"/><text x="289.0" y="474.5" text-anchor="middle" class="mkt">3</text>
+<path d="M62,90 V450" class="dim" marker-start="url(#ah-dim-sc)" marker-end="url(#ah-dim-sc)"/>
+<path d="M56,90 H86 M56,450 H141" class="dim"/>
+<text x="56" y="274" text-anchor="end" class="small">255 mm</text>
+<path d="M62,40 V90" class="dim" marker-start="url(#ah-dim-sc)" marker-end="url(#ah-dim-sc)"/>
+<path d="M56,40 H86" class="dim"/>
+<text x="56" y="70" text-anchor="end" class="small">50 mm</text>
+<path d="M195,515 V462" marker-end="url(#ah-sc)"/>
+<text x="205" y="500" class="small">from the sample, 800 mm below</text>
+<path d="M350,520 H390" marker-end="url(#ah-sc)"/>
+<text x="395" y="524" class="small">thickness</text>
+<text x="255" y="22" text-anchor="middle" class="title">cut across the beam axis, through one strip</text>
+<rect x="500.0" y="40" width="400.0" height="50" class="shield"/>
+<path d="M550.0,450.0 L850.0,450.0 L900.0,90.0 L500.0,90.0 Z" class="al"/>
+<path d="M556.9,442.0 L843.1,442.0 L890.9,98.0 L509.1,98.0 Z" class="b4c"/>
+<path d="M559.5,439.0 L840.5,439.0 L887.5,101.0 L512.5,101.0 Z" class="vac"/>
+<path d="M575.5,439.0 L824.5,439.0 L856.2,110.0 L543.8,110.0 Z" class="gas"/>
+<path d="M700.0,439 L700.0,110 M684.4,439 L680.5,110 M668.9,439 L660.9,110 M653.3,439 L641.4,110 M637.7,439 L621.9,110 M622.2,439 L602.4,110 M606.6,439 L582.8,110 M591.0,439 L563.3,110 M700.0,439 L700.0,110 M715.6,439 L719.5,110 M731.1,439 L739.1,110 M746.7,439 L758.6,110 M762.3,439 L778.1,110 M777.8,439 L797.6,110 M793.4,439 L817.2,110 M809.0,439 L836.7,110 M573.5,418.4 H826.5 M571.5,397.9 H828.5 M569.5,377.3 H830.5 M567.5,356.8 H832.5 M565.6,336.2 H834.4 M563.6,315.6 H836.4 M561.6,295.1 H838.4 M559.6,274.5 H840.4 M557.6,253.9 H842.4 M555.7,233.4 H844.3 M553.7,212.8 H846.3 M551.7,192.2 H848.3 M549.7,171.7 H850.3 M547.7,151.1 H852.3 M545.8,130.6 H854.2 " class="wire" stroke-opacity="0.75"/>
+<path d="M565.1,422.0 L834.9,422.0 L877.1,118.0 L522.9,118.0 Z" class="cathline"/>
+<text x="579.5" y="433" class="small">strip 96</text>
+<text x="820.5" y="433" text-anchor="end" class="small">strip 96</text>
+<text x="696" y="433" text-anchor="end" class="small">1</text>
+<text x="704" y="433" class="small">1</text>
+<circle cx="537.4" cy="200.0" r="9" class="mk"/><text x="537.4" y="204.5" text-anchor="middle" class="mkt">4</text>
+<path d="M847.5,280.0 L849.1,320.0" class="lead"/><circle cx="847.5" cy="280.0" r="9" class="mk"/><text x="847.5" y="284.5" text-anchor="middle" class="mkt">5</text>
+<path d="M640,515 V462" marker-end="url(#ah-sc)"/>
+<text x="650" y="500" class="small">from the sample</text>
+<path d="M720,520 H760" marker-end="url(#ah-sc)"/>
+<text x="765" y="524" class="small">height (beam axis)</text>
+<text x="700" y="22" text-anchor="middle" class="title">cut parallel to the cathode, through bank T</text>
+<rect x="20" y="556" width="26" height="14" class="al"/>
+<text x="52" y="568" class="small">Al5083</text>
+<rect x="112.0" y="556" width="26" height="14" class="b4c"/>
+<text x="144.0" y="568" class="small">¹⁰B₄C converter</text>
+<rect x="267.0" y="556" width="26" height="14" class="shield"/>
+<text x="299.0" y="568" class="small">natural B₄C</text>
+<rect x="394.0" y="556" width="26" height="14" class="gas"/>
+<text x="426.0" y="568" class="small">Ar–CO₂ voxels</text>
+<rect x="535.0" y="556" width="26" height="14" class="vac"/>
+<text x="567.0" y="568" class="small">vacuum (world)</text>
+<path d="M683.0,563 H709.0" class="cathline"/>
+<text x="715.0" y="568" class="small">cathode, behind the cut</text>
 </svg>
