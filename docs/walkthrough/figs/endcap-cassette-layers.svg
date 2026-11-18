@@ -1,0 +1,82 @@
+<svg width="920" height="585" viewBox="0 0 920 585" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+<style>
+svg { color: #222; font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
+text { fill: currentColor; stroke: none; font-size: 15px; }
+.small { font-size: 13px; fill: #555; }
+.title { font-size: 15px; font-weight: bold; }
+.mono { font-family: 'Source Code Pro', 'DejaVu Sans Mono', monospace; font-size: 13px; }
+.al { fill: #9ccf7f; stroke: #4f7f35; stroke-width: 0.8; }
+.b4c { fill: #a8733a; stroke: none; }
+.gas { fill: #d6eaf8; stroke: none; }
+.vac { fill: url(#hatch); stroke: none; }
+.shield { fill: #1f69c1; stroke: #164f93; stroke-width: 1; }
+.wire { stroke: #7f9db5; stroke-width: 0.9; stroke-dasharray: 4 3; }
+.cathline { stroke: #4f7f35; stroke-width: 2; stroke-dasharray: 7 4; fill: none; }
+.lead { stroke: #444; stroke-width: 1; }
+.dim { stroke: #555; stroke-width: 1.2; }
+.mk { fill: #fff; stroke: #c0392b; stroke-width: 1.6; }
+.mkt { fill: #c0392b; font-size: 13px; font-weight: bold; }
+.ghost { opacity: 0.45; }
+</style>
+<defs>
+<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<rect width="7" height="7" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="7" stroke="#c0392b" stroke-width="1.1" stroke-opacity="0.55"/></pattern>
+<marker id="ah-dim-sc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,1.5 L9,5 L0,8.5 z" fill="#555" stroke="none"/></marker>
+<marker id="ah-sc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#222" stroke="none"/></marker>
+</defs>
+<g class="ghost"><path d="M146.0,450.0 L138.0,450.0 L135.0,90.0 L143.0,90.0 Z" class="al"/><path d="M138.0,450.0 L135.0,450.0 L132.0,90.0 L135.0,90.0 Z" class="b4c"/><path d="M135.0,450.0 L112.0,450.0 L109.0,90.0 L132.0,90.0 Z" class="gas"/></g>
+<g class="ghost"><path d="M364.0,450.0 L372.0,450.0 L395.0,90.0 L387.0,90.0 Z" class="al"/><path d="M372.0,450.0 L375.0,450.0 L398.0,90.0 L395.0,90.0 Z" class="b4c"/><path d="M375.0,450.0 L398.0,450.0 L421.0,90.0 L398.0,90.0 Z" class="gas"/></g>
+<path d="M146.0,450.0 L154.0,450.0 L151.0,90.0 L143.0,90.0 Z" class="al"/>
+<path d="M364.0,450.0 L356.0,450.0 L379.0,90.0 L387.0,90.0 Z" class="al"/>
+<path d="M153.9,442.0 L156.9,442.0 L154.1,98.0 L151.1,98.0 Z" class="b4c"/>
+<path d="M356.5,442.0 L353.5,442.0 L375.5,98.0 L378.5,98.0 Z" class="b4c"/>
+<path d="M154.0,450.0 L356.0,450.0 L356.5,442.0 L153.9,442.0 Z" class="al"/>
+<path d="M151.0,90.0 L379.0,90.0 L378.5,98.0 L151.1,98.0 Z" class="al"/>
+<path d="M156.9,439.0 L353.7,439.0 L353.5,442.0 L156.9,442.0 Z" class="b4c"/>
+<path d="M154.1,101.0 L375.3,101.0 L375.5,98.0 L154.1,98.0 Z" class="b4c"/>
+<path d="M156.9,439.0 L353.7,439.0 L375.3,101.0 L154.1,101.0 Z" class="gas"/>
+<path d="M156.7,417.9 H248.9 M262.9,417.9 H355.1 M156.6,396.8 H249.5 M263.5,396.8 H356.4 M156.4,375.6 H250.1 M264.1,375.6 H357.8 M156.2,354.5 H250.7 M264.7,354.5 H359.1 M156.0,333.4 H251.2 M265.2,333.4 H360.5 M155.9,312.2 H251.8 M265.8,312.2 H361.8 M155.7,291.1 H252.4 M266.4,291.1 H363.2 M155.5,270.0 H253.0 M267.0,270.0 H364.5 M155.3,248.9 H253.6 M267.6,248.9 H365.8 M155.1,227.8 H254.2 M268.2,227.8 H367.2 M155.0,206.6 H254.8 M268.8,206.6 H368.5 M154.8,185.5 H255.3 M269.3,185.5 H369.9 M154.6,164.4 H255.9 M269.9,164.4 H371.2 M154.4,143.2 H256.5 M270.5,143.2 H372.6 M154.3,122.1 H257.1 M271.1,122.1 H373.9 " class="wire"/>
+<path d="M248.3,439.0 L251.3,439.0 L260.7,101.0 L257.7,101.0 Z" class="b4c"/>
+<path d="M251.3,439.0 L259.3,439.0 L268.7,101.0 L260.7,101.0 Z" class="al"/>
+<path d="M259.3,439.0 L262.3,439.0 L271.7,101.0 L268.7,101.0 Z" class="b4c"/>
+<text x="203" y="250" text-anchor="middle" font-weight="bold">side C1</text>
+<text x="317" y="250" text-anchor="middle" font-weight="bold">side C0</text>
+<text x="203" y="433" text-anchor="middle" class="small">strip S00</text>
+<text x="203" y="116" text-anchor="middle" class="small">strip S15</text>
+<path d="M289.0,470.0 L257.3,437.0" class="lead"/><circle cx="289.0" cy="470.0" r="9" class="mk"/><text x="289.0" y="474.5" text-anchor="middle" class="mkt">6</text>
+<path d="M417.0,108.0 L270.7,103.0" class="lead"/><circle cx="417.0" cy="108.0" r="9" class="mk"/><text x="417.0" y="112.5" text-anchor="middle" class="mkt">6</text>
+<circle cx="315.0" cy="330.0" r="9" class="mk"/><text x="315.0" y="334.5" text-anchor="middle" class="mkt">7</text>
+<path d="M121.0,190.0 L143.8,190.0" class="lead"/><circle cx="121.0" cy="190.0" r="9" class="mk"/><text x="121.0" y="194.5" text-anchor="middle" class="mkt">8</text>
+<text x="109" y="172" text-anchor="middle" class="small">next cassette</text>
+<text x="255" y="70" text-anchor="middle" class="small">no shield behind the endcap</text>
+<path d="M62,90 V450" class="dim" marker-start="url(#ah-dim-sc)" marker-end="url(#ah-dim-sc)"/>
+<path d="M56,90 H103 M56,450 H106" class="dim"/>
+<text x="56" y="274" text-anchor="end" class="small">256 mm</text>
+<path d="M195,515 V462" marker-end="url(#ah-sc)"/>
+<text x="205" y="500" class="small">from the sample, ≈ 0.87 m away</text>
+<path d="M350,520 H390" marker-end="url(#ah-sc)"/>
+<text x="395" y="524" class="small">across the planes</text>
+<text x="255" y="22" text-anchor="middle" class="title">cut at one wire, across the planes</text>
+<path d="M575.0,450.0 L825.0,450.0 L865.0,90.0 L535.0,90.0 Z" class="al"/>
+<path d="M582.1,442.0 L817.9,442.0 L856.1,98.0 L543.9,98.0 Z" class="b4c"/>
+<path d="M584.8,439.0 L815.2,439.0 L852.8,101.0 L547.2,101.0 Z" class="vac"/>
+<path d="M584.8,439.0 L815.2,439.0 L852.8,101.0 L547.2,101.0 Z" class="gas"/>
+<path d="M599.2,439 L566.3,101 M582.4,417.9 H817.6 M613.6,439 L585.4,101 M580.1,396.8 H819.9 M628.0,439 L604.5,101 M577.7,375.6 H822.3 M642.4,439 L623.6,101 M575.4,354.5 H824.6 M656.8,439 L642.7,101 M573.0,333.4 H827.0 M671.2,439 L661.8,101 M570.7,312.2 H829.3 M685.6,439 L680.9,101 M568.3,291.1 H831.7 M700.0,439 L700.0,101 M566.0,270.0 H834.0 M714.4,439 L719.1,101 M563.7,248.9 H836.3 M728.8,439 L738.2,101 M561.3,227.8 H838.7 M743.2,439 L757.3,101 M559.0,206.6 H841.0 M757.6,439 L776.4,101 M556.6,185.5 H843.4 M772.0,439 L795.5,101 M554.3,164.4 H845.7 M786.4,439 L814.6,101 M551.9,143.2 H848.1 M800.8,439 L833.7,101 M549.6,122.1 H850.4 " class="wire" stroke-opacity="0.75"/>
+<path d="M586.1,437.5 L813.9,437.5 L851.1,102.5 L548.9,102.5 Z" class="cathline"/>
+<text x="588.8" y="433" class="small">W00</text>
+<text x="811.2" y="433" text-anchor="end" class="small">W15</text>
+<path d="M887.0,150.0 L846.3,150.0" class="lead"/><circle cx="887.0" cy="150.0" r="9" class="mk"/><text x="887.0" y="154.5" text-anchor="middle" class="mkt">6</text>
+<path d="M640,515 V462" marker-end="url(#ah-sc)"/>
+<text x="650" y="500" class="small">from the sample</text>
+<path d="M720,520 H760" marker-end="url(#ah-sc)"/>
+<text x="765" y="524" class="small">radially outward</text>
+<text x="700" y="22" text-anchor="middle" class="title">cut parallel to the cathode, through side C0</text>
+<rect x="20" y="556" width="26" height="14" class="al"/>
+<text x="52" y="568" class="small">Al5083</text>
+<rect x="112.0" y="556" width="26" height="14" class="b4c"/>
+<text x="144.0" y="568" class="small">¹⁰B₄C converter</text>
+<rect x="267.0" y="556" width="26" height="14" class="gas"/>
+<text x="299.0" y="568" class="small">Ar–CO₂ voxels</text>
+<path d="M408.0,563 H434.0" class="cathline"/>
+<text x="440.0" y="568" class="small">cathode, behind the cut</text>
+</svg>
