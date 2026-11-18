@@ -6,8 +6,8 @@
 #include "TRandom.h"
 #include "stdio.h"
 #include "stdlib.h"
-#include "../include/S_for_Mantel.h"
-#include "../include/W_for_Mantel.h"
+#include "../include/mantel/S_for_Mantel.h"
+#include "../include/mantel/W_for_Mantel.h"
 #include "../include/const_for_POWTEX.h"
 #include <iostream>
 
@@ -176,14 +176,20 @@ for (Long64_t i=0; i<nevents; i++){
         if (ss_no == 7){      // Mantle modules
          	wire = calculateW_for_Mantel(voxel,scopy);
         	strip = calculateS_for_Mantel(voxel,scopy);
-        	
+
  		    if (scopy==1 || scopy==2) {vcounter[i] = 1;}
-        	
+
    	        if (scopy==3 || scopy==4) {vcounter[i] = 2;}
-   	        
+
 			}
-			
-			
+
+		else if (ss_no == 8 || ss_no == 9){   // Endcap (frontal / rear SUMO modules)
+			// voxel = strip*100+wire, scopy = cathode side 0/1 (see SteppingAction.cc)
+			strip = voxel/100;
+			wire  = voxel%100;
+			vcounter[i] = scopy;
+			}
+
     	vwire[i] = wire;
 		vstrip[i] = strip;
 }
@@ -192,7 +198,7 @@ for (Long64_t i=0; i<nevents; i++){
 
   for (Long64_t i=0; i<nevents-1; i++){
   
- 	if ((vmodule[i] == vmodule[i+1]) && (vseg[i] == vseg[i+1]) && (vcounter[i] == vcounter[i+1])) {
+ 	if ((vmodule[i] == vmodule[i+1]) && (vseg[i] == vseg[i+1]) && (vcounter[i] == vcounter[i+1]) && (vsumo[i] == vsumo[i+1])) {
 
   		if (vtof[i] >= vtof[i+1] + 10 || vtof[i] <= vtof[i+1] - 10 ) venergy[i+1] = 0;	
 							
@@ -265,66 +271,108 @@ file->cd();
 	
 		 
 
+// Mantel lookup table (written by MantelLookupTableWriter). Only present when
+// the Mantel detector is enabled in DetectorConfig.hh, so it is opened
+// conditionally and the pipeline keeps working when it is absent.
 TFile* lfile = TFile::Open("powtex_lookup.root","read");
+TTree* ltree = nullptr;
+TLeaf *mx=nullptr,*my=nullptr,*mz=nullptr,*zza=nullptr;
+if (lfile && !lfile->IsZombie()) {
+	ltree = (TTree*)lfile->Get("lookup_tree");
+	if (ltree) {
+		mx = ltree->GetBranch("posx")->GetLeaf("posx");
+		my = ltree->GetBranch("posy")->GetLeaf("posy");
+		mz = ltree->GetBranch("posz")->GetLeaf("posz");
+		zza = ltree->GetBranch("counter")->GetLeaf("counter");
+		//TRandom myrnd(12345); myrnd.Rndm()*0.1 + variable to be randomized
+		ltree->BuildIndex("indexj","indexi");
+	}
+}
+if (!ltree) cout<<"No Mantel lookup table found (Mantel disabled) -- skipping Mantel calibration."<<endl;
 
-TTree* ltree = (TTree*)lfile->Get("lookup_tree"); 
-
-TBranch *nx = ltree->GetBranch("posx");
-TLeaf *mx = nx->GetLeaf("posx");
-TBranch *ny = ltree->GetBranch("posy");
-TLeaf *my = ny->GetLeaf("posy");
-TBranch *nz = ltree->GetBranch("posz");
-TLeaf *mz = nz->GetLeaf("posz");
-TBranch *zz = ltree->GetBranch("counter");
-TLeaf *zza = zz->GetLeaf("counter");
-
-//TRandom myrnd(12345); myrnd.Rndm()*0.1 + variable to be randomized
-
-ltree->BuildIndex("indexj","indexi");
+// SUMO endcap lookup table (written by ReadSumoLookupTable.C). Only present
+// when at least one endcap is enabled in DetectorConfig.hh, so it is opened
+// conditionally and the pipeline keeps working when it is absent.
+TFile* sfile = TFile::Open("powtex_sumo_lookup.root","read");
+TTree* stree = nullptr;
+TLeaf *sx=nullptr,*sy=nullptr,*sz=nullptr;
+if (sfile && !sfile->IsZombie()) {
+	stree = (TTree*)sfile->Get("sumo_lookup_tree");
+	if (stree) {
+		sx = stree->GetBranch("posx")->GetLeaf("posx");
+		sy = stree->GetBranch("posy")->GetLeaf("posy");
+		sz = stree->GetBranch("posz")->GetLeaf("posz");
+		stree->BuildIndex("indexjE","indexiE");
+	}
+}
+if (!stree) cout<<"No SUMO endcap lookup table found (endcap disabled) -- skipping endcap calibration."<<endl;
 
 int noev = newt->GetEntries();
+int nmiss = 0;
 
 for (Long64_t k=0; k<noev; k++){
-	
+
         newt->GetEntry(k);
-	    
-	    nikS = nindexS;  	//	nindexS = nsumo*100000+nmodule*100+ncopy;
+
+	    nikS = nindexS;  	//	nindexS = nsumo*100000+nsec*10000+nmodule*100+ncounter;
 	    nikC = nindexC;    //	nindexC = nsegment*100000+nstrip*100+nwire;
 
 	    cweight = nweight;
-	    
-	    int ev = ltree->GetEntryNumberWithIndex(nikC,nikS);
-	    	    
- 	    ltree->GetEntry(ev);
-		
+
+	    if (nsumo == 7 && ltree) {          // Mantel
+
+	    	int ev = ltree->GetEntryNumberWithIndex(nikC,nikS);
+	    	if (ev < 0) { nmiss++; continue; }
+ 	    	ltree->GetEntry(ev);
+
+	     	nvoxel_x = mx->GetValue(0);
+	     	nvoxel_y = my->GetValue(0);
+	     	nvoxel_z = mz->GetValue(0);
+	     	nc = zza->GetValue(0);
+
+	    } else if ((nsumo == 8 || nsumo == 9) && stree) {   // SUMO endcap (frontal/rear)
+
+	    	// Same index convention as the write side in ReadSumoLookupTable.C.
+	    	UInt_t indexiE = nsumo*100000 + nsec*1000 + nmodule*10 + ncounter;
+	    	UInt_t indexjE = nsegment*10000 + nstrip*100 + nwire;
+
+	    	int ev = stree->GetEntryNumberWithIndex(indexjE,indexiE);
+	    	if (ev < 0) { nmiss++; continue; }
+	    	stree->GetEntry(ev);
+
+	    	nvoxel_x = sx->GetValue(0);
+	    	nvoxel_y = sy->GetValue(0);
+	    	nvoxel_z = sz->GetValue(0);
+	    	nc = ncounter;
+
+	    } else {
+	    	nmiss++; continue;   // no lookup table available for this event's detector
+	    }
+
 //	        cout<<"event number in lookup rootfile = "<<ev<<endl;
 //	        cout<<"event number in powtex rootfile = "<<k<<endl;
-	     
+
 	     ffile->cd();
-	                
-	     nvoxel_x = mx->GetValue(0);
-	     nvoxel_y = my->GetValue(0);
-	     nvoxel_z = mz->GetValue(0);	
-	     nc = zza->GetValue(0);	
-	     	     
+
 	     rad_c = sqrt(nvoxel_x*nvoxel_x+nvoxel_y*nvoxel_y+nvoxel_z*nvoxel_z);  // in mm
-	     
+
          twotheta_c = 180 - acos(-nvoxel_z/rad_c)*180./pi; // this one works for EndCap
     	 phi_c = 2*atan(nvoxel_x/rad_c)*180/pi; // EndCap
 	     lambda_c = hp*ntof/1e+6/mn/(41410+rad_c)*m2a; // use this for the Vitess data file
 
 	     d_spacing_c = lambda_c/2/sin(twotheta_c/2*pi/180.);
-	     
+
 	     fnewt->Fill();
-	     
+
 }
-	
-	ffile->cd(); 
+
+	ffile->cd();
 	fnewt->Write(0,TObject::kOverwrite); //because I don't want to create a new key for the new tree every time I execute the code
-	cout<<"Writing the new cal tree...done"<<endl; 
-	
-	cout<<"number of entries in the new tree is "<<noev<<endl; 
-	cout<<" "<<endl; 
+	cout<<"Writing the new cal tree...done"<<endl;
+
+	cout<<"number of entries in the new tree is "<<noev<<endl;
+	if (nmiss>0) cout<<"WARNING: "<<nmiss<<" event(s) had no lookup-table match and were skipped."<<endl;
+	cout<<" "<<endl;
 	
 //  ROOT commands for plots and drawings
 

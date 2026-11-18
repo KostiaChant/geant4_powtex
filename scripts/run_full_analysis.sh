@@ -4,6 +4,12 @@
 
 set -e  # Exit on error
 
+# Output files of Powtex; same paths as include/analysis_paths.h
+INTERMEDIATE_DIR="data/intermediate_files"
+HITS_FILE="$INTERMEDIATE_DIR/myfile_info.txt"
+MANTEL_LOOKUP_FILE="$INTERMEDIATE_DIR/MantelLookupTablePowtex.txt"
+SUMO_LOOKUP_FILE="$INTERMEDIATE_DIR/SumoLookupTablePowtex.txt"
+
 echo "========================================"
 echo "POWTEX Full Analysis Pipeline"
 echo "========================================"
@@ -18,7 +24,7 @@ if ! command -v root &> /dev/null; then
     echo ""
     echo "ROOT is required for data analysis. Please install it:"
     echo ""
-    echo "Option 1: Install via conda (recommended):"
+    echo "Option 1: Install via conda:"
     echo "  conda activate cxx_geant4"
     echo "  conda install -c conda-forge root"
     echo ""
@@ -71,8 +77,8 @@ echo ""
 
 # Step 2: Convert raw data to ROOT format
 echo "Step 2/5: Converting data to ROOT format..."
-if [ ! -f "myfile_info.txt" ]; then
-    echo "  ✗ Error: myfile_info.txt not found. Simulation may have failed."
+if [ ! -f "$HITS_FILE" ]; then
+    echo "  ✗ Error: $HITS_FILE not found. Simulation may have failed."
     exit 1
 fi
 root -l -b -q 'analysis/CreatePowtexTree.C()'
@@ -84,18 +90,33 @@ else
 fi
 echo ""
 
-# Step 3: Build lookup table
+# Step 3: Build Mantel lookup table, if the Mantel detector is enabled
 echo "Step 3/5: Building voxel lookup table..."
-if [ ! -f "LookupTablePowtex.txt" ]; then
-    echo "  ✗ Error: LookupTablePowtex.txt not found. Simulation may have failed."
-    exit 1
-fi
-root -l -b -q 'analysis/ReadLookupTable.C()'
-if [ $? -eq 0 ] && [ -f "powtex_lookup.root" ]; then
-    echo "  ✓ Lookup table created successfully (powtex_lookup.root)"
+if [ -f "$MANTEL_LOOKUP_FILE" ]; then
+    root -l -b -q 'analysis/ReadLookupTable.C()'
+    if [ $? -eq 0 ] && [ -f "powtex_lookup.root" ]; then
+        echo "  ✓ Lookup table created successfully (powtex_lookup.root)"
+    else
+        echo "  ✗ Failed to create lookup table"
+        exit 1
+    fi
 else
-    echo "  ✗ Failed to create lookup table"
-    exit 1
+    echo "  ⚠ $MANTEL_LOOKUP_FILE not found, skipping (Mantel disabled?)"
+fi
+echo ""
+
+# Step 3b: Build endcap (SUMO) lookup table, if endcaps are enabled
+echo "Step 3b: Building endcap voxel lookup table..."
+if [ -f "$SUMO_LOOKUP_FILE" ]; then
+    root -l -b -q 'analysis/ReadSumoLookupTable.C()'
+    if [ $? -eq 0 ] && [ -f "powtex_sumo_lookup.root" ]; then
+        echo "  ✓ Endcap lookup table created successfully (powtex_sumo_lookup.root)"
+    else
+        echo "  ✗ Failed to create endcap lookup table"
+        exit 1
+    fi
+else
+    echo "  ⚠ $SUMO_LOOKUP_FILE not found, skipping (endcaps disabled?)"
 fi
 echo ""
 
@@ -119,8 +140,7 @@ mkdir -p data/output
 mv -f powtex.root data/output/ 2>/dev/null || true
 mv -f powtex_lookup.root data/output/ 2>/dev/null || true
 mv -f powtex_new_cal.root data/output/ 2>/dev/null || true
-mv -f myfile_info.txt data/output/ 2>/dev/null || true
-mv -f LookupTablePowtex.txt data/output/ 2>/dev/null || true
+mv -f powtex_sumo_lookup.root data/output/ 2>/dev/null || true
 echo "  ✓ Output files moved to data/output/"
 echo ""
 

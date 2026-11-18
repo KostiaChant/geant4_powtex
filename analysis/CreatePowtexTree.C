@@ -15,6 +15,7 @@
 #include <string>
 #include <cstring>
 #include <limits>
+#include "../include/analysis_paths.h"
 
 using namespace std;
 
@@ -54,21 +55,20 @@ void CreatePowtexTree()
 
 	fstream fin;
 
-     fin.open("myfile_info.txt");  
+     fin.open(kHitsFile);  
      
      cout<<"    "<<endl;
      
      cout<<"Reading the data file..."<<endl;
      
-      while (!fin.eof())
+      // read an entire row and store it in a string variable 'line';
+      // getline() returns the stream which has conversion to bool
+      // for if-like usage indicating whether the read was successful
+      while (getline(fin, line))
        {
         
         row.clear();
         
-        // read an entire row and store it in a string variable 'line'
-        
-        getline(fin, line);
-
        // used for breaking words
         
         stringstream s(line);
@@ -84,6 +84,9 @@ void CreatePowtexTree()
 		//      cout<<"word ="<<word<<endl;    
         
         	}
+
+        // #TODO decide what to do with the blank or truncated lines
+        // if (row.size() < 14) continue;   // blank or truncated line
 
 	    tof=stol(row[0]);
         step_no=stod(row[1]);           // step number of the track

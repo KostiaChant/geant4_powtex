@@ -1,0 +1,9 @@
+# Redraw and export shared by every macros/create_images/vis_*.mac camera macro. The camera
+# macro names the output first, e.g.:
+#   /control/alias image_name powtex_axial
+#   /control/execute macros/create_images/shared_export.mac
+# and gets data/images/powtex_axial.png (zb_png) and data/images/powtex_axial.pdf (gl2ps
+# vector; no z-buffer, so it mis-sorts transparency: use the PNG for anything with alpha).
+
+/vis/viewer/flush
+/vis/tsg/export gl2ps_pdf data/images/{image_name}.pdf
