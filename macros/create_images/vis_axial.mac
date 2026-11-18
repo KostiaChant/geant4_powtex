@@ -1,0 +1,30 @@
+# Axial view of the POWTEX detector: the 24 phi sectors and the five SUMO rings.
+#
+# Run from the project root:  ./Powtex macros/create_images/vis_axial.mac
+# Writes data/images/powtex_axial.png (2500 px) and data/images/powtex_axial.pdf (gl2ps vector). Fires one event, so
+# it overwrites myfile_info.txt and both lookup tables.
+#
+# Sets the viewpoint only; the geometry is whatever include/DetectorConfig.hh was compiled
+# with. Framed for no_modulesM = 29, module_first = 6, module_count = 22, all 24 sectors and
+# all enable_* true (same build as vis_3q.mac).
+
+/control/alias image_name powtex_axial
+/control/execute macros/create_images/shared_setup.mac
+
+# Light fixed to the camera, near-frontal: steeper angles turn the cassette side faces black.
+/vis/viewer/set/lightsMove with-camera
+/vis/viewer/set/lightsThetaPhi 22 18 deg
+
+# ---- camera ---------------------------------------------------------------------
+# Straight down the beam axis, so all cassette faces are seen head-on and lit about equally.
+# A narrow perspective instead of orthogonal: orthogonal ignores dolly and leaves the subject
+# at 56 % of the frame height; 10 deg with dolly fills 80 % x 69 %.
+/vis/viewer/set/projection perspective 10 deg
+/vis/viewer/dollyTo 1.8 m
+/vis/viewer/set/viewpointThetaPhi 179.5 270 deg
+
+# ---- neutron trajectories -------------------------------------------------------
+# Tracks of the detected neutrons, shared with the other vis macros; fires one event.
+/control/execute macros/trajectories_detected.mac
+
+/control/execute macros/create_images/shared_export.mac

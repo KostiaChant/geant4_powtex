@@ -1,0 +1,29 @@
+# POWTEX detector seen from the camera of the CAD figure (kammer_mit_wechsler-1.jpg).
+# The CAD's blue vault is the vacuum chamber, which this model does not build.
+#
+# Run from the project root:  ./Powtex macros/create_images/vis_cad_view.mac   (~1 min)
+# Writes data/images/powtex_cad_view.png (2500 px) and data/images/powtex_cad_view.pdf (gl2ps vector). Fires one
+# event, so it overwrites myfile_info.txt and both lookup tables.
+#
+# Sets the viewpoint only; the geometry is whatever include/DetectorConfig.hh was compiled
+# with. Framed for no_modulesM = 29, module_first = 0, module_count = 17, all 24 sectors and
+# all enable_* true (same build as vis_side_view.mac).
+
+/control/alias image_name powtex_cad_view
+/control/execute macros/create_images/shared_setup.mac
+
+/vis/viewer/set/projection perspective 25 deg
+/vis/viewer/dollyTo 0.5 m
+
+# Light well off-axis: a partial build exposes inner surfaces that a head-on light leaves
+# black (mean brightness 22/255 at lightsThetaPhi 0 0, 50/255 here).
+# /vis/viewer/set/lightsMove with-camera
+/vis/viewer/set/lightsThetaPhi 105 160 deg
+
+/vis/viewer/set/viewpointThetaPhi 130 170 deg
+
+# ---- Neutron trajectories ------------------------------------------------------
+# Tracks of the detected neutrons, shared with the other vis macros; fires one event.
+/control/execute macros/trajectories_detected.mac
+
+/control/execute macros/create_images/shared_export.mac

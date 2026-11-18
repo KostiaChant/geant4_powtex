@@ -1,0 +1,61 @@
+<svg width="820" height="480" viewBox="0 0 820 480" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+<style>
+svg { color: #222; font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
+text { fill: currentColor; stroke: none; font-size: 17px; }
+.mono { font-family: 'Source Code Pro', 'DejaVu Sans Mono', monospace; }
+.it { font-style: italic; }
+.small { font-size: 14px; fill: #555; }
+.face1 { fill: #eaf1fa; stroke: #2f6fb5; stroke-width: 2.5; }
+.edge { stroke: #2f6fb5; stroke-width: 1.5; }
+.dim { stroke: #555; stroke-width: 1.2; }
+.axis { stroke: #888; stroke-dasharray: 7 5; }
+</style>
+<defs>
+<marker id="ah-dim-trd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,1.5 L9,5 L0,8.5 z" fill="#555" stroke="none"/></marker>
+<marker id="ah-ax-trd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#888" stroke="none"/></marker>
+</defs>
+
+<!-- far face (+dz): its left and bottom edges are hidden behind the solid -->
+<rect x="495" y="95" width="190" height="240" fill="#2f6fb5" fill-opacity="0.08" stroke="none"/>
+<path d="M495,95 H685 V335" class="edge" style="stroke-width:2.5"/>
+<path d="M495,95 V335 H685" class="edge" style="stroke-width:1.2" stroke-dasharray="6 4"/>
+<!-- connecting edges; the bottom-left one is hidden -->
+<path d="M170,230 L495,95 M290,230 L685,95 M290,370 L685,335" class="edge"/>
+<path d="M170,370 L495,335" class="edge" style="stroke-width:1.2" stroke-dasharray="6 4"/>
+<!-- near face (-dz) -->
+<rect x="170" y="230" width="120" height="140" class="face1"/>
+
+<!-- z axis -->
+<path d="M110,328.3 L760,174.9" class="axis" marker-end="url(#ah-ax-trd)"/>
+<text x="768" y="176" class="it">z</text>
+<circle cx="230" cy="300" r="3.5" fill="#888" stroke="none"/>
+<circle cx="590" cy="215" r="3.5" fill="#888" stroke="none"/>
+
+<!-- dimensions near face -->
+<path d="M170,392 H290" class="dim" marker-start="url(#ah-dim-trd)" marker-end="url(#ah-dim-trd)"/>
+<path d="M170,374 V398 M290,374 V398" class="dim"/>
+<text x="230" y="418" text-anchor="middle">2·<tspan class="it">dx</tspan><tspan dy="4" font-size="13">1</tspan></text>
+<path d="M148,230 V370" class="dim" marker-start="url(#ah-dim-trd)" marker-end="url(#ah-dim-trd)"/>
+<path d="M142,230 H166 M142,370 H166" class="dim"/>
+<text x="136" y="306" text-anchor="end">2·<tspan class="it">dy</tspan><tspan dy="4" font-size="13">1</tspan></text>
+
+<!-- dimensions far face -->
+<path d="M495,72 H685" class="dim" marker-start="url(#ah-dim-trd)" marker-end="url(#ah-dim-trd)"/>
+<path d="M495,66 V91 M685,66 V91" class="dim"/>
+<text x="590" y="60" text-anchor="middle">2·<tspan class="it">dx</tspan><tspan dy="4" font-size="13">2</tspan></text>
+<path d="M710,95 V335" class="dim" marker-start="url(#ah-dim-trd)" marker-end="url(#ah-dim-trd)"/>
+<path d="M689,95 H716 M689,335 H716" class="dim"/>
+<text x="722" y="221">2·<tspan class="it">dy</tspan><tspan dy="4" font-size="13">2</tspan></text>
+
+<!-- dz -->
+<path d="M290,400 V443 M685,339 V350" class="dim" stroke-dasharray="3 3"/>
+<path d="M290,437 L685,344" class="dim" marker-start="url(#ah-dim-trd)" marker-end="url(#ah-dim-trd)"/>
+<text x="470" y="426">2·<tspan class="it">dz</tspan></text>
+
+<!-- face labels -->
+<text x="20" y="40">face at <tspan class="it">−dz</tspan></text>
+<text x="20" y="62" class="small">Mantel: inner face, toward the sample</text>
+<path d="M120,72 L190,240" class="dim"/>
+<text x="590" y="300" text-anchor="middle">face at <tspan class="it">+dz</tspan></text>
+<text x="590" y="322" text-anchor="middle" class="small">Mantel: outer face</text>
+</svg>

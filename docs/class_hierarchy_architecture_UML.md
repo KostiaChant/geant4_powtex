@@ -7,8 +7,18 @@ direction LR
 class PowtexConstruction {
   +Construct() G4VPhysicalVolume*
   +GetNoSegments() int
+  +GetMantelModuleFirst() int
+  +GetEndcapSectorFirst(G4bool rear) int
+  +SetEndcapsEnabled(G4bool frontal, G4bool rear) void
   -config_ : PowtexDetectorConfig
   -fMaterial : G4Material*
+  -messenger_ : unique_ptr~PowtexDetectorMessenger~
+}
+class PowtexDetectorMessenger {
+  +SetNewValue(G4UIcommand* command, G4String newValue)
+  -fConstruction : PowtexConstruction*
+  -fDetectorDirectory : G4UIdirectory*
+  -fEnableEndcapCmd : G4UIcmdWithAString*
 }
 class DetectorComponent {
   <<interface>>
@@ -20,6 +30,20 @@ class MantelDetectorBuilder {
   -config_ : MantelConfig
   -materials_ : PowtexMaterialsCatalog
   -vis_ : MantelVisualization
+  -module_first_ : G4int
+  -module_count_ : G4int
+}
+class EndcapDetectorBuilder {
+  +EndcapDetectorBuilder(SumoConfig, PowtexMaterialsCatalog, Side, EndcapVisualization)
+  +Construct(G4LogicalVolume* world) void
+  -config_ : SumoConfig
+  -materials_ : PowtexMaterialsCatalog
+  -side_ : Side (kFrontal / kRear)
+  -vis_ : EndcapVisualization
+  -tag_ : G4String (EF / ER)
+  -det_id_ : G4int (8 / 9)
+  -sector_first_ : G4int
+  -sector_count_ : G4int
 }
 class PowtexMaterialsCatalog {
   +PowtexMaterialsCatalog()
@@ -35,20 +59,65 @@ class PowtexMaterialsCatalog {
   -nconv_mat_ : G4Material*
   -world_mat_ : G4Material*
 }
-class JalousieVoxelGrid {
-  +JalousieVoxelGrid(G4int strip_count_half, G4int wire_count)
+class MantelVoxelGrid {
+  +MantelVoxelGrid(G4int strip_count_half, G4int wire_count)
   +Build(...) void
   +StripCountHalf() G4int
   +WireCount() G4int
-  -logicTrdGLtopleft : vector<vector<G4LogicalVolume*>>
-  -logicTrdGLbottomleft : vector<vector<G4LogicalVolume*>>
-  -logicTrdGLbottomright : vector<vector<G4LogicalVolume*>>
-  -logicTrdGLtopright : vector<vector<G4LogicalVolume*>>
-  -GLx1, GLx2, GLy1, GLy2, GLz : vector<vector<G4double>>
+  +logicTrdGLtopleft : vector~vector~G4LogicalVolume*~~
+  +logicTrdGLbottomleft : vector~vector~G4LogicalVolume*~~
+  +logicTrdGLbottomright : vector~vector~G4LogicalVolume*~~
+  +logicTrdGLtopright : vector~vector~G4LogicalVolume*~~
+  +GLx1, GLx2, GLy1, GLy2, GLz : vector~vector~G4double~~
+}
+class SumoVoxelGrid {
+  +SumoVoxelGrid(SumoModuleConfig, corners[8], sumoT, tag, ...)
+  +Build(G4Material* gas, G4Colour side0, G4Colour side1) void
+  +NStrips() G4int
+  +NWires() G4int
+  +Logical(K, S, W, side) G4LogicalVolume*
+  +Center(K, S, W, side) G4ThreeVector
+  +LocalCorner(s, w, p) G4ThreeVector
+  +DParam(axis, dist) G4double
+  +PlaneNodeShift(P, t, s, w) G4ThreeVector
+  +WireSideShift(side, p0, p1, t, s, p) G4ThreeVector
+  +MakeCell(pn[4], pf[4]) Cell
+  +ModuleRotation() G4RotationMatrix
+  +ModuleOrigin() G4ThreeVector
+  -WorldCorner(c) G4ThreeVector
+  -FaceNormal(q[4], toward) G4ThreeVector
+  -CellAbout(pn[4], pf[4], center) Cell
+}
+class Cell {
+  <<struct, nested in SumoVoxelGrid>>
+  +xy : vector~G4TwoVector~ (8 corners)
+  +halfz : G4double
+  +center : G4ThreeVector
+}
+class MantelVoxelRecord {
+  <<struct>>
+}
+class SumoVoxelRecord {
+  <<struct>>
+}
+class SumoWorldCorners {
+  <<function>>
+  +SumoWorldCorners(G4int typeIndex) array~G4ThreeVector~ (8 corners)
+}
+class SumoWorkbookData {
+  <<generated header>>
+  +kSumoCassettes[5]
+  +kSumoNPlanes[5]
+  +kSumoLocalCorners, kSumoOrigin, kSumoAxisPoints
 }
 class MantelLookupTableWriter {
   +MantelLookupTableWriter(const char* format)
-  +Write(...) void
+  +Write(file_path, vector~MantelVoxelRecord~) void
+  -format_ : const char*
+}
+class SumoLookupTableWriter {
+  +SumoLookupTableWriter(const char* format)
+  +Write(file_path, vector~SumoVoxelRecord~) void
   -format_ : const char*
 }
 class PrimaryGeneratorAction {
@@ -61,8 +130,9 @@ class PrimaryGenerator {
   +GeneratePrimaryVertex(G4Event*)
   +SetInputFilePath(const G4String& filePath)
   +SetInputFilePathFromCommandLine(const G4String& filePath)
-  +GetInputFilePath() G4String
+  +GetInputFilePath() const G4String&
   +GetNoPrimaries() G4int
+  +IncrementNoPrimaries() void
   -fprimaries : G4int
   -fInputFilePath : G4String
   -fInputFileLockedByCommandLine : G4bool
@@ -70,6 +140,7 @@ class PrimaryGenerator {
 }
 class PrimaryGeneratorMessenger {
   +SetNewValue(G4UIcommand* command, G4String newValue)
+  -fPrimaryGenerator : PrimaryGenerator*
   -fInputFileCmd : G4UIcmdWithAString*
   -fPowtexDirectory : G4UIdirectory*
   -fSourceDirectory : G4UIdirectory*
@@ -78,29 +149,52 @@ class SteppingAction {
   +SteppingAction(const PowtexConstruction& construction)
   +UserSteppingAction(const G4Step*)
   -fno_segments : int
+  -fmodule_first : int
+  -fsector_first_frontal : int
+  -fsector_first_rear : int
 }
 class DefineUserGas {
   +GetUserGasDensity(...)
+  +GetUserAeff(...)
+  +GetUserZeff(...)
   +GetUserGasAeff(...)
   +GetUserGasZeff(...)
   +ConstructUserGas(...)
 }
+class PowtexDetectorConfig {
+  +mantel : MantelConfig
+  +sumo : SumoConfig
+  +enable_mantel : G4bool
+  +enable_frontal_endcap : G4bool
+  +enable_rear_endcap : G4bool
+}
 class MantelConfig {
-  +Bthick : G4double
-  +Althick : G4double
-  +shieldz : G4double
-  +tilt_theta : G4double
+  +Bthick, Althick : G4double
+  +shieldz, tilt_theta : G4double
   +nM : G4int
   +no_modulesM : G4int
-  +n_stripsM : G4int
-  +n_wiresM : G4int
-  +dist_det : G4double
-  +init_angleM : G4double
-  +dthetaM : G4double
-  +margin : G4double
-  +marginz : G4double
-  +margintb : G4double
+  +module_first, module_count : G4int
+  +n_stripsM, n_wiresM : G4int
+  +dist_det, dthetaM : G4double
+  +margin, marginz, margintb : G4double
   +seg_dist : G4double
+}
+class SumoConfig {
+  +Bthick, Althick : G4double
+  +n_strips, n_wires : G4int
+  +gas_side_margin_inner, gas_conv_gap : G4double
+  +gas_wire_margin, gas_strip_margin, wall_seam : G4double
+  +n_sectors : G4int
+  +phi_start, phi_step : G4double
+  +sector_first_frontal, sector_count_frontal : G4int
+  +sector_first_rear, sector_count_rear : G4int
+  +modules[5] : SumoModuleConfig
+  +cassette_gap[5] : G4double
+}
+class SumoModuleConfig {
+  +N : G4int
+  +cassettes : G4int
+  +n_planes : G4int
 }
 
 class G4VUserDetectorConstruction {
@@ -136,6 +230,12 @@ class G4Material {
 class G4LogicalVolume {
   <<Geant4>>
 }
+class G4AssemblyVolume {
+  <<Geant4>>
+}
+class G4GenericTrap {
+  <<Geant4>>
+}
 class G4UIcmdWithAString {
   <<Geant4>>
 }
@@ -145,16 +245,53 @@ class G4UIdirectory {
 
 PowtexConstruction --|> G4VUserDetectorConstruction
 MantelDetectorBuilder ..|> DetectorComponent : implements
+EndcapDetectorBuilder ..|> DetectorComponent : implements
 PrimaryGeneratorAction --|> G4VUserPrimaryGeneratorAction
 PrimaryGenerator --|> G4VPrimaryGenerator
 PrimaryGeneratorMessenger --|> G4UImessenger
+PowtexDetectorMessenger --|> G4UImessenger
 SteppingAction --|> G4UserSteppingAction
 
-PowtexConstruction *-- MantelDetectorBuilder : owns
-MantelDetectorBuilder *-- JalousieVoxelGrid : owns
-MantelDetectorBuilder *-- MantelLookupTableWriter : owns
-MantelDetectorBuilder *-- PowtexMaterialsCatalog : uses
-MantelDetectorBuilder *-- MantelConfig : uses
+PowtexConstruction *-- PowtexDetectorConfig : owns
+PowtexConstruction *-- PowtexDetectorMessenger : owns
+PowtexDetectorConfig *-- MantelConfig
+PowtexDetectorConfig *-- SumoConfig
+SumoConfig *-- SumoModuleConfig : modules[5]
+SumoConfig ..> SumoWorkbookData : cassette and plane counts
+PowtexDetectorMessenger ..> PowtexConstruction : SetEndcapsEnabled()
+PowtexDetectorMessenger ..> G4UIcmdWithAString : defines /powtex/detector/enableEndcap
+PowtexDetectorMessenger ..> G4UIdirectory : creates /powtex/detector
+
+PowtexConstruction ..> MantelDetectorBuilder : creates if enable_mantel
+PowtexConstruction ..> EndcapDetectorBuilder : creates one per enabled side
+PowtexConstruction ..> PowtexMaterialsCatalog : builds materials
+PowtexMaterialsCatalog ..> DefineUserGas : uses for gas setup
+PowtexMaterialsCatalog ..> G4Material : configures materials
+
+MantelDetectorBuilder ..> MantelConfig : reads
+MantelDetectorBuilder ..> PowtexMaterialsCatalog : uses
+MantelDetectorBuilder ..> MantelVoxelGrid : builds gas voxels
+MantelDetectorBuilder ..> MantelLookupTableWriter : writes MantelLookupTablePowtex.txt
+MantelDetectorBuilder ..> G4AssemblyVolume : segment and module assemblies
+MantelDetectorBuilder ..> MantelVoxelRecord : fills one per voxel
+
+EndcapDetectorBuilder ..> SumoConfig : reads
+EndcapDetectorBuilder ..> PowtexMaterialsCatalog : uses
+EndcapDetectorBuilder ..> SumoWorldCorners : 8 corners per SUMO type
+EndcapDetectorBuilder ..> SumoVoxelGrid : builds gas voxels, one per SUMO type
+EndcapDetectorBuilder ..> SumoLookupTableWriter : writes SumoLookupTablePowtex.txt
+EndcapDetectorBuilder ..> G4AssemblyVolume : one assembly per cassette
+EndcapDetectorBuilder ..> SumoVoxelRecord : fills one per voxel
+SumoWorldCorners ..> SumoWorkbookData : reads workbook values
+SumoVoxelGrid ..> G4GenericTrap : gas voxel solids
+EndcapDetectorBuilder ..> G4GenericTrap : wall and cathode solids from Cell
+SumoVoxelGrid ..> Cell : MakeCell() returns
+MantelLookupTableWriter ..> MantelVoxelRecord : one row each
+SumoLookupTableWriter ..> SumoVoxelRecord : one row each
+
+MantelVoxelGrid ..> G4LogicalVolume : creates gas voxels
+SumoVoxelGrid ..> G4LogicalVolume : creates gas voxels
+
 PrimaryGeneratorAction *-- PrimaryGenerator : owns
 PrimaryGenerator *-- PrimaryGeneratorMessenger : owns
 PrimaryGeneratorAction ..> PrimaryGenerator : forwards GeneratePrimaries()
@@ -162,15 +299,10 @@ PrimaryGeneratorAction ..> PrimaryGenerator : SetInputFilePathFromCommandLine()
 PrimaryGeneratorMessenger ..> PrimaryGenerator : SetInputFilePath()
 PrimaryGeneratorMessenger ..> G4UIcmdWithAString : defines /powtex/source/inputFile
 PrimaryGeneratorMessenger ..> G4UIdirectory : creates /powtex and /powtex/source
-PowtexConstruction ..> PowtexMaterialsCatalog : uses for materials
-PowtexMaterialsCatalog ..> DefineUserGas : uses for gas setup
-PowtexMaterialsCatalog ..> G4Material : configures materials
-MantelDetectorBuilder ..> JalousieVoxelGrid : builds gas voxels
-MantelDetectorBuilder ..> MantelLookupTableWriter : writes lookup table
-MantelDetectorBuilder ..> G4LogicalVolume : places volumes
 PrimaryGenerator ..> G4Event : adds primary vertices
+
 SteppingAction ..> G4Step : inspects step state
-SteppingAction ..> PowtexConstruction : reads GetNoSegments() at construction
+SteppingAction ..> PowtexConstruction : reads segment count and window starts at construction
 
 G4RunManager --> PowtexConstruction : SetUserInitialization()
 G4RunManager --> QGSP_BERT_HP : SetUserInitialization()
@@ -179,8 +311,11 @@ G4RunManager --> SteppingAction : SetUserAction()
 ```
 
 Legend:
-- Project classes: PowtexConstruction, DetectorComponent, MantelDetectorBuilder, PowtexMaterialsCatalog, JalousieVoxelGrid, MantelLookupTableWriter, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, DefineUserGas, MantelConfig.
-- Geant4 classes: G4VUserDetectorConstruction, G4VUserPrimaryGeneratorAction, G4VPrimaryGenerator, G4UImessenger, G4UserSteppingAction, G4RunManager, QGSP_BERT_HP, G4Event, G4Step, G4Material, G4LogicalVolume, G4UIcmdWithAString, G4UIdirectory.
-- Primary input file can be set from macro command /powtex/source/inputFile or from command line --input-file/-f.
-- Command-line input path has precedence and locks out later macro overrides.
-- DetectorComponent is an interface for modular detector subcomponents.
+- Project classes: PowtexConstruction, PowtexDetectorMessenger, DetectorComponent, MantelDetectorBuilder, EndcapDetectorBuilder, PowtexMaterialsCatalog, MantelVoxelGrid, SumoVoxelGrid, MantelLookupTableWriter, SumoLookupTableWriter, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, DefineUserGas, and the configuration structs PowtexDetectorConfig, MantelConfig, SumoConfig, SumoModuleConfig (all in `DetectorConfig.hh`).
+- `Cell`, `MantelVoxelRecord` and `SumoVoxelRecord` are plain data structs: `Cell` (nested in `SumoVoxelGrid`) is the `G4GenericTrap` input: `SumoVoxelGrid` uses it for the gas voxels, `EndcapDetectorBuilder` for the walls and cathodes; the builders fill one record per voxel from the same transforms they place, and the writers only format them.
+- `SumoWorldCorners` is a free function, not a class; it turns the workbook's module matrix into a true rotation (CLHEP `rectify()`) before placing the corners; `SumoWorkbookData` is a namespace of constants in a header generated from the CDT workbook (`python_helper_scripts/ods_to_workbook_header.py`).
+- Geant4 classes: G4VUserDetectorConstruction, G4VUserPrimaryGeneratorAction, G4VPrimaryGenerator, G4UImessenger, G4UserSteppingAction, G4RunManager, QGSP_BERT_HP, G4Event, G4Step, G4Material, G4LogicalVolume, G4AssemblyVolume, G4GenericTrap, G4UIcmdWithAString, G4UIdirectory.
+- `PowtexConstruction::Construct()` creates the builders as local objects: a MantelDetectorBuilder if `enable_mantel`, and one EndcapDetectorBuilder per enabled endcap side (frontal, rear). Both implement DetectorComponent.
+- `/powtex/detector/enableEndcap frontal|rear|both|none` switches the endcaps from a macro; PowtexConstruction then rebuilds the geometry at the next `/run/beamOn`.
+- Primary input file can be set from macro command /powtex/source/inputFile or from command line --input-file/-f. The command-line path has precedence and locks out later macro overrides.
+- SteppingAction reads the Mantel segment count, the first built Mantel module and the first built sector of each endcap once, at construction, to turn imprint numbers into absolute module and sector numbers.

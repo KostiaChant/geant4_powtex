@@ -1,0 +1,17 @@
+# Deterministic, tolerance-filtered overlap census for the SUMO endcap.
+# Filters sub-micron coincident-surface numerical noise (1 um floor) and lifts the
+# default per-volume cap so EVERY real overlap above the floor is reported.
+# Set n_sectors in include/DetectorConfig.hh before compiling.
+/run/verbose 0
+/event/verbose 0
+/tracking/verbose 0
+/control/verbose 0
+/process/em/verbose 0
+
+/powtex/detector/enableEndcap frontal
+/run/initialize
+
+/geometry/test/tolerance 0.001 mm
+/geometry/test/resolution 5000
+/geometry/test/maximum_errors 1000000
+/geometry/test/run

@@ -1,0 +1,11 @@
+# Endcap verification macro (frontal + rear).
+/run/verbose 0
+/event/verbose 0
+/tracking/verbose 0
+/control/verbose 0
+/process/em/verbose 0
+
+/powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
+/powtex/detector/enableEndcap both
+
+/run/beamOn 1

@@ -12,4 +12,8 @@
 # Default primary input file (used when no command-line override is provided)
 /powtex/source/inputFile data/input/VitessDataPOWTEX/isotrop_reduced.dat
 
+# Optional SUMO endcap detectors (frontal | rear | both | none).
+# Uncomment to build them; forces a geometry rebuild before beamOn.
+#/powtex/detector/enableEndcap both
+
 /run/beamOn 1
