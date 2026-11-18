@@ -1,18 +1,19 @@
-# Diagrams README
+# docs README
 
-This folder contains architecture diagrams for the POWTEX Geant4 simulation code.
+This folder contains architecture diagrams and geometry notes for the POWTEX Geant4 simulation code.
 
-## Included diagrams
+## Included documents
 
 1. simulation_data_flow.md
 - Purpose: User-friendly overview of simulation control flow and data flow.
-- Focus: How main setup, detector construction, primary generation, messenger command routing, and analysis outputs connect.
+- Focus: How main setup, detector construction (Mantel and both endcaps), primary generation, messenger command routing, and output files connect.
 - Primary-generation note: Includes both command-line input-file setup and macro command routing via messenger.
+- Detector note: Shows the `/powtex/detector/enableEndcap` macro command and the three output files (hits, Mantel lookup table, endcap lookup table).
 - UI note: Shows interactive session selection flags (--gui/--cli/-i) feeding into the Geant4 UI session.
 
-2. class_uml.md
+2. class_hierarchy_architecture_UML.md
 - Purpose: UML-style class relationship diagram.
-- Focus: Inheritance from Geant4 base classes and key ownership/usage relationships in project classes.
+- Focus: Inheritance from Geant4 base classes, the two detector builders behind the DetectorComponent interface, the configuration structs in `DetectorConfig.hh`, and key ownership/usage relationships.
 - Primary-generation note: Includes PrimaryGeneratorMessenger and input-file lock/preference behavior in class members and relations.
 
 3. output_analysis_pipeline.md
@@ -22,20 +23,33 @@ This folder contains architecture diagrams for the POWTEX Geant4 simulation code
 - Visualization note: Includes optional plot_detections.ipynb notebook for 3D event visualization.
 - UI note: Shows interactive session selection flags (--gui/--cli/-i) as part of runtime configuration.
 
+4. endcap_geometry.md
+- Purpose: Description of the endcap (SUMO) geometry as the C++ builds it (text, no diagram).
+- Focus: Where the 40 corner points come from (CDT workbook → SumoWorkbookData.hh → SumoWorldCorners), the trilinear voxel recipe, corner numbering, world placement and the sector window.
+- Checks note: Links to python_helper_scripts/README.md for the Python checks and how to run them.
+
+5. thickness_proof.md
+- Purpose: Proof that the endcap Al cathodes, B₄C converters and housing walls have constant thickness.
+- Focus: The per-corner offset construction used by SumoVoxelGrid and EndcapDetectorBuilder; `python_helper_scripts/verify_constant_thickness.py` checks it numerically.
+
+6. detector_construction_walkthrough.pdf
+- Purpose: Step-by-step walkthrough of the detector construction code, as a LaTeX-generated document with figures.
+- Focus: Materials, configuration, Mantel shells, gas voxels, assembly and placement, lookup tables, hit recording, and a short endcap overview that points to endcap_geometry.md.
+- Source: `walkthrough/detector_construction_walkthrough.tex` and the figures in `walkthrough/figs/*.svg`; rebuild the PDF with `walkthrough/build.sh` (needs `pdflatex` from TeX Live and `rsvg-convert` from the `cxx_geant4` environment which gets installed because `root` depends on `librsvg`).
+
 ## Visual conventions
 
 - Orange nodes/classes: Explicitly coded in this repository.
 - Blue nodes/classes: Geant4 default framework/package components.
-- Yellow nodes/classes: Generated data artifacts (used in the output-analysis diagram).
+- Gray nodes: Configuration inputs (command line, macro commands, configuration headers).
+- Yellow nodes/classes: Data files — input tracks, the CDT workbook and generated outputs (data-flow and output-analysis diagrams).
 - Purple nodes/classes: Interactive Jupyter notebooks for data visualization and analysis.
 
 ## Notes and scope
 
 - The diagrams are intentionally high-level and show the core architecture.
 - They do not enumerate every Geant4 helper type used in implementation.
-- They focus on the detector workflow implemented in this codebase (as of 13.05.2026).
-- Last verified for accuracy on 13.05.2026.
-- Updated to reflect the refactored class hierarchy with modular detector construction classes (PowtexMaterialsCatalog, MantelDetectorBuilder, JalousieVoxelGrid, MantelLookupTableWriter).
+- simulation_data_flow.md, class_hierarchy_architecture_UML.md and endcap_geometry.md were last checked against the code on 26.10.2026; the walkthrough PDF on 06.11.2026.
 
 ## Maintenance guidelines
 

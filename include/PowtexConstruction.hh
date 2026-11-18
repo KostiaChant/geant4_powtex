@@ -20,9 +20,12 @@
 
 class G4VPhysicalVolume;
 class G4Material;
+class PowtexDetectorMessenger;
 
 #include "DetectorConfig.hh"
 #include "G4VUserDetectorConstruction.hh"
+
+#include <memory>
 
 /// Main detector construction class for Powtex
 /// Builds the complete detector hierarchy, including Mantel modules,
@@ -44,6 +47,21 @@ class PowtexConstruction : public G4VUserDetectorConstruction
 
     int GetNoSegments() const;
 
+    /// First ring module the Mantel builds (MantelConfig::module_first). The assembly
+    /// imprint counter starts at 0 however narrow the window is, so SteppingAction adds
+    /// this to recover the absolute module number.
+    int GetMantelModuleFirst() const;
+
+    /// First phi-ring slot the given endcap builds (SumoConfig::sector_first_frontal/_rear).
+    /// G4AssemblyVolume's imprint counter is per-assembly and so restarts at 1 on each side;
+    /// SteppingAction adds this to recover the absolute sector number.
+    int GetEndcapSectorFirst(G4bool rear) const;
+
+    /// Enable/disable the SUMO endcaps (used by PowtexDetectorMessenger).
+    /// Schedules a geometry rebuild for the next /run/beamOn when the
+    /// requested state differs from the current configuration.
+    void SetEndcapsEnabled(G4bool frontal, G4bool rear);
+
   private:
 
     /// Detector configuration used to build all components.
@@ -52,6 +70,9 @@ class PowtexConstruction : public G4VUserDetectorConstruction
     /// Reserved hook for optional world material override.
     /// Kept for backward compatibility with earlier geometry variants.
     G4Material* fMaterial;
+
+    /// UI messenger for detector-level toggles (endcaps).
+    std::unique_ptr<PowtexDetectorMessenger> messenger_;
 };
 
 #endif

@@ -44,3 +44,23 @@ README.html
 
 # Info file for coding agent
 CLAUDE.md
+
+# SUMO voxel positions file
+*.ods
+
+# Compile commands
+compile_commands.json
+
+# clangd background index
+.cache/
+
+# clangd local settings (machine-specific paths)
+.clangd
+
+# Pyright configuration file
+pyrightconfig.json
+
+# Images
+data/images/*
+!data/images/.gitkeep
+*.png
