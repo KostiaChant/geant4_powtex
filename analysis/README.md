@@ -4,7 +4,7 @@ This directory contains ROOT analysis scripts for processing POWTEX detector sim
 
 ## Overview
 
-The analysis workflow converts raw Geant4 simulation output into calibrated physics data for neutron scattering analysis. The pipeline processes detector events, applies coordinate transformations, removes double-counting, and calculates scattering observables (angles, wavelength, d-spacing).
+The analysis workflow converts raw Geant4 simulation output into calibrated physics data for neutron scattering analysis. The pipeline processes detector events (one line of `myfile_info.txt` per detected neutron), applies coordinate transformations, and calculates scattering observables (angles, wavelength, d-spacing).
 
 ## Analysis Pipeline
 
@@ -42,8 +42,8 @@ root -l -q 'analysis/CreatePowtexTree.C'
 ```
 
 **Data fields**:
-- `tof`: Time of flight (ns)
-- `step_no`: Geant4 step number
+- `tof`: Time of flight (ns) at the end of the reaction product's first step in the detection voxel
+- `step_no`: step number of the reaction product at its first step in the detection voxel
 - `coat`: Event origin (10=cathode, 20=housing)
 - `ss_no`: Detector system ID (7=Mantle, 8=Frontal Endcap, 9=Rear Endcap)
 - `sec_no`: Sector number
@@ -51,9 +51,10 @@ root -l -q 'analysis/CreatePowtexTree.C'
 - `seg`: Segment number (Mantel segment, or cassette index for endcaps)
 - `voxel`: Gas voxel number (Mantel encoding, or `strip*100+wire` for endcaps)
 - `scopy`: Counter ID (1-4 for Mantel; cathode side 0/1 for endcaps)
-- `energy`: Energy deposited in gas (keV)
+- `energy`: Energy deposited by the alpha and 7Li in the detection voxel (MeV)
 - `weight`: Neutron weight (probability)
-- `posx, posy, posz`: Detection position (mm)
+- `posx, posy, posz`: End point of the reaction product's first step in the detection voxel (mm)
+- `neutron`: The neutron's number in the input file (1-based)
 
 ---
 
@@ -130,9 +131,9 @@ root -l -q 'analysis/analysis_powtex.C'
 1. Reads raw detector events (any mix of `nsumo` 7/8/9)
 2. Maps voxel IDs to wire/strip coordinates:
    - Mantel (`nsumo==7`): `calculateW_for_Mantel()` / `calculateS_for_Mantel()`
-   - Endcaps (`nsumo==8` or `9`): `strip = voxel/100`, `wire = voxel%100` (see `SteppingAction.cc`)
-3. Removes double-counting (events within 10 ns in the same detector element, now keyed by
-   `nsumo` too so a Mantel and an endcap hit sharing module/segment/counter never cancel each other)
+   - Endcaps (`nsumo==8` or `9`): `strip = voxel/100`, `wire = voxel%100` (see `EventAction.cc`)
+3. No merging of lines: the simulation already writes one line per detected neutron, at the
+   voxel with the largest energy deposit
 4. Applies energy resolution smearing (10% FWHM Gaussian)
 5. Calculates physics quantities:
    - `twotheta`: Scattering angle θ (degrees)
@@ -141,15 +142,16 @@ root -l -q 'analysis/analysis_powtex.C'
    - `d_spacing`: Crystal d-spacing (Å)
 6. Creates calibration tree with voxel center coordinates, joining each event against whichever
    lookup table(s) are present (Mantel events against `powtex_lookup.root`, endcap events against
-   `powtex_sumo_lookup.root`); a missing lookup table just means that detector's events are skipped,
-   not a hard failure
+   `powtex_sumo_lookup.root`); an event without a match (or whose lookup table is missing) gets
+   NaN voxel coordinates, so `powtex_new_cal` keeps one entry per `powtex_new` entry
 
 **Output trees**:
 
 **powtex_new** branches:
 - Time: `ntof`
+- Input neutron: `nneutron`
 - Detector IDs: `nsumo`, `nsegment`, `nmodule`, `ncounter`, `nwire`, `nstrip`
-- Indices: `nindexS`, `nindexC`
+- Indices: `nindexS`, `nindexC` (Mantel: as in `ReadLookupTable.C`; endcaps: as in `ReadSumoLookupTable.C`)
 - Energy: `nenergy` (with resolution smearing)
 - Position: `nposx`, `nposy`, `nposz`
 - Physics: `lambda`, `twotheta`, `phi`, `d_spacing`, `rad`
@@ -324,7 +326,7 @@ d_spacing = λ / (2 * sin(θ))
 - All scripts must be run from the project root directory
 - Include paths are relative: `../include/`
 - Energy resolution: 10% FWHM Gaussian smearing applied
-- Double-counting removal: events within ±10 ns in the same voxel *and same detector* are removed
+- No double-counting removal is needed: each line of `myfile_info.txt` is one detected neutron
 - The lookup table provides voxel center coordinates for improved position resolution
 - Mantel (`enable_mantel`), frontal endcap (`enable_frontal_endcap`), and rear endcap
   (`enable_rear_endcap`) can each be enabled or disabled independently in

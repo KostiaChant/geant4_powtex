@@ -366,26 +366,24 @@ This generates analysis outputs in `data/output/` including:
 	
 	https://root.cern/
 
-The results of the tracking performed by the SteppingAction() class are saved in ascii format in the *data/intermediate_files/myfile_info.txt* output file. 
-Each line of the file corresponds to a detected neutron in the detector and consists of the information that allows for the hardware (module, segment, wire and strip numbers) and spatial identification of the position of the neutron detected in the detector volume (x, y, z coordinates with respect to the sample position):
+The results of the tracking performed by the SteppingAction() and EventAction() classes are saved in ascii format in the *data/intermediate_files/myfile_info.txt* output file. 
+Each line of the file corresponds to a detected neutron in the detector and consists of the information that allows for the hardware (module, segment, wire and strip numbers) and spatial identification of the position of the neutron detected in the detector volume (x, y, z coordinates with respect to the sample position). A neutron whose reaction products deposit no energy in the gas writes no line:
 	
- | tof [ns]  | StepNo | dd | detID | sector# | module# | segment# | voxel# | counter# |  weight | Edep[MeV]|  x-pos  |  y-pos   |   z-pos  |
- |-----------|--------|----|-------|---------|---------|----------|--------|----------|---------|----------|---------|----------|----------|
- | 46952554  |   2    |	10 |	7  |	1    |	 25    |    2     |  2380  |	2     |2.207e-07| 1.37726  | -828.739|	-3.56731| -263.792 |
- | 46953099  |   2    |	10 |	7  |	1    |	 25    |    2     |  2381  |	4     |2.222e-07| 1.20842  | -831.393|	-1.94727| -264.648 |
- | 46953100  |   3    |	10 |	7  |	1    |	 25    |    2     |  2385  |	4     |2.222e-07| 1.06368  | -832.684|	-1.53864| -264.836 |
- | 47054207  |   2    |	10 |	7  |	1    |	 18    |    3     |  3985  |	4     |3.704e-07| 1.36819  | -219.064|	-808.841| -471.545 |
- | 47054208  |   4    |	10 | 	7  |	1    |	 18    |    3     |  3921  | 	4     |3.704e-07| 1.10039  | -220.057|	-809.705| -470.734 |
- | 47282399  |   2    |	10 | 	7  |	1    |	 16    |    7     |  5845  | 	4     |9.481e-07| 1.11933  | 165.571 |	-834.323| -801.981 |
- | 47212947  |   3    |	20 |	7  |	1    |	 16    |    7     |  5832  |	2     |9.471e-07| 0.487803 | 156.567 |	-789.423| -756.576 |
+ | tof [ns]  | StepNo | dd | detID | sector# | module# | segment# | voxel# | counter# |  weight  | Edep[MeV]|  x-pos  |  y-pos   |   z-pos  | neutron# |
+ |-----------|--------|----|-------|---------|---------|----------|--------|----------|----------|----------|---------|----------|----------|----------|
+ | 24195785  |   3    | 10 |   9   |    2    |    4    |    4     |  312   |    1     | 7.581e-13| 1.41968  | 444.844 | -389.992 | -900.773 |    12    |
+ | 9495032   |   3    | 10 |   8   |    2    |    1    |    0     |  1512  |    1     | 4.906e-12| 0.199538 | -207.134| -100.657 | 1097.87  |    15    |
+ | 24906772  |   3    | 20 |   7   |    1    |    1    |    5     |  5707  |    3     | 6.38e-13 | 0.830618 | 521.657 | -637.805 | 746.89   |    81    |
+ | 10916307  |   4    | 20 |   7   |    1    |    1    |    1     |  4504  |    2     | 6.788e-12| 0.856577 | 502.338 | -699.848 | -565.519 |    103   |
+ | 38982133  |   5    | 10 |   7   |    1    |    1    |    4     |  1000  |    2     | 1.987e-13| 0.490998 | 598.533 | -719.144 | -124.544 |    140   |
 	
  and so on .......	
 
 where:  
 	
-	tof = total time-of-flight in [ns] from the inception of the neutron in the Vitess moderator until detection in detector (=t<sub>instr</sub> + t<sub>sample-detector</sub>)
+	tof = total time-of-flight in [ns] from the inception of the neutron in the Vitess moderator until the end of the reaction product's first step in the detection voxel (=t<sub>instr</sub> + t<sub>sample-detector</sub>)
 	
-	StepNo = number of interactions of the incident neutron with the detector materials before absorption in the Boron converter. 
+	StepNo = step number of the reaction product (alpha or 7Li) at its first step in the detection voxel, i.e. the number of steps it made since it was created in the Boron converter. 
 	
 	dd = identifier for the Boron layer in which the neutron was absorbed. dd=10 if the absorption took place in the converter applied on the cathode and dd=20 if the conversion took place in the Boron layer applied on the segment housing.  
 	
@@ -403,9 +401,11 @@ where:
 	
 	weight = neutron weight. Value inherited from VITESS. 
 	
-	Edep = energy deposited by the reaction product in the Ar-CO2 material of the gas voxel. In MeV units. 
+	Edep = energy deposited by the reaction products in the Ar-CO2 material of the detection voxel (Geant4 G4Step::GetTotalEnergyDeposit(), summed over all steps of the alpha and the 7Li in the voxel). In MeV units. 
 	
-	x-voxel, y-voxel, z-voxel = spatial coordinates of location in which the charged particle lost entirely its kinetic energy in the gas voxels.  Coordinates measured with respect to the sample position, which is located at (0,0,0).
+	x-pos, y-pos, z-pos = spatial coordinates (mm) of the end point of the reaction product's first step in the detection voxel (Geant4 post-step point), i.e. just inside the voxel, at most one step length from where it entered. Coordinates measured with respect to the sample position, which is located at (0,0,0).
+	
+	neutron# = number of the neutron in the input file (1-based, counting the valid data lines). Neutrons that are not detected write no line, so the numbers have gaps.
 	
 The data included in the ascii file is first sorted into the root file *powtex.root* with the help of the script *CreatePowtexTree.C*. With the help of this script each line in the file (i.e., each neutron event) is converted into an entry of the 'powtex_ev' root tree. 
 The script contains the function CreatePowtexTree() that is loaded into ROOT and executed: 

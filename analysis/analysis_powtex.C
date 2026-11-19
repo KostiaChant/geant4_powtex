@@ -44,10 +44,12 @@ int* vcounter=new int[nevents]();
 int* vmodule=new int[nevents]();
 int* vmult=new int[nevents]();
 int* vcoat=new int[nevents]();
+Long64_t* vneutron=new Long64_t[nevents]();
 
 Double_t energy,posx,posy,posz,weight;
 Int_t coat,step_no,ss_no,module,seg,sec_no,voxel,scopy,strip;
 ULong64_t tof;
+Long64_t neutron;
 
 //Branches from the powtex.root tree created at the previous step by running CreatePowtexTree.C
 
@@ -66,6 +68,7 @@ tree->SetBranchAddress("posx",&posx);   // x-pos of the detected neutron
 tree->SetBranchAddress("posy",&posy);   // y-pos of the detected neutron
 tree->SetBranchAddress("posz",&posz);   // z-pos of the detected neutron
 tree->SetBranchAddress("weight",&weight);   // weight neutron
+tree->SetBranchAddress("neutron",&neutron);   // the neutron's number in the input file
 
 if ((TTree*) file->Get("powtex_new"))
 	{cout<<"Found an old tree, I am going to delete it!"<<endl; 
@@ -82,6 +85,7 @@ int nsegment,nvoxel,factor,segment,wire,nwire,nstrip,ncounter,nmodule,mult,ncopy
 //unsigned long nindex;
 UInt_t nindexC,nindexS;
 ULong64_t ntof;
+Long64_t nneutron;
 int ncoat,nsumo,nstep,nsec;
 double rad,twotheta,phi,lambda,nweight;
 float d_spacing;
@@ -89,6 +93,7 @@ float d_spacing;
 //Branches in the new data tree
      
 newt->Branch("ntof",&ntof,"ntof/l");  // tof is in ms
+newt->Branch("nneutron",&nneutron,"nneutron/L");  // the neutron's number in the input file
 newt->Branch("ncoat",&ncoat,"ncoat/I");  // event origin housing coating or cathode coating
 newt->Branch("nsumo",&nsumo,"nsumo/I");  // the detector system identifier, Mantle = 7
 newt->Branch("nstep",&nstep,"nstep/I");  // the step number of the neutron detection in B4C
@@ -172,6 +177,7 @@ for (Long64_t i=0; i<nevents; i++){
         vposx[i] = posx;
         vposy[i] = posy;
         vposz[i] = posz;
+        vneutron[i] = neutron;
         
         if (ss_no == 7){      // Mantle modules
          	wire = calculateW_for_Mantel(voxel,scopy);
@@ -194,18 +200,8 @@ for (Long64_t i=0; i<nevents; i++){
 		vstrip[i] = strip;
 }
 
-// this loop removes the double counting of detected neutrons
-
-  for (Long64_t i=0; i<nevents-1; i++){
-  
- 	if ((vmodule[i] == vmodule[i+1]) && (vseg[i] == vseg[i+1]) && (vcounter[i] == vcounter[i+1]) && (vsumo[i] == vsumo[i+1])) {
-
-  		if (vtof[i] >= vtof[i+1] + 10 || vtof[i] <= vtof[i+1] - 10 ) venergy[i+1] = 0;	
-							
-		}
-		
-		}
-	  
+// Each line of myfile_info.txt is one detected neutron (the simulation writes only the
+// voxel with the largest energy deposit), so no merging of lines is needed.
 
 file->cd();
 
@@ -216,6 +212,7 @@ file->cd();
   	if (venergy[i] != 0){
 	
         ntof = vtof[i];   // tof neutron in ms
+		nneutron = vneutron[i];
 		ncoat = vcoat[i];  // event origin, =10 is cathode, =20 if housing
 		nsumo = vsumo[i];  // detector ID
 		nsegment = vseg[i];       // detector segment
@@ -232,8 +229,13 @@ file->cd();
 		ncounter = vcounter[i];  // counter no in segment: 1 is left, 2 is right
 		ncopy = vscopy[i];  // same as ncounter
 	       
-		nindexS = nsumo*100000+nsec*10000+nmodule*100+ncounter;
-		nindexC = nsegment*100000+nstrip*100+nwire;
+		if (nsumo == 8 || nsumo == 9) {   // endcap: same packing as ReadSumoLookupTable.C
+			nindexS = nsumo*100000+nsec*1000+nmodule*10+ncounter;
+			nindexC = nsegment*10000+nstrip*100+nwire;
+		} else {                           // Mantel: same packing as ReadLookupTable.C
+			nindexS = nsumo*100000+nsec*10000+nmodule*100+ncounter;
+			nindexC = nsegment*100000+nstrip*100+nwire;
+		}
 		
         		
 		Double_t std_fwhm = venergy[i]*0.10/2.35;
@@ -267,7 +269,7 @@ file->cd();
 	cout<<" "<<endl; 
 	
 	delete[] vposx;delete[] vposy;delete[] vposz;delete[] vmodule;delete[] vtof;delete[] venergy;delete[] vscopy;
-	delete[] vwire; delete[] vstrip; delete[] vcounter; delete[] vseg; delete[] vweight;delete[] vcoat;delete[] vsumo;
+	delete[] vwire; delete[] vstrip; delete[] vcounter; delete[] vseg; delete[] vweight;delete[] vcoat;delete[] vsumo;delete[] vneutron;
 	
 		 
 
@@ -319,34 +321,34 @@ for (Long64_t k=0; k<noev; k++){
 
 	    cweight = nweight;
 
+	    // A detection without a lookup-table match still fills the tree, with NaN
+	    // coordinates, so powtex_new_cal stays entry-aligned with powtex_new (the CSV
+	    // export pairs them as friend trees by entry number).
+	    int ev = -1;
 	    if (nsumo == 7 && ltree) {          // Mantel
-
-	    	int ev = ltree->GetEntryNumberWithIndex(nikC,nikS);
-	    	if (ev < 0) { nmiss++; continue; }
- 	    	ltree->GetEntry(ev);
-
-	     	nvoxel_x = mx->GetValue(0);
-	     	nvoxel_y = my->GetValue(0);
-	     	nvoxel_z = mz->GetValue(0);
-	     	nc = zza->GetValue(0);
-
+	    	ev = ltree->GetEntryNumberWithIndex(nikC,nikS);
+	    	if (ev >= 0) {
+	    		ltree->GetEntry(ev);
+	    		nvoxel_x = mx->GetValue(0);
+	    		nvoxel_y = my->GetValue(0);
+	    		nvoxel_z = mz->GetValue(0);
+	    		nc = zza->GetValue(0);
+	    	}
 	    } else if ((nsumo == 8 || nsumo == 9) && stree) {   // SUMO endcap (frontal/rear)
-
-	    	// Same index convention as the write side in ReadSumoLookupTable.C.
-	    	UInt_t indexiE = nsumo*100000 + nsec*1000 + nmodule*10 + ncounter;
-	    	UInt_t indexjE = nsegment*10000 + nstrip*100 + nwire;
-
-	    	int ev = stree->GetEntryNumberWithIndex(indexjE,indexiE);
-	    	if (ev < 0) { nmiss++; continue; }
-	    	stree->GetEntry(ev);
-
-	    	nvoxel_x = sx->GetValue(0);
-	    	nvoxel_y = sy->GetValue(0);
-	    	nvoxel_z = sz->GetValue(0);
+	    	// nikS/nikC use the same packing as the write side in ReadSumoLookupTable.C.
+	    	ev = stree->GetEntryNumberWithIndex(nikC,nikS);
+	    	if (ev >= 0) {
+	    		stree->GetEntry(ev);
+	    		nvoxel_x = sx->GetValue(0);
+	    		nvoxel_y = sy->GetValue(0);
+	    		nvoxel_z = sz->GetValue(0);
+	    		nc = ncounter;
+	    	}
+	    }
+	    if (ev < 0) {   // no match, or no lookup table for this event's detector
+	    	nmiss++;
+	    	nvoxel_x = nvoxel_y = nvoxel_z = TMath::QuietNaN();
 	    	nc = ncounter;
-
-	    } else {
-	    	nmiss++; continue;   // no lookup table available for this event's detector
 	    }
 
 //	        cout<<"event number in lookup rootfile = "<<ev<<endl;
@@ -371,7 +373,7 @@ for (Long64_t k=0; k<noev; k++){
 	cout<<"Writing the new cal tree...done"<<endl;
 
 	cout<<"number of entries in the new tree is "<<noev<<endl;
-	if (nmiss>0) cout<<"WARNING: "<<nmiss<<" event(s) had no lookup-table match and were skipped."<<endl;
+	if (nmiss>0) cout<<"WARNING: "<<nmiss<<" event(s) had no lookup-table match; their voxel coordinates are NaN."<<endl;
 	cout<<" "<<endl;
 	
 //  ROOT commands for plots and drawings
