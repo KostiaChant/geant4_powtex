@@ -28,6 +28,7 @@ void CreatePowtexTree()
      Double_t posx,posy,posz,energy,weight;
      Int_t ss_no,module,voxel,scopy,seg,coat,step_no,sec_no;
      ULong64_t tof;
+     Long64_t neutron;
 
      // see below the description of the variables 
      
@@ -45,8 +46,10 @@ void CreatePowtexTree()
      t->Branch("posx",&posx,"posx/D");
      t->Branch("posy",&posy,"posy/D");
      t->Branch("posz",&posz,"posz/D");
+     t->Branch("neutron",&neutron,"neutron/L");
      
  gSystem->Exec("rm powtex.root");
+ // #TODO: could this be replaced by "TFile rf("powtex.root", "RECREATE");" insted?
  TFile *rf=new TFile("powtex.root","new");
 
 	vector<string> row;
@@ -101,6 +104,7 @@ void CreatePowtexTree()
         posx=stod(row[11]);
         posy=stod(row[12]);
         posz=stod(row[13]);
+        neutron=stoll(row.at(14));     // the neutron's number in the input file (1-based)
 
 	  //	  cout<<"tof ="<<tof<<"posx ="<<posx<<endl;
 		t->Fill();
