@@ -2,7 +2,7 @@
 # opening in the Mantel ring.
 #
 # Run from the project root:  ./Powtex macros/create_images/vis_3q.mac
-# Writes powtex_3q.png (2500 px) and powtex_3q.pdf (gl2ps vector). Fires one event, so it
+# Writes powtex_3q.png (2500 px) and powtex_3q.pdf (gl2ps vector). Runs the beam once, so it
 # overwrites myfile_info.txt and both lookup tables.
 #
 # Sets the viewpoint only; the geometry is whatever include/DetectorConfig.hh was compiled
@@ -29,7 +29,7 @@
 /vis/tsg/offscreen/set/size 2500 2500
 
 # ---- neutron trajectories -------------------------------------------------------
-# Tracks of the detected neutrons, shared with the other vis macros; fires one event.
+# Tracks of the detected neutrons, shared with the other vis macros; runs 50 neutrons.
 /control/execute macros/trajectories_detected.mac
 
 # ---- camera ---------------------------------------------------------------------

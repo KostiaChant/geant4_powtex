@@ -1,7 +1,7 @@
 # Axial view of the POWTEX detector: the 24 phi sectors and the five SUMO rings.
 #
 # Run from the project root:  ./Powtex macros/create_images/vis_axial.mac
-# Writes powtex_axial.png (2500 px) and powtex_axial.pdf (gl2ps vector). Fires one event, so
+# Writes powtex_axial.png (2500 px) and powtex_axial.pdf (gl2ps vector). Runs the beam once, so
 # it overwrites myfile_info.txt and both lookup tables.
 #
 # Sets the viewpoint only; the geometry is whatever include/DetectorConfig.hh was compiled
@@ -27,7 +27,7 @@
 /vis/tsg/offscreen/set/size 2500 2500
 
 # ---- neutron trajectories -------------------------------------------------------
-# Tracks of the detected neutrons, shared with the other vis macros; fires one event.
+# Tracks of the detected neutrons, shared with the other vis macros; runs 50 neutrons.
 /control/execute macros/trajectories_detected.mac
 
 # ---- camera ---------------------------------------------------------------------

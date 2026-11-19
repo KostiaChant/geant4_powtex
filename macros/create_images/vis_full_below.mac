@@ -3,7 +3,7 @@
 #
 # Run from the project root:  ./Powtex macros/create_images/vis_full_below.mac   (~1 min)
 # Writes powtex_under_view_full.png (2500 px) and powtex_under_view_full.pdf (gl2ps vector).
-# Fires one event, so it overwrites myfile_info.txt and both lookup tables.
+# Runs the beam once, so it overwrites myfile_info.txt and both lookup tables.
 #
 # Sets the viewpoint only; the geometry is whatever include/DetectorConfig.hh was compiled
 # with. Framed for no_modulesM = 29, module_first = 4, module_count = 22, all 24 sectors and
@@ -34,7 +34,7 @@
 /vis/viewer/set/viewpointThetaPhi 165 270 deg
 
 # ---- Neutron trajectories ------------------------------------------------------
-# Tracks of the detected neutrons, shared with the other vis macros; fires one event.
+# Tracks of the detected neutrons, shared with the other vis macros; runs 50 neutrons.
 /control/execute macros/trajectories_detected.mac
 
 /vis/viewer/flush

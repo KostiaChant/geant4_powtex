@@ -157,6 +157,14 @@ The input file path is configurable at runtime via three methods (in order of pr
 
 The input file configuration is handled by the `PrimaryGeneratorMessenger` class, which provides the UI command infrastructure. No code recompilation is needed to change the input file path.
 
+**Events and runs:** one Geant4 event is one neutron (one data line of the input file).
+
+- Setting the input file opens it at its first neutron and counts its neutrons; the count is available in macros as the alias `{nNeutrons}` (e.g. `/control/echo {nNeutrons}`).
+- `/run/beamOn N` simulates the next N neutrons. A run continues where the previous run stopped: `/run/beamOn 1000` twice simulates neutrons 1–1000, then 1001–2000.
+- A bare `/run/beamOn`, without a number, simulates **all** neutrons not yet simulated. Do not type it to fire a single test event: with a large input file it simulates the whole file.
+- The run stops after the last neutron of the file. A further `/run/beamOn` simulates nothing and prints a warning until the input file is set again.
+- At the end of every run Powtex prints which neutrons it simulated, e.g. "This run simulated neutrons 1001-2000 of 11352".
+
 Both `macros/run.mac` and the visualization macros include default input file definitions:
 - `run.mac`: Uses `isotrop_reduced.dat` for batch mode simulation
 - `vis.mac`: Uses `noutascii_reduced.dat` for visualization with the default viewer setup
@@ -165,7 +173,7 @@ Both `macros/run.mac` and the visualization macros include default input file de
 **Input File Format Specification:**
 
 The input file must be a plain text file with **9 space-separated columns per line**. 
-Lines starting with `#` are treated as comments and skipped. Empty lines are also ignored.
+Lines starting with `#` are treated as comments and skipped. Empty lines are also ignored. A line with fewer than 9 values is skipped with a warning when the file is set.
 
 | Column | Quantity | Unit | Description |
 |--------|----------|------|-------------|

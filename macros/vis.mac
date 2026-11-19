@@ -1,7 +1,8 @@
 # x-axis: red, y-axis: green, z-axis:blue
 
-# Default primary input file (used for visualization)
-/powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
+# Primary input file (used for visualization). One event is one neutron and runs continue
+# through the file, so the file is set again before each viewer's /run/beamOn: every viewer
+# then draws the same neutrons. accumulate -1 keeps all events of a run for redraw.
 
 # Show only neutron trajectories in all viewers
 # /vis/filtering/trajectories/create/particleFilter
@@ -34,7 +35,7 @@
 /vis/enable
 /vis/viewer/rebuild
 /vis/scene/add/trajectories
-/vis/scene/endOfEventAction accumulate 10
+/vis/scene/endOfEventAction accumulate -1
 
 /tracking/verbose 1
 /event/verbose 0
@@ -47,7 +48,8 @@
 
 /process/eLoss/StepFunction 0.1 0.01 um
 
-/run/beamOn 100
+/powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
+/run/beamOn
 
 #***** viewer-1 *************
 
@@ -68,7 +70,7 @@
 /vis/enable
 /vis/viewer/rebuild
 /vis/scene/add/trajectories
-/vis/scene/endOfEventAction accumulate 10
+/vis/scene/endOfEventAction accumulate -1
 
 /tracking/verbose 1
 /event/verbose 0
@@ -81,7 +83,8 @@
 
 /process/eLoss/StepFunction 0.1 0.01 um
 
-/run/beamOn 100
+/powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
+/run/beamOn
 
 #***** viewer-2 *************
 
@@ -106,7 +109,7 @@
 /vis/scene/add/axes 0 0 0 100 cm
 /vis/scene/add/trajectories
 /vis/scene/add/hits
-/vis/scene/endOfEventAction accumulate 10
+/vis/scene/endOfEventAction accumulate -1
 
 /tracking/verbose 1
 /event/verbose 0
@@ -121,7 +124,8 @@
 #/process/eLoss/minKinEnergy 10 eV
 
 
-/run/beamOn 100
+/powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
+/run/beamOn
 
 #***** viewer-3 *************
 
@@ -142,7 +146,7 @@
 /vis/enable
 /vis/viewer/rebuild
 /vis/scene/add/trajectories
-/vis/scene/endOfEventAction accumulate 10
+/vis/scene/endOfEventAction accumulate -1
 
 /tracking/verbose 1
 /event/verbose 0
@@ -155,4 +159,5 @@
 
 /process/eLoss/StepFunction 0.1 0.01 um
 
-/run/beamOn 100
+/powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
+/run/beamOn
