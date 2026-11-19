@@ -1,7 +1,12 @@
 # Analysis double counting: the filter is broken, and the "detection voxel" rule was never implemented
 
-**Status:** analysis and proposed [implementation plan](#implementation-plan); no code changed
-yet. The fix belongs in a separate session and branch.
+**Status:** DONE (implemented 2026-11-04, Steps 0–4). Open decisions settled as proposed:
+`StepNo` of the first step in the winning voxel, `tof`/position at the end of that step (first
+implemented at the entry point, then changed to the post-step point to match the old values); alpha and ⁷Li deposits summed per
+voxel; `/powtex/source/inputFile` rewinds when `--input-file` locks the path; Geant4 does use the
+changed `/run/beamOn` default (tested). Measured on `isotrop_reduced.dat` (`no_modulesM = 1`,
+`n_sectors = 2`): baseline 432 lines / 426 after the old filter (Mantel 162, frontal 141, rear 123);
+now 303 lines = 303 neutrons (110 / 99 / 94); largest winning-voxel deposit 1.62 MeV.
 First written 2026-08-11; checked against the code and revised 2026-10-02; reviewed and corrected
 2026-11-04 (see [What changed in this revision](#what-changed-in-this-revision)).
 
