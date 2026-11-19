@@ -22,8 +22,8 @@ The PNG is 2500 × 2500 px; the PDF is vector output from gl2ps.
 - The macros set only the camera, lighting and export. The geometry comes from
   `include/DetectorConfig.hh`. Feel free to vary the number of modules and sectors to produce different illustrations if you want to have the inside of the detector exposed. Set the window there
   and rebuild (`./scripts/compile_Powtex_cmake.sh`) before rendering.
-- Each macro fires one event through `macros/trajectories_detected.mac` to draw the
-  detected neutron tracks. This overwrites `myfile_info.txt` and both lookup tables.
+- Each macro runs the first 50 neutrons of `isotrop_reduced.dat` (one event per neutron) through
+  `macros/trajectories_detected.mac` to draw the detected neutron tracks. This overwrites `myfile_info.txt` and both lookup tables.
 - Images are written to the current directory.
 
 ## Notes
