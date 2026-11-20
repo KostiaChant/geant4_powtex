@@ -17,8 +17,8 @@ struct SumoVoxelRecord
 {
   G4int detID;     ///< detector-type id (8 = forward endcap, 9 = rear)
   G4int sector;    ///< phi sector 1..24
-  G4int module;    ///< SUMO module type 1..5
-  G4int cassette;  ///< cassette index within the module (0-based)
+  G4int type;      ///< SUMO type 1..5
+  G4int cassette;  ///< cassette index within the SUMO type (0-based)
   G4int wire;      ///< wire index a (0..15)
   G4int strip;     ///< strip index S (0..15)
   G4int counter;   ///< cathode side (0/1)

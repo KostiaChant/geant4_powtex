@@ -69,8 +69,8 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
   // World voxel-centre records for the lookup table; the final size is known
   // from the config, so reserve once.
   std::size_t n_records = 0;
-  for (const SumoModuleConfig& module : config_.modules) {
-    n_records += static_cast<std::size_t>(module.cassettes) * sector_count_ *
+  for (const SumoTypeConfig& typeConfig : config_.types) {
+    n_records += static_cast<std::size_t>(typeConfig.cassettes) * sector_count_ *
                  config_.n_strips * config_.n_wires * 2;
   }
   std::vector<SumoVoxelRecord> records;
@@ -78,7 +78,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
   const G4RotationMatrix identity;
 
-  // Optional solid dump, module-local frame, one line per placed volume: the exact
+  // Optional solid dump, SUMO type frame, one line per placed volume: the exact
   // G4GenericTrap input this builder produced. python_helper_scripts/check_wall_closure.py
   // measures THIS instead of re-deriving the construction, so it cannot drift from the
   // builder. Enable with POWTEX_DUMP_SOLIDS=<path>; off (and free) otherwise.
@@ -92,14 +92,14 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     dump << std::setprecision(17);
   }
 
-  G4int sumoT = 0;  // SUMO module type 1..5 (= array index + 1)
-  for (const SumoModuleConfig& module : config_.modules) {
+  G4int sumoT = 0;  // SUMO type 1..5 (= array index + 1)
+  for (const SumoTypeConfig& typeConfig : config_.types) {
     ++sumoT;
-    const G4int n_cassettes = module.cassettes;
-    const G4int n_planes = module.n_planes;
+    const G4int n_cassettes = typeConfig.cassettes;
+    const G4int n_planes = typeConfig.n_planes;
 
-    // Trilinear gas voxel grid for this module type (all cassettes, module-local frame).
-    SumoVoxelGrid grid(module, SumoWorldCorners(sumoT - 1), sumoT, tag_, Althick,
+    // Trilinear gas voxel grid for this SUMO type (all cassettes, SUMO type frame).
+    SumoVoxelGrid grid(typeConfig, SumoWorldCorners(sumoT - 1), sumoT, tag_, Althick,
                        Bthick, config_.n_strips, config_.n_wires, config_.cassette_gap[sumoT - 1],
                        config_.gas_side_margin_inner, config_.gas_conv_gap,
                        config_.gas_wire_margin, config_.gas_strip_margin);
@@ -107,8 +107,8 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
     const G4int nS = grid.NStrips();
     const G4int nW = grid.NWires();
-    const G4RotationMatrix R_mod = grid.ModuleRotation();  // module-local -> phi=0 world
-    const G4ThreeVector origin = grid.ModuleOrigin();
+    const G4RotationMatrix R_sumo_type = grid.SumoTypeRotation();  // SUMO type frame -> phi=0 world
+    const G4ThreeVector origin = grid.SumoTypeOrigin();
 
     // Strip-direction (s) growth of the haube shells beyond the envelope [0,1] — exact,
     // since local z is uniform in s. Every OTHER wall face — the two THIN-direction faces,
@@ -142,7 +142,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
         G4Transform3D t(identity, c);
         cassette->AddPlacedVolume(lv, t);
         if (!dump.is_open()) return;
-        // module cassette name  cx cy cz halfz  x0 y0 .. x7 y7   (mm, module-local).
+        // type cassette name  cx cy cz halfz  x0 y0 .. x7 y7   (mm, SUMO type frame).
         // Spaces in the volume name become '_' so the record stays column-parseable.
         G4String nm = lv->GetName();
         std::replace(nm.begin(), nm.end(), ' ', '_');
@@ -297,7 +297,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
         Rsec.rotateZ(-phi_i);
         if (side_ == Side::kRear) Rsec.rotateY(180. * deg);
 
-        const G4RotationMatrix Rfull = Rsec * R_mod;
+        const G4RotationMatrix Rfull = Rsec * R_sumo_type;
         const G4ThreeVector trans = Rsec * origin;
         G4Transform3D t3(Rfull, trans);
         cassette->MakeImprint(world, t3, 0, false);

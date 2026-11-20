@@ -18,7 +18,7 @@ G4ThreeVector PointMm(const double (&p)[3])
 G4RotationMatrix RectifiedRotation(const G4ThreeVector& x, const G4ThreeVector& y,
                                    const G4ThreeVector& z)
 {
-  // HepRep3x3 is row-major, so each column is one module axis. This constructor does not
+  // HepRep3x3 is row-major, so each column is one SUMO type axis. This constructor does not
   // check orthonormality
   G4RotationMatrix rotation(CLHEP::HepRep3x3(x.x(), y.x(), z.x(),
                                              x.y(), y.y(), z.y(),
@@ -33,7 +33,7 @@ std::array<G4ThreeVector, 8> SumoWorldCorners(G4int typeIndex)
 {
   using namespace SumoWorkbookData;
   const G4ThreeVector origin = PointMm(kSumoOrigin[typeIndex]);
-  const G4RotationMatrix module_to_cdt =
+  const G4RotationMatrix sumo_type_to_cdt =
     RectifiedRotation((PointMm(kSumoAxisPoints[typeIndex][0]) - origin).unit(),
                       (PointMm(kSumoAxisPoints[typeIndex][1]) - origin).unit(),
                       (PointMm(kSumoAxisPoints[typeIndex][2]) - origin).unit());
@@ -46,6 +46,7 @@ std::array<G4ThreeVector, 8> SumoWorldCorners(G4int typeIndex)
 
   std::array<G4ThreeVector, 8> corners;
   for (G4int c = 0; c < 8; ++c)
-    corners[c] = cdt_to_world * (origin + module_to_cdt * PointMm(kSumoLocalCorners[typeIndex][c]));
+    corners[c] = cdt_to_world *
+                 (origin + sumo_type_to_cdt * PointMm(kSumoLocalCorners[typeIndex][c]));
   return corners;
 }

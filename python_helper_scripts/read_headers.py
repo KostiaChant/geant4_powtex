@@ -36,7 +36,7 @@ def _array(txt, name, shape):
 
 def read_workbook_corners():
     """World corners (5, 8, 3) mm of the SUMO types from SumoWorkbookData.hh, as
-    (raw, rotated), in the header's VIL..HAR order. `raw` uses the workbook's module
+    (raw, rotated), in the header's VIL..HAR order. `raw` uses the workbook's SUMO type
     matrix as is (not orthonormal: its axis points carry only 3 decimals); `rotated`
     uses the nearest rotation to it (numpy SVD), which agrees with the build's CLHEP
     rectify() to 28 nm at the corners.
@@ -80,7 +80,7 @@ class Cfg(NamedTuple):
     gas_wire_margin: float         # per-voxel half-width, wire direction
     gas_strip_margin: float        # per-voxel half-width, strip direction
     wall_seam: float               # side / front / back wall -> cap
-    cassette_gap: list[float]      # per module type
+    cassette_gap: list[float]      # per SUMO type
 
 
 def read_config() -> Cfg:

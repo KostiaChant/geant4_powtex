@@ -9,7 +9,7 @@ reach the caps up to the clearance `wall_seam`; the side walls must reach the fr
 back walls with no clearance.
 
 1. Rebuild ("gas min"). Rebuild the solids from the corners computed from SumoWorkbookData.hh
-   with the workbook's module matrix as is, and the thicknesses in DetectorConfig.hh; the
+   with the workbook's SUMO type matrix as is, and the thicknesses in DetectorConfig.hh; the
    thinnest gas plane must be thicker than zero.
 
 2. Compare with the C++ ("vs built"). Compare the rebuilt solids, corner by corner, with
@@ -78,21 +78,21 @@ CORNER_TOL = 1e-5  # mm
 SAMPLES = np.linspace(0., 1., 5)  # grid positions 0, 0.25, ..., 1 where steps 1, 3, 4 measure
 
 
-# ── Module coordinate frame and grid (same as SumoVoxelGrid) ──────────────────────────
+# ── SUMO type coordinate frame and grid (same as SumoVoxelGrid) ───────────────────────
 # Written out here on purpose: a check that imports the code it checks proves nothing.
-class Module:
-    """One SUMO module type: its 8 corners, and points on the grid between them.
+class SumoType:
+    """One SUMO type: its 8 corners, and points on the grid between them.
 
     Grid positions run from 0 to 1 in three directions: s steps from strip to strip (front
     face V to back face H), w from wire to wire (inner I to outer A), and p across all gas
-    planes of the module (L to R). Plane boundary P sits at p = P / n_planes. All points are
-    returned in the module's own coordinate frame.
+    planes of the SUMO type (L to R). Plane boundary P sits at p = P / n_planes. All points are
+    returned in the SUMO type's own coordinate frame.
     """
 
     def __init__(self, corners, n_planes):
         self.C = corners
         self.n_planes = n_planes
-        # Module frame: origin at the centre of the 8 corners; z along the common normal of
+        # SUMO type frame: origin at the centre of the 8 corners; z along the common normal of
         # the front and back faces; y along the wire direction, made perpendicular to z.
         self.origin = corners.mean(0)
         V, H = corners[0:4].mean(0), corners[4:8].mean(0)
@@ -154,11 +154,11 @@ class Module:
 
 
 # ── Step 1a: rebuild every solid that EndcapDetectorBuilder creates ───────────────────
-def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
-    """Rebuild the solids of one module type, the same way EndcapDetectorBuilder does.
+def reconstruct(mod: SumoType, cfg: Cfg, gap: float, typeN: int, tag: str):
+    """Rebuild the solids of one SUMO type, the same way EndcapDetectorBuilder does.
 
-    Returns {solid name: (8, 3) corners in the module frame}. `gap` is the module's
-    cassette_gap, `modN` its type 1..5, and `tag` the endcap side ("EF" or "ER").
+    Returns {solid name: (8, 3) corners in the SUMO type frame}. `gap` is the type's
+    cassette_gap, `typeN` its type 1..5, and `tag` the endcap side ("EF" or "ER").
     """
     Al, B, n_planes = cfg.Althick, cfg.Bthick, mod.n_planes
     gap2 = gap / 2
@@ -182,7 +182,7 @@ def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
                         [mod.at(sB, cw[i], cp[i]) + sh(sB, i) for i in range(4)])
 
     for K in range(n_planes // 2):  # cassette K holds gas planes 2K and 2K+1
-        sfx = f"_{tag}_M{modN}_K{K}"
+        sfx = f"_{tag}_M{typeN}_K{K}"
         p_lo, p_hi, P_lo, P_hi = 2 * K / n_planes, (2 * K + 2) / n_planes, 2 * K, 2 * K + 2
         cP, sg, cpn = [P_lo, P_lo, P_hi, P_hi], [1., 1., -1., -1.], [p_lo, p_lo, p_hi, p_hi]
 
@@ -195,7 +195,7 @@ def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
                     s0, s1 = S / 16 + ds, (S + 1) / 16 - ds
                     w0, w1 = W / 16 + dw, (W + 1) / 16 - dw
                     cw, cp = [w0, w1, w1, w0], [P / n_planes, P / n_planes, (P + 1) / n_planes, (P + 1) / n_planes]
-                    out[f"GasLayer_{tag}_M{modN}_K{K:02d}_S{S:02d}_W{W:02d}_C{side}"] = cell(
+                    out[f"GasLayer_{tag}_M{typeN}_K{K:02d}_S{S:02d}_W{W:02d}_C{side}"] = cell(
                         s0, s1, cw, cp,
                         lambda s, i, cw=cw, P=P, t_lo=t_lo, t_hi=t_hi:
                         mod.plane_node_shift(P if i < 2 else P + 1, t_lo if i < 2 else -t_hi, s, cw[i]))
@@ -254,8 +254,8 @@ def reconstruct(mod: Module, cfg: Cfg, gap: float, modN: int, tag: str):
 
 
 # ── Step 1b: thinnest gas plane ───────────────────────────────────────────────────────
-def thinnest_gas_plane(mod: Module, cfg: Cfg, gap: float):
-    """Thickness of the thinnest gas plane of one module type [mm].
+def thinnest_gas_plane(mod: SumoType, cfg: Cfg, gap: float):
+    """Thickness of the thinnest gas plane of one SUMO type [mm].
 
     The two faces of gas plane P lie on the same grid line through (s, w), so their
     distance along that line is the plane's thickness there. Zero or less means the walls
@@ -279,9 +279,9 @@ def thinnest_gas_plane(mod: Module, cfg: Cfg, gap: float):
 
 # ── Step 2: compare with the solids the C++ actually built ────────────────────────────
 def load_dump(path: Path):
-    """Read the solid dump: {solid name: (8, 3) corners in the module frame}.
+    """Read the solid dump: {solid name: (8, 3) corners in the SUMO type frame}.
 
-    Each line holds the module type, cassette, name, centre (x y z), half-length in z, and
+    Each line holds the SUMO type, cassette, name, centre (x y z), half-length in z, and
     the x, y offsets of the 8 corners from the centre. If a name appears twice, the last
     line wins.
     """
@@ -337,12 +337,12 @@ def agreement(built: dict, recon: dict):
     return worst, n, sorted(set(recon) ^ set(built))
 
 
-def agreement_limit(raw_corners, rotated_corners, n_planes, cfg: Cfg, gap: float, modN: int):
-    """Step 2's limit for one module type [mm]: AGREE_TOL plus the largest corner
+def agreement_limit(raw_corners, rotated_corners, n_planes, cfg: Cfg, gap: float, typeN: int):
+    """Step 2's limit for one SUMO type [mm]: AGREE_TOL plus the largest corner
     difference between its solids rebuilt from the raw-matrix corners and from the
     nearest-rotation corners. Both rebuilds have the same corner order."""
-    raw = reconstruct(Module(raw_corners, n_planes), cfg, gap, modN, "EF")
-    rotated = reconstruct(Module(rotated_corners, n_planes), cfg, gap, modN, "EF")
+    raw = reconstruct(SumoType(raw_corners, n_planes), cfg, gap, typeN, "EF")
+    rotated = reconstruct(SumoType(rotated_corners, n_planes), cfg, gap, typeN, "EF")
     return AGREE_TOL + max(np.linalg.norm(raw[name] - rotated[name], axis=1).max()
                            for name in raw)
 
@@ -363,7 +363,7 @@ FRONT_BACK = (("_ulo", [4, 5, 6, 7], [0, 1, 2, 3]), ("_uhi", [0, 1, 2, 3], [4, 5
 SIDE_WALLS = ("_vlo", "_vhi")
 
 
-def largest_tilt(mod: Module):
+def largest_tilt(mod: SumoType):
     """Largest angle between a grid line in p and the normal of a cap's plane boundary
     [rad]. A wall end sits wall_seam from its cap along that line, so it can land up to
     wall_seam * tan(angle) sideways of where the cap face's normal points."""
@@ -420,9 +420,9 @@ def distance_outside(p, Q):
     return min(to_edge(a, b) for a, b in edges)
 
 
-def seams(mod: Module, built: dict, rebuilt: dict, modN: int, tag: str):
+def seams(mod: SumoType, built: dict, rebuilt: dict, typeN: int, tag: str):
     """Seams between the walls and caps (step 3), and corners between the side walls and
-    the front and back walls (step 4), of one module type on one endcap side [mm].
+    the front and back walls (step 4), of one SUMO type on one endcap side [mm].
 
     Returns the smallest and the largest seam, the largest distance of a sampled point
     beyond the cap's edges, the largest corner gap or overhang, and the names of the caps
@@ -439,7 +439,7 @@ def seams(mod: Module, built: dict, rebuilt: dict, modN: int, tag: str):
 
     for K in range(mod.n_planes // 2):
         for pre in ("Haube_E", "Converter_Haube_E"):  # aluminium, then B4C lining
-            base = f"{pre}_{tag}_M{modN}_K{K}"
+            base = f"{pre}_{tag}_M{typeN}_K{K}"
             walls = {wall: measurable(base + wall) for wall in WALLS}
             for cap, dP, sgn in CAPS:
                 C = measurable(base + cap)
@@ -492,7 +492,7 @@ def main():
         print(f"WARNING: the dump may describe an older geometry ({'; '.join(stale)}).\n"
               f"Rebuild Powtex if a header changed, then create the dump again.\n")
 
-    print(f"envelope : {WORKBOOK_HH.relative_to(ROOT)} (workbook module matrix as is)")
+    print(f"envelope : {WORKBOOK_HH.relative_to(ROOT)} (workbook SUMO type matrix as is)")
     print(f"config   : Althick={cfg.Althick:.4f}  Bthick={cfg.Bthick:.5f}  "
           f"wall_seam={cfg.wall_seam:.4f}  gas_conv_gap={cfg.gas_conv_gap:.4f}  "
           f"cassette_gap={cfg.cassette_gap}  (mm)")
@@ -501,17 +501,17 @@ def main():
           f"seam {seam * 1e6:.0f} +- {SEAM_TOL * 1e6:.0f} nm, "
           f"beyond < limit = wall_seam * tan(largest tilt) + {SEAM_TOL * 1e6:.0f} nm, "
           f"corner {CORNER_TOL * 1e6:.0f} nm\n")
-    head = (f"{'module':>7} {'gas min':>10} {'vs built':>10} {'agree lim':>10} "
+    head = (f"{'type':>7} {'gas min':>10} {'vs built':>10} {'agree lim':>10} "
             f"{'seam min':>10} {'seam max':>10} {'beyond':>10} {'limit':>9} {'corner':>10}")
     print(head)
     print("-" * len(head))
 
-    # Endcap sides found in the dump: frontal "EF" and/or rear "ER". In the module frame
+    # Endcap sides found in the dump: frontal "EF" and/or rear "ER". In the SUMO type frame
     # both sides have identical solids; they differ only in the name and the placement.
     tags = sorted({re.search(r"_([A-Z]+)_M\d+_K", name).group(1) for name in built})
     failed, compared, unmatched, not_measured = False, 0, [], []
     for m in range(5):
-        mod = Module(corners[m], n_planes[m])
+        mod = SumoType(corners[m], n_planes[m])
         gas_min = thinnest_gas_plane(mod, cfg, cfg.cassette_gap[m])
         limit = seam * np.tan(largest_tilt(mod)) + SEAM_TOL
         agree_limit = agreement_limit(raw_corners[m], rotated_corners[m], n_planes[m], cfg,

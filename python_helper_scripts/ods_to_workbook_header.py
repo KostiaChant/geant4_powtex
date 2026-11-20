@@ -1,14 +1,14 @@
 """Generate ``include/endcap/SumoWorkbookData.hh`` directly from the CDT workbook
 ``POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods``: per SUMO type the 8 local corners,
-the module origin and the Xs/Ys/Zs axis points, copied unchanged (only the corner order is
-canonical, see below). ``SumoWorldCorners.cc`` turns them into world corners, with the module
-rotation made orthonormal by CLHEP's rectify().
+the SUMO type origin and the Xs/Ys/Zs axis points, copied unchanged (only the corner order is
+canonical, see below). ``SumoWorldCorners.cc`` turns them into world corners, with the SUMO type
+type rotation made orthonormal by CLHEP's rectify().
 
 Self-contained: needs only numpy and the standard library (e.g. the ``cxx_geant4`` env).
 
-Every voxel of the endcap is an exact trilinear cell of 8 envelope corners per module type (the
+Every voxel of the endcap is an exact trilinear cell of 8 envelope corners per SUMO type (the
 sensitive volume's outer corners, "Eckpunkte" VIL..HAR). The values come from the ``Main``
-sheet only: its local corner block (orange cells) and the module frame that Main's own live
+sheet only: its local corner block (orange cells) and the SUMO type frame that Main's own live
 axis-reference formulas give -- not the per-type ``Sumo{t}`` sheets, whose hand-typed corner
 tables contain errors. The workbook in ``data/`` has SUMO5 VIR Yv (Main!G121) corrected from
 the delivered +61.661 to -61.661.
@@ -42,7 +42,7 @@ CORNER_ORDER = ["VIL", "VIR", "VAL", "VAR", "HIL", "HIR", "HAL", "HAR"]
 # Physical cassettes per SUMO type 1..5 (2 anode planes per cassette).
 CASSETTES = [2, 3, 4, 6, 8]
 
-# Main sheet, per SUMO type: the Ortsvektor row (module origin, col O = "Punkt: (x;y;z)")
+# Main sheet, per SUMO type: the Ortsvektor row (SUMO type origin, col O = "Punkt: (x;y;z)")
 # and the first row of the 8-row local-corner block (col A == sumo_type).
 MAIN_ORIGIN_ROW = {1: 74, 2: 75, 3: 76, 4: 77, 5: 78}
 MAIN_BLOCK_START = {1: 81, 2: 90, 3: 99, 4: 108, 5: 117}
@@ -96,12 +96,12 @@ def _parse_point(label) -> np.ndarray:
     return np.array([float(v.replace(",", ".")) for v in inside.split(";")])
 
 
-def read_module_frame(sumo_type: int, main_sheet):
+def read_sumo_type_frame(sumo_type: int, main_sheet):
     """The workbook values of one SUMO type, all in mm.
 
-    Returns (origin, axis_points, local_corners): the module origin in the CDT (beam=x)
-    frame, {"Xs"|"Ys"|"Zs": point on that module axis in the CDT frame}, and
-    {corner_name: (xyz in the module frame, Main row)} from columns F..H of its corner block.
+    Returns (origin, axis_points, local_corners): the SUMO type origin in the CDT (beam=x)
+    frame, {"Xs"|"Ys"|"Zs": point on that SUMO type axis in the CDT frame}, and
+    {corner_name: (xyz in the SUMO type frame, Main row)} from columns F..H of its corner block.
     """
     origin = _parse_point(_cell(main_sheet, MAIN_ORIGIN_ROW[sumo_type], 15))
 
@@ -134,7 +134,7 @@ def write_workbook_header(main_sheet) -> None:
     emit(f"// Regenerate with:  python python_helper_scripts/{Path(__file__).name}")
     emit(f"// Source of truth:  data/{WORKBOOK.name}")
     emit("//")
-    emit("// Workbook values from which each SUMO module type (SUMO1..5) is built, copied")
+    emit("// Workbook values from which each SUMO type (SUMO1..5) is built, copied")
     emit("// unchanged from the Main sheet (in mm). SumoWorldCorners.cc turns them into")
     emit("// the 8 world-frame sensitive-volume corners:")
     emit("//   world = Ry(+90 deg) * Rx(-90 deg) * (origin + R * local),")
@@ -145,7 +145,7 @@ def write_workbook_header(main_sheet) -> None:
     emit("// frame has the beam along x and z up, the Geant4 world has the beam along z and")
     emit("// y up. It maps CDT as x -> -z, y -> -x, z -> +y (Rx is applied first).")
     emit("//")
-    emit("// Origin and axis points are in the CDT frame (beam=x); local corners in the module")
+    emit("// Origin and axis points are in the CDT frame (beam=x); local corners in the SUMO type")
     emit("// frame. Corner index 0..7 = [VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR]; with")
     emit("// (is,iw,ip) = (strip V/H, wire I/A, plane L/R) in {0,1}, index = is*4 + iw*2 + ip.")
     emit("// The Main sheet lists them in another order; each row names its Main row.")
@@ -155,20 +155,20 @@ def write_workbook_header(main_sheet) -> None:
     emit("")
     emit("namespace SumoWorkbookData")
     emit("{")
-    emit("  /// Cassettes per module type (SUMO1..5).")
+    emit("  /// Cassettes per SUMO type (SUMO1..5).")
     emit(f"  constexpr int kSumoCassettes[5] = {{{', '.join(str(n) for n in CASSETTES)}}};")
     emit("")
-    emit("  /// Anode planes per module type (= 2 * cassettes).")
+    emit("  /// Anode planes per SUMO type (= 2 * cassettes).")
     emit(f"  constexpr int kSumoNPlanes[5] = {{{', '.join(str(2 * n) for n in CASSETTES)}}};")
     emit("")
-    frames = [read_module_frame(t, main_sheet) for t in range(1, 6)]
-    emit("  /// [module][x,y,z]: module origin (Ortsvektor), CDT frame.")
+    frames = [read_sumo_type_frame(t, main_sheet) for t in range(1, 6)]
+    emit("  /// [type][x,y,z]: SUMO type origin (Ortsvektor), CDT frame.")
     emit("  constexpr double kSumoOrigin[5][3] = {")
     for sumo_type, (origin, _, _) in enumerate(frames, start=1):
         emit(f"    {_row(origin)},  // SUMO{sumo_type}, Main row {MAIN_ORIGIN_ROW[sumo_type]}")
     emit("  };")
     emit("")
-    emit("  /// [module][Xs,Ys,Zs][x,y,z]: a point on each module axis, CDT frame.")
+    emit("  /// [type][Xs,Ys,Zs][x,y,z]: a point on each SUMO type axis, CDT frame.")
     emit("  constexpr double kSumoAxisPoints[5][3][3] = {")
     for sumo_type, (_, axis_pts, _) in enumerate(frames, start=1):
         emit(f"    {{  // SUMO{sumo_type}")
@@ -178,7 +178,7 @@ def write_workbook_header(main_sheet) -> None:
         emit("    },")
     emit("  };")
     emit("")
-    emit("  /// [module][corner 0..7][x,y,z]: sensitive-volume corners, module frame.")
+    emit("  /// [type][corner 0..7][x,y,z]: sensitive-volume corners, SUMO type frame.")
     emit("  constexpr double kSumoLocalCorners[5][8][3] = {")
     for sumo_type, (_, _, local) in enumerate(frames, start=1):
         emit(f"    {{  // SUMO{sumo_type}")
