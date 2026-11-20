@@ -30,7 +30,7 @@ geometry and simulates no neutrons):
 POWTEX_DUMP_SOLIDS=data/intermediate_files/SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
 ```
 
-This writes `LookupTablePowtex.txt` (if the Mantel is enabled in `DetectorConfig.hh`),
+This writes `MantelLookupTablePowtex.txt` (if the Mantel is enabled in `DetectorConfig.hh`),
 `SumoLookupTablePowtex.txt` and `SumoSolidDump.txt` (if an endcap is enabled) into
 `data/intermediate_files/`. Both endcap files hold the sides that are enabled: frontal (`_EF_`), rear
 (`_ER_`), or both; `check_wall_closure.py` compares every side it finds. All three files

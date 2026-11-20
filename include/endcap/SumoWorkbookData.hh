@@ -4,17 +4,20 @@
 // Regenerate with:  python python_helper_scripts/ods_to_workbook_header.py
 // Source of truth:  data/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods
 //
-// The workbook values each SUMO module type (SUMO1..5) is built from, copied from the
-// Main sheet without any calculation, units mm. SumoWorldCorners.cc turns them into
+// Workbook values from which each SUMO module type (SUMO1..5) is built, copied
+// unchanged from the Main sheet (in mm). SumoWorldCorners.cc turns them into
 // the 8 world-frame sensitive-volume corners:
 //   world = Ry(+90 deg) * Rx(-90 deg) * (origin + R * local),
 // with R the matrix whose columns are the unit vectors from the origin to Xs, Ys,
 // Zs, made orthonormal by CLHEP's rectify() (the axis points carry only 3 decimals,
 // so that matrix is not exactly orthonormal).
+// Ry(+90 deg) * Rx(-90 deg) only changes the coordinate frame: the workbook (CDT)
+// frame has the beam along x and z up, the Geant4 world has the beam along z and
+// y up. It maps CDT as x -> -z, y -> -x, z -> +y (Rx is applied first).
 //
 // Origin and axis points are in the CDT frame (beam=x); local corners in the module
 // frame. Corner index 0..7 = [VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR]; with
-// (i,j,k) = (strip V/H, wire I/A, plane L/R) in {0,1}, index = i*4 + j*2 + k.
+// (is,iw,ip) = (strip V/H, wire I/A, plane L/R) in {0,1}, index = is*4 + iw*2 + ip.
 // The Main sheet lists them in another order; each row names its Main row.
 //******************************************************************************
 #ifndef SumoWorkbookData_h

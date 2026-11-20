@@ -1,4 +1,4 @@
-# Image macros
+# Macros for generation of instrument images
 
 Geant4 macros that render the POWTEX detector to images with the `TSG_OFFSCREEN` viewer (no
 display needed). Run them from the project root, for example:
@@ -17,18 +17,37 @@ display needed). Run them from the project root, for example:
 
 The PNG is 2500 × 2500 px; the PDF is vector output from gl2ps.
 
+Shared files, each run with `/control/execute`:
+
+| File | Used for |
+|---|---|
+| `shared_setup.mac` | Opens the viewer, draws the geometry, sets culling, background, style, up vector and frame size. Runs first. |
+| `../trajectories_detected.mac` | Fires one event and draws the detected neutron tracks. Runs after the camera is set. |
+| `shared_export.mac` | Flushes and writes `data/images/{image_name}.png/.pdf`. The macro sets the name first with `/control/alias image_name <name>`. |
+
+A new view is a copy of one `vis_*.mac` with its own projection, dolly, light, viewpoint and
+`image_name`. The order setup → camera and light → trajectories → export gives byte-identical
+images to the older orders, so the camera and light commands may come before or after the
+trajectories.
+
 ## Before running
 
 - The macros set only the camera, lighting and export. The geometry comes from
-  `include/DetectorConfig.hh`. Feel free to vary the number of modules and sectors to produce different illustrations if you want to have the inside of the detector exposed. Set the window there
-  and rebuild (`./scripts/compile_Powtex_cmake.sh`) before rendering.
-- Each macro runs the first 50 neutrons of `isotrop_reduced.dat` (one event per neutron) through
-  `macros/trajectories_detected.mac` to draw the detected neutron tracks. This overwrites `myfile_info.txt` and both lookup tables.
-- Images are written to the current directory.
+  `include/DetectorConfig.hh`. To expose the inside of the detector, reduce the number of
+  modules or sectors there and rebuild (`./scripts/compile_Powtex_cmake.sh`) before rendering.
+  The camera of each macro is framed for the window in the table above, so another window
+  may need a new projection angle or dolly distance.
+- Each macro runs the first 50 neutrons of `isotrop_reduced.dat` through
+  `macros/trajectories_detected.mac` to draw the detected neutron tracks. This overwrites `data/intermediate_files/myfile_info.txt`,
+  `MantelLookupTablePowtex.txt` and `SumoLookupTablePowtex.txt` (same folder).
+- Images are written to `data/images/` (gitignored except its `.gitkeep`).
 
 ## Notes
 
-- Density culling hides the ~2.0 M gas voxels and keeps only the Al / B4C structure.
+- The viewer hides every volume with a density below 0.01 g/cm³ (the `culling density` line in
+  `shared_setup.mac`). This hides the ~2.0 M Ar-CO₂ gas voxels and leaves only the aluminium
+  and B₄C structure, which makes rendering fast. The gas stays hidden in partial builds too,
+  so it never shows in a cutaway.
 - Colours are set in `src/PowtexConstruction.cc`. Macro commands cannot address POWTEX
   volumes, because their names contain spaces.
 - `/vis/viewer/zoomTo` does nothing in `TSG_OFFSCREEN`. Change the framing with the

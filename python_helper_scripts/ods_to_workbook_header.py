@@ -16,9 +16,9 @@ the delivered +61.661 to -61.661.
 Corner names (German, by octant) map onto the (strip, wire, plane) index cube:
   V/H  Vorne/Hinten  (front/back)  -> strip axis   V = strip 0,  H = strip 15
   I/A  Innen/Aussen  (inner/outer) -> wire axis    I = wire 0,   A = wire 15
-  L/R  Links/Rechts  (left/right)  -> plane axis   L = plane 0,  R = plane Nc-1
+  L/R  Links/Rechts  (left/right)  -> plane axis   L = plane 0,  R = plane n_planes-1
 Canonical header order (index 0..7): VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR,
-i.e. ``i*4 + j*2 + k`` for (i, j, k) = (strip, wire, plane) in {0, 1} -- the ordering
+i.e. ``is*4 + iw*2 + ip`` for (is, iw, ip) = (strip, wire, plane) in {0, 1} -- the ordering
 ``SumoVoxelGrid::LocalCorner`` relies on.
 
 Run ``python python_helper_scripts/ods_to_workbook_header.py`` from the repository root.
@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKBOOK = ROOT / "data" / "POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods"
 WORKBOOK_OUT = ROOT / "include" / "endcap" / "SumoWorkbookData.hh"
 
-# Canonical corner order: index = i*4 + j*2 + k, (i,j,k)=(strip,wire,plane) in {0,1}.
+# Canonical corner order: index = is*4 + iw*2 + ip, (is,iw,ip)=(strip,wire,plane) in {0,1}.
 CORNER_ORDER = ["VIL", "VIR", "VAL", "VAR", "HIL", "HIR", "HAL", "HAR"]
 
 # Physical cassettes per SUMO type 1..5 (2 anode planes per cassette).
@@ -134,17 +134,20 @@ def write_workbook_header(main_sheet) -> None:
     emit(f"// Regenerate with:  python python_helper_scripts/{Path(__file__).name}")
     emit(f"// Source of truth:  data/{WORKBOOK.name}")
     emit("//")
-    emit("// The workbook values each SUMO module type (SUMO1..5) is built from, copied from the")
-    emit("// Main sheet without any calculation, units mm. SumoWorldCorners.cc turns them into")
+    emit("// Workbook values from which each SUMO module type (SUMO1..5) is built, copied")
+    emit("// unchanged from the Main sheet (in mm). SumoWorldCorners.cc turns them into")
     emit("// the 8 world-frame sensitive-volume corners:")
     emit("//   world = Ry(+90 deg) * Rx(-90 deg) * (origin + R * local),")
     emit("// with R the matrix whose columns are the unit vectors from the origin to Xs, Ys,")
     emit("// Zs, made orthonormal by CLHEP's rectify() (the axis points carry only 3 decimals,")
     emit("// so that matrix is not exactly orthonormal).")
+    emit("// Ry(+90 deg) * Rx(-90 deg) only changes the coordinate frame: the workbook (CDT)")
+    emit("// frame has the beam along x and z up, the Geant4 world has the beam along z and")
+    emit("// y up. It maps CDT as x -> -z, y -> -x, z -> +y (Rx is applied first).")
     emit("//")
     emit("// Origin and axis points are in the CDT frame (beam=x); local corners in the module")
     emit("// frame. Corner index 0..7 = [VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR]; with")
-    emit("// (i,j,k) = (strip V/H, wire I/A, plane L/R) in {0,1}, index = i*4 + j*2 + k.")
+    emit("// (is,iw,ip) = (strip V/H, wire I/A, plane L/R) in {0,1}, index = is*4 + iw*2 + ip.")
     emit("// The Main sheet lists them in another order; each row names its Main row.")
     emit("//******************************************************************************")
     emit("#ifndef SumoWorkbookData_h")

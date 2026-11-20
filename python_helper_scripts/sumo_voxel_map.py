@@ -76,17 +76,17 @@ def corners_from_workbook(sumo_type: int, main_sheet) -> dict[str, np.ndarray]:
 def reference_centres(corners: dict[str, np.ndarray], n_planes: int, layout) -> np.ndarray:
     """Voxel centres [strip, wire, plane, xyz] of one module type in the phi = 0 frontal sector.
 
-    Each centre is the trilinear point at the middle of its cell; u runs V -> H (strip),
-    v runs I -> A (wire), w runs L -> R (plane).
+    Each centre is the trilinear point r(s, w, p) at the middle of its cell; s runs V -> H
+    (strip), w runs I -> A (wire), p runs L -> R (plane).
     """
-    u, v, w = np.meshgrid((np.arange(layout.n_strips) + 0.5) / layout.n_strips,
+    s, w, p = np.meshgrid((np.arange(layout.n_strips) + 0.5) / layout.n_strips,
                           (np.arange(layout.n_wires) + 0.5) / layout.n_wires,
                           (np.arange(n_planes) + 0.5) / n_planes, indexing="ij")
-    centres = np.zeros(u.shape + (3,))
+    centres = np.zeros(s.shape + (3,))
     for name, xyz in corners.items():
-        weight = ((u if name[0] == "H" else 1 - u)
-                  * (v if name[1] == "A" else 1 - v)
-                  * (w if name[2] == "R" else 1 - w))
+        weight = ((s if name[0] == "H" else 1 - s)
+                  * (w if name[1] == "A" else 1 - w)
+                  * (p if name[2] == "R" else 1 - p))
         centres += weight[..., None] * xyz
     return centres
 

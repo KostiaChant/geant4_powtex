@@ -3,7 +3,7 @@
 //******************************************************************************
 #include "mantel/MantelDetectorBuilder.hh"
 
-#include "JalousieVoxelGrid.hh"
+#include "mantel/MantelVoxelGrid.hh"
 #include "mantel/MantelLookupTableWriter.hh"
 
 #include "G4AssemblyVolume.hh"
@@ -163,7 +163,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   T14h = G4ThreeVector(config_.Bthick / cos(theta_x + config_.tilt_theta * deg) / 2, 0., 0.);
 
   // Gas voxel templates for the Jalousie detector geometry.
-  JalousieVoxelGrid mantelVoxels(config_.n_stripsM / 2, config_.n_wiresM);
+  MantelVoxelGrid mantelVoxels(config_.n_stripsM / 2, config_.n_wiresM);
 
   // Available gas width after removing cathode substrate and converter layers.
   G4double xx1 = (Gx1 - 2 * CathConvX1 - 3 * CathSubstrX1);
@@ -360,6 +360,13 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
          << ", inner face (mm) = " << 2 * Alx1 * mm << G4endl;
 
   G4cout << "solid angle covered by a segment is = " << st_angle << G4endl;
+
+  // Ring start angle (degrees). The inner-face centres of the full ring's first and last
+  // segments sit respectively at init_angle and init_angle + (no_modulesM*nM - 1)*st_angle:
+  // no_modulesM*nM segments are separated by one step fewer. Putting their midpoint at
+  // 90 deg centres the ring's opening on 270 deg.
+  const G4double init_angle = 90. - (config_.no_modulesM * config_.nM - 1) * st_angle / 2;
+  G4cout << "ring start angle (deg) = " << init_angle << G4endl;
   G4cout << " " << G4endl;
 
   std::vector<G4double> segX(config_.nM + 1, 0.);
@@ -391,11 +398,11 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   // copyMod is the ABSOLUTE 1-based module number, so both the ring angle and the copy
   // numbers handed to MakeImprint are the ones a full build would give this module.
   // The imprint counter, by contrast, is local: it starts at 0 however narrow the window
-  // is, so SteppingAction adds module_first_ to recover the absolute module number.
+  // is, so EventAction adds module_first_ to recover the absolute module number.
   for (G4int j = 0; j < module_count_; j++) {
     const G4int copyMod = module_first_ + j + 1;
     auto Rsb = std::make_unique<G4RotationMatrix>();
-    Rsb->rotateZ(((copyMod - 1) * config_.nM * st_angle) * deg + config_.init_angleM * deg);
+    Rsb->rotateZ(((copyMod - 1) * config_.nM * st_angle) * deg + init_angle * deg);
 
     Tsm.setX(0.);
     Tsm.setY(0.);

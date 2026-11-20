@@ -1,34 +1,19 @@
 # Axial view of the POWTEX detector: the 24 phi sectors and the five SUMO rings.
 #
 # Run from the project root:  ./Powtex macros/create_images/vis_axial.mac
-# Writes powtex_axial.png (2500 px) and powtex_axial.pdf (gl2ps vector). Runs the beam once, so
+# Writes data/images/powtex_axial.png (2500 px) and data/images/powtex_axial.pdf (gl2ps vector). Fires one event, so
 # it overwrites myfile_info.txt and both lookup tables.
 #
 # Sets the viewpoint only; the geometry is whatever include/DetectorConfig.hh was compiled
 # with. Framed for no_modulesM = 29, module_first = 6, module_count = 22, all 24 sectors and
 # all enable_* true (same build as vis_3q.mac).
-#
-# Colours are set in src/PowtexConstruction.cc. The size stays at 2500 px because tracks are
-# one pixel wide at any size and vanish in larger frames. /vis/viewer/zoomTo does nothing in
-# TSG_OFFSCREEN; framing comes from the field angle and dollyTo.
 
-/vis/open TSG_OFFSCREEN 1500x1500
-/vis/drawVolume
+/control/alias image_name powtex_axial
+/control/execute macros/create_images/shared_setup.mac
 
-# Drop the ~2.0 M Ar-CO2 gas voxels, keep the ~18 000 Al / B4C structural volumes.
-/vis/viewer/set/culling density true 0.01 g/cm3
-
-/vis/viewer/set/background white
-/vis/viewer/set/style surface
-/vis/viewer/set/upVector 0 1 0
 # Light fixed to the camera, near-frontal: steeper angles turn the cassette side faces black.
 /vis/viewer/set/lightsMove with-camera
 /vis/viewer/set/lightsThetaPhi 22 18 deg
-/vis/tsg/offscreen/set/size 2500 2500
-
-# ---- neutron trajectories -------------------------------------------------------
-# Tracks of the detected neutrons, shared with the other vis macros; runs 50 neutrons.
-/control/execute macros/trajectories_detected.mac
 
 # ---- camera ---------------------------------------------------------------------
 # Straight down the beam axis, so all cassette faces are seen head-on and lit about equally.
@@ -38,6 +23,8 @@
 /vis/viewer/dollyTo 1.8 m
 /vis/viewer/set/viewpointThetaPhi 179.5 270 deg
 
-/vis/viewer/flush
-/vis/tsg/export zb_png powtex_axial.png
-/vis/tsg/export gl2ps_pdf powtex_axial.pdf
+# ---- neutron trajectories -------------------------------------------------------
+# Tracks of the detected neutrons, shared with the other vis macros; runs 50 neutrons.
+/control/execute macros/trajectories_detected.mac
+
+/control/execute macros/create_images/shared_export.mac
