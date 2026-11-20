@@ -37,9 +37,9 @@ First written 2026-08-11; checked against the code and revised 2026-10-02; revie
    opposite directions.
 2. A fragment that reaches the Ar-CO₂ gas can cross several gas voxels before it stops.
 3. `SteppingAction` writes one line each time an alpha or ⁷Li **enters** a gas voxel (the step's
-   pre-step point lies on a geometry boundary), `src/SteppingAction.cc:82-84` and `:194`.
+   pre-step point lies on a geometry boundary), `src/tracking/SteppingAction.cc:82-84` and `:194`.
 
-What one line holds (`src/SteppingAction.cc:166-175`):
+What one line holds (`src/tracking/SteppingAction.cc:166-175`):
 
 | Column | Source in code | Physical meaning |
 |---|---|---|
@@ -66,7 +66,7 @@ Lines with `venergy == 0` are then skipped when `powtex_new` is filled (`:216`).
 
 The pipeline is otherwise sound with the endcap enabled: every stage has an endcap path, and the
 endcap voxel identifier survives the whole chain — volume name built at
-`src/endcap/SumoVoxelGrid.cc:228`, decoded at `src/SteppingAction.cc:133-152`, indexed at
+`src/endcap/SumoVoxelGrid.cc:228`, decoded at `src/tracking/SteppingAction.cc:133-152`, indexed at
 `analysis/ReadSumoLookupTable.C:69-70`, joined at `analysis/analysis_powtex.C:336-337` — with no
 digit field overflowing at 24 sectors.
 

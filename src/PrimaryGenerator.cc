@@ -6,7 +6,7 @@
 //
 #include "PrimaryGenerator.hh"
 #include "PrimaryGeneratorMessenger.hh"
-#include "NeutronEventInformation.hh"
+#include "tracking/NeutronEventInformation.hh"
 #include "G4PrimaryParticle.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4PhysicalConstants.hh"

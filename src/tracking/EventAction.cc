@@ -1,10 +1,10 @@
 //******************************************************************************
 // EventAction.cc
 //******************************************************************************
-#include "EventAction.hh"
+#include "tracking/EventAction.hh"
 
 #include "DetectorConfig.hh"
-#include "NeutronEventInformation.hh"
+#include "tracking/NeutronEventInformation.hh"
 #include "PowtexConstruction.hh"
 
 #include "G4Event.hh"
