@@ -13,9 +13,9 @@
 #include "G4RunManager.hh"
 #include "PowtexConstruction.hh"
 #include "PrimaryGeneratorAction.hh"
-#include "RunAction.hh"
-#include "EventAction.hh"
-#include "SteppingAction.hh"
+#include "tracking/RunAction.hh"
+#include "tracking/EventAction.hh"
+#include "tracking/SteppingAction.hh"
 #include "QGSP_BERT_HP.hh"
 
 // geant4 includes

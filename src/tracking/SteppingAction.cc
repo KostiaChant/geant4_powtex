@@ -1,8 +1,8 @@
 // 1.00 IS, ESS
 
 
-#include "SteppingAction.hh"
-#include "EventAction.hh"
+#include "tracking/SteppingAction.hh"
+#include "tracking/EventAction.hh"
 #include "G4Track.hh"
 #include "globals.hh"
 #include "G4Step.hh"
