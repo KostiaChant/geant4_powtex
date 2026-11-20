@@ -15,6 +15,7 @@
 #include <string>
 #include <cstring>
 #include <limits>
+#include "../include/analysis_paths.h"
 
 using namespace std;
 
@@ -49,7 +50,7 @@ void CreatePowtexTree()
      t->Branch("neutron",&neutron,"neutron/L");
      
  gSystem->Exec("rm powtex.root");
- // #TODO: could this be replaced by "TFile rf("powtex.root", "RECREATE");" insted?
+ // #TODO: could this be replaced by "TFile rf("powtex.root", "RECREATE");" instead?
  TFile *rf=new TFile("powtex.root","new");
 
 	vector<string> row;
@@ -57,7 +58,7 @@ void CreatePowtexTree()
 
 	fstream fin;
 
-     fin.open("data/intermediate_files/myfile_info.txt");  
+     fin.open(kHitsFile);  
      
      cout<<"    "<<endl;
      

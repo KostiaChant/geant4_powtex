@@ -1,0 +1,91 @@
+<svg width="900" height="490" viewBox="0 0 900 490" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+<style>
+svg { color: #222; font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
+text { fill: currentColor; stroke: none; font-size: 15px; }
+.small { font-size: 13px; fill: #555; }
+.head { font-size: 16px; font-weight: bold; }
+.sec { fill: #e9f5ee; stroke: #2e8b57; stroke-width: 1.3; }
+.first { fill: #2e8b57; fill-opacity: 0.55; stroke: #2e8b57; stroke-width: 2; }
+.ax { stroke: #999; stroke-width: 1; }
+.arc { stroke: #c46a1a; stroke-width: 1.8; stroke-dasharray: 6 4; }
+.arct { fill: #a5550f; }
+</style>
+<defs>
+<marker id="ah-sec" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#555" stroke="none"/></marker>
+</defs>
+<text x="225" y="30" class="head" text-anchor="middle">Frontal endcap (EF, z &gt; 0)</text>
+<text x="225" y="50" class="small" text-anchor="middle">sector i at 228.7° − 12°·(i−1)</text>
+<path d="M25,262 H425" class="ax" marker-end="url(#ah-sec)"/>
+<path d="M225,457 V74" class="ax" marker-end="url(#ah-sec)"/>
+<text x="430" y="267" class="small">x</text>
+<text x="233" y="84" class="small">y</text>
+<path d="M148.3,333.7 L97.2,381.6 A175,175 0 0 0 122.9,404.1 L163.7,347.3 A105,105 0 0 1 148.3,333.7 Z" class="first"/>
+<text x="132.6" y="372.2" text-anchor="middle" font-size="13">1</text>
+<path d="M135.1,316.2 L75.1,352.4 A175,175 0 0 0 95.5,379.8 L147.3,332.7 A105,105 0 0 1 135.1,316.2 Z" class="sec"/>
+<path d="M125.8,296.3 L59.6,319.2 A175,175 0 0 0 73.9,350.3 L134.3,315.0 A105,105 0 0 1 125.8,296.3 Z" class="sec"/>
+<path d="M120.8,275.0 L51.3,283.6 A175,175 0 0 0 58.8,316.9 L125.3,295.0 A105,105 0 0 1 120.8,275.0 Z" class="sec"/>
+<path d="M120.4,253.0 L50.6,247.0 A175,175 0 0 0 51.1,281.2 L120.6,273.5 A105,105 0 0 1 120.4,253.0 Z" class="sec"/>
+<path d="M124.5,231.5 L57.6,211.1 A175,175 0 0 0 50.9,244.6 L120.5,251.6 A105,105 0 0 1 124.5,231.5 Z" class="sec"/>
+<path d="M133.1,211.2 L71.8,177.4 A175,175 0 0 0 58.3,208.8 L125.0,230.1 A105,105 0 0 1 133.1,211.2 Z" class="sec"/>
+<path d="M145.6,193.2 L92.7,147.4 A175,175 0 0 0 73.0,175.3 L133.8,210.0 A105,105 0 0 1 145.6,193.2 Z" class="sec"/>
+<path d="M161.7,178.2 L119.5,122.4 A175,175 0 0 0 94.4,145.6 L146.6,192.1 A105,105 0 0 1 161.7,178.2 Z" class="sec"/>
+<path d="M180.5,166.9 L150.8,103.5 A175,175 0 0 0 121.4,120.9 L162.9,177.4 A105,105 0 0 1 180.5,166.9 Z" class="sec"/>
+<path d="M201.2,159.7 L185.4,91.5 A175,175 0 0 0 153.0,102.5 L181.8,166.3 A105,105 0 0 1 201.2,159.7 Z" class="sec"/>
+<path d="M223.0,157.0 L221.7,87.0 A175,175 0 0 0 187.7,91.0 L202.6,159.4 A105,105 0 0 1 223.0,157.0 Z" class="sec"/>
+<text x="208.7" y="128.0" text-anchor="middle" font-size="13">12</text>
+<path d="M244.9,158.9 L258.1,90.2 A175,175 0 0 0 224.1,87.0 L224.5,157.0 A105,105 0 0 1 244.9,158.9 Z" class="sec"/>
+<text x="238.0" y="127.6" text-anchor="middle" font-size="13">13</text>
+<path d="M265.9,165.3 L293.1,100.8 A175,175 0 0 0 260.5,90.6 L246.3,159.2 A105,105 0 0 1 265.9,165.3 Z" class="sec"/>
+<path d="M285.1,175.9 L325.2,118.5 A175,175 0 0 0 295.4,101.8 L267.2,165.9 A105,105 0 0 1 285.1,175.9 Z" class="sec"/>
+<path d="M301.7,190.3 L352.8,142.4 A175,175 0 0 0 327.1,119.9 L286.3,176.7 A105,105 0 0 1 301.7,190.3 Z" class="sec"/>
+<path d="M314.9,207.8 L374.9,171.6 A175,175 0 0 0 354.5,144.2 L302.7,191.3 A105,105 0 0 1 314.9,207.8 Z" class="sec"/>
+<path d="M324.2,227.7 L390.4,204.8 A175,175 0 0 0 376.1,173.7 L315.7,209.0 A105,105 0 0 1 324.2,227.7 Z" class="sec"/>
+<path d="M329.2,249.0 L398.7,240.4 A175,175 0 0 0 391.2,207.1 L324.7,229.0 A105,105 0 0 1 329.2,249.0 Z" class="sec"/>
+<path d="M329.6,271.0 L399.4,277.0 A175,175 0 0 0 398.9,242.8 L329.4,250.5 A105,105 0 0 1 329.6,271.0 Z" class="sec"/>
+<path d="M325.5,292.5 L392.4,312.9 A175,175 0 0 0 399.1,279.4 L329.5,272.4 A105,105 0 0 1 325.5,292.5 Z" class="sec"/>
+<path d="M316.9,312.8 L378.2,346.6 A175,175 0 0 0 391.7,315.2 L325.0,293.9 A105,105 0 0 1 316.9,312.8 Z" class="sec"/>
+<path d="M304.4,330.8 L357.3,376.6 A175,175 0 0 0 377.0,348.7 L316.2,314.0 A105,105 0 0 1 304.4,330.8 Z" class="sec"/>
+<path d="M288.3,345.8 L330.5,401.6 A175,175 0 0 0 355.6,378.4 L303.4,331.9 A105,105 0 0 1 288.3,345.8 Z" class="sec"/>
+<text x="319.9" y="369.9" text-anchor="middle" font-size="13">24</text>
+<path d="M70.2,377.3 A193,193 0 0 1 35.7,224.1" stroke="#555" stroke-width="1.3" marker-end="url(#ah-sec)"/>
+<path d="M100.3,404.0 A189,189 0 0 0 353.2,400.9" class="arc"/>
+<text x="225.9" y="337.0" text-anchor="middle" class="arct">84° open</text>
+<text x="675" y="30" class="head" text-anchor="middle">Rear endcap (ER, z &lt; 0)</text>
+<text x="675" y="50" class="small" text-anchor="middle">sector i at −48.7° + 12°·(i−1)</text>
+<path d="M475,262 H875" class="ax" marker-end="url(#ah-sec)"/>
+<path d="M675,457 V74" class="ax" marker-end="url(#ah-sec)"/>
+<text x="880" y="267" class="small">x</text>
+<text x="683" y="84" class="small">y</text>
+<path d="M736.3,347.3 L777.1,404.1 A175,175 0 0 0 802.8,381.6 L751.7,333.7 A105,105 0 0 1 736.3,347.3 Z" class="first"/>
+<text x="767.4" y="372.2" text-anchor="middle" font-size="13">1</text>
+<path d="M752.7,332.7 L804.5,379.8 A175,175 0 0 0 824.9,352.4 L764.9,316.2 A105,105 0 0 1 752.7,332.7 Z" class="sec"/>
+<path d="M765.7,315.0 L826.1,350.3 A175,175 0 0 0 840.4,319.2 L774.2,296.3 A105,105 0 0 1 765.7,315.0 Z" class="sec"/>
+<path d="M774.7,295.0 L841.2,316.9 A175,175 0 0 0 848.7,283.6 L779.2,275.0 A105,105 0 0 1 774.7,295.0 Z" class="sec"/>
+<path d="M779.4,273.5 L848.9,281.2 A175,175 0 0 0 849.4,247.0 L779.6,253.0 A105,105 0 0 1 779.4,273.5 Z" class="sec"/>
+<path d="M779.5,251.6 L849.1,244.6 A175,175 0 0 0 842.4,211.1 L775.5,231.5 A105,105 0 0 1 779.5,251.6 Z" class="sec"/>
+<path d="M775.0,230.1 L841.7,208.8 A175,175 0 0 0 828.2,177.4 L766.9,211.2 A105,105 0 0 1 775.0,230.1 Z" class="sec"/>
+<path d="M766.2,210.0 L827.0,175.3 A175,175 0 0 0 807.3,147.4 L754.4,193.2 A105,105 0 0 1 766.2,210.0 Z" class="sec"/>
+<path d="M753.4,192.1 L805.6,145.6 A175,175 0 0 0 780.5,122.4 L738.3,178.2 A105,105 0 0 1 753.4,192.1 Z" class="sec"/>
+<path d="M737.1,177.4 L778.6,120.9 A175,175 0 0 0 749.2,103.5 L719.5,166.9 A105,105 0 0 1 737.1,177.4 Z" class="sec"/>
+<path d="M718.2,166.3 L747.0,102.5 A175,175 0 0 0 714.6,91.5 L698.8,159.7 A105,105 0 0 1 718.2,166.3 Z" class="sec"/>
+<path d="M697.4,159.4 L712.3,91.0 A175,175 0 0 0 678.3,87.0 L677.0,157.0 A105,105 0 0 1 697.4,159.4 Z" class="sec"/>
+<text x="691.3" y="128.0" text-anchor="middle" font-size="13">12</text>
+<path d="M675.5,157.0 L675.9,87.0 A175,175 0 0 0 641.9,90.2 L655.1,158.9 A105,105 0 0 1 675.5,157.0 Z" class="sec"/>
+<text x="662.0" y="127.6" text-anchor="middle" font-size="13">13</text>
+<path d="M653.7,159.2 L639.5,90.6 A175,175 0 0 0 606.9,100.8 L634.1,165.3 A105,105 0 0 1 653.7,159.2 Z" class="sec"/>
+<path d="M632.8,165.9 L604.6,101.8 A175,175 0 0 0 574.8,118.5 L614.9,175.9 A105,105 0 0 1 632.8,165.9 Z" class="sec"/>
+<path d="M613.7,176.7 L572.9,119.9 A175,175 0 0 0 547.2,142.4 L598.3,190.3 A105,105 0 0 1 613.7,176.7 Z" class="sec"/>
+<path d="M597.3,191.3 L545.5,144.2 A175,175 0 0 0 525.1,171.6 L585.1,207.8 A105,105 0 0 1 597.3,191.3 Z" class="sec"/>
+<path d="M584.3,209.0 L523.9,173.7 A175,175 0 0 0 509.6,204.8 L575.8,227.7 A105,105 0 0 1 584.3,209.0 Z" class="sec"/>
+<path d="M575.3,229.0 L508.8,207.1 A175,175 0 0 0 501.3,240.4 L570.8,249.0 A105,105 0 0 1 575.3,229.0 Z" class="sec"/>
+<path d="M570.6,250.5 L501.1,242.8 A175,175 0 0 0 500.6,277.0 L570.4,271.0 A105,105 0 0 1 570.6,250.5 Z" class="sec"/>
+<path d="M570.5,272.4 L500.9,279.4 A175,175 0 0 0 507.6,312.9 L574.5,292.5 A105,105 0 0 1 570.5,272.4 Z" class="sec"/>
+<path d="M575.0,293.9 L508.3,315.2 A175,175 0 0 0 521.8,346.6 L583.1,312.8 A105,105 0 0 1 575.0,293.9 Z" class="sec"/>
+<path d="M583.8,314.0 L523.0,348.7 A175,175 0 0 0 542.7,376.6 L595.6,330.8 A105,105 0 0 1 583.8,314.0 Z" class="sec"/>
+<path d="M596.6,331.9 L544.4,378.4 A175,175 0 0 0 569.5,401.6 L611.7,345.8 A105,105 0 0 1 596.6,331.9 Z" class="sec"/>
+<text x="580.1" y="369.9" text-anchor="middle" font-size="13">24</text>
+<path d="M829.8,377.3 A193,193 0 0 0 864.3,224.1" stroke="#555" stroke-width="1.3" marker-end="url(#ah-sec)"/>
+<path d="M546.8,400.9 A189,189 0 0 0 799.7,404.0" class="arc"/>
+<text x="674.1" y="337.0" text-anchor="middle" class="arct">84° open</text>
+<text x="450" y="482" class="small" text-anchor="middle">both seen from +z; sectors drawn as plain ring segments (schematic); sector 1 filled; 84° measured between the centres of sectors 1 and 24</text>
+</svg>

@@ -3,35 +3,21 @@
 # camera close, so both endcap faces are seen at an angle rather than edge-on.
 #
 # Run from the project root:  ./Powtex macros/create_images/vis_side_view.mac   (~1 min)
-# Writes powtex_side_view.png (2500 px) and powtex_side_view.pdf (gl2ps vector). Fires one
+# Writes data/images/powtex_side_view.png (2500 px) and data/images/powtex_side_view.pdf (gl2ps vector). Fires one
 # event, so it overwrites myfile_info.txt and both lookup tables.
 #
 # Sets the viewpoint only; the geometry is whatever include/DetectorConfig.hh was compiled
 # with. Framed for no_modulesM = 29, module_first = 0, module_count = 17, all 24 sectors and
 # all enable_* true: this leaves a 191.4 deg opening centred on 210 deg, so the camera looks
 # into the barrel at an angle and both endcaps stay clear of it.
-#
-# Colours are set in src/PowtexConstruction.cc. /vis/viewer/zoomTo does nothing in
-# TSG_OFFSCREEN (zoomTo 0.5, 1.0 and 20.0 render byte-identical); framing comes from the
-# field angle and dollyTo.
 
-/vis/open TSG_OFFSCREEN 1500x1500
-/vis/drawVolume
+/control/alias image_name powtex_side_view
+/control/execute macros/create_images/shared_setup.mac
 
-# Drop the ~2.0 M Ar-CO2 gas voxels, keep the ~18 000 Al / B4C structural volumes.
-/vis/viewer/set/culling density true 0.01 g/cm3
-
-/vis/viewer/set/background white
-/vis/viewer/set/style surface
-/vis/viewer/set/upVector 0 1 0
 # Field HALF angle: smaller puts the camera further back, so the subject is larger and less
 # bowed. Width fill at this camera: 60 deg -> 56.4 %, 45 deg -> 68.4 %.
 /vis/viewer/set/projection perspective 50 deg
 /vis/viewer/dollyTo 0.45 m
-
-# Keep the frame square: the view is fitted to the smaller frame dimension, so 1600x900
-# filled only 38.6 % of the width against 68.4 % at 1600x1600.
-/vis/tsg/offscreen/set/size 2500 2500
 
 # Theta sets the light's z component, i.e. which endcap is lit: 30 blacks out the right
 # endcap, 150 the left, 90 lights both equally (brightest, but flattest).
@@ -47,7 +33,4 @@
 # Tracks of the detected neutrons, shared with the other vis macros; runs 50 neutrons.
 /control/execute macros/trajectories_detected.mac
 
-/vis/viewer/flush
-
-/vis/tsg/export zb_png powtex_side_view.png
-/vis/tsg/export gl2ps_pdf powtex_side_view.pdf
+/control/execute macros/create_images/shared_export.mac

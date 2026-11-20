@@ -1,0 +1,88 @@
+<svg width="900" height="700" viewBox="0 0 900 700" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" xml:space="preserve">
+<style>
+svg { color: #222; font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
+text { fill: currentColor; stroke: none; font-size: 15px; }
+.mono { font-family: 'Source Code Pro', 'DejaVu Sans Mono', monospace; }
+.title { font-size: 16px; font-weight: bold; }
+.small { font-size: 13px; fill: #555; }
+.box { fill: #f4f4f4; }
+.mantel { stroke: #2f6fb5; } .mantel-f { fill: #eaf1fa; } .mantel-t { fill: #2f6fb5; }
+.endcap { stroke: #2e8b57; } .endcap-f { fill: #e9f5ee; } .endcap-t { fill: #2e8b57; }
+.file { stroke: #c46a1a; } .file-f { fill: #fbf0e4; } .file-t { fill: #a5550f; }
+.later { stroke: #777; stroke-dasharray: 6 4; }
+</style>
+<defs>
+<marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#222" stroke="none"/></marker>
+</defs>
+
+<!-- main() -->
+<rect x="200" y="15" width="420" height="115" rx="8" class="box"/>
+<text x="220" y="42" class="title mono">main()  <tspan class="small" font-weight="normal">Powtex.cc</tspan></text>
+<text x="220" y="68">check that <tspan class="mono">data/intermediate_files/</tspan> exists</text>
+<text x="220" y="92">delete the hit file and both lookup tables</text>
+<text x="220" y="116"><tspan class="mono">G4RunManager::Initialize()</tspan> before the macro</text>
+
+<!-- later: macro -->
+<rect x="660" y="15" width="225" height="115" rx="8" class="later" fill="#fff"/>
+<text x="675" y="42" class="title">then <tspan class="mono">/run/beamOn</tspan></text>
+<text x="675" y="68">→ <tspan class="mono">SteppingAction</tspan></text>
+<text x="675" y="92">→ <tspan class="mono">EventAction</tspan></text>
+<text x="675" y="116">→ <tspan class="mono">myfile_info.txt</tspan></text>
+<path d="M620,72 H655" class="later" marker-end="url(#ah-flow)"/>
+
+<path d="M410,130 V160" marker-end="url(#ah-flow)"/>
+
+<!-- Construct() -->
+<rect x="200" y="163" width="420" height="115" rx="8" class="box"/>
+<text x="220" y="190" class="title mono">PowtexConstruction::Construct()</text>
+<text x="220" y="216">delete both lookup tables (the writers append)</text>
+<text x="220" y="240" class="mono">PowtexMaterialsCatalog::Build()</text>
+<text x="220" y="264">world: 10 m cube of vacuum</text>
+
+<path d="M410,278 V298 H225 V322" marker-end="url(#ah-flow)"/>
+<path d="M410,298 H675 V322" marker-end="url(#ah-flow)"/>
+
+<!-- Mantel builder -->
+<rect x="20" y="325" width="410" height="268" rx="8" class="mantel mantel-f" stroke-width="2"/>
+<text x="38" y="352" class="title mono mantel-t">MantelDetectorBuilder::Construct()</text>
+<text x="38" y="374" class="small">if enable_mantel</text>
+<g>
+<text x="38" y="404">1  trapezoid sizes from <tspan class="mono">MantelConfig</tspan></text>
+<text x="38" y="430">2  <tspan class="mono">MantelVoxelGrid::Build()</tspan>: 6 144 gas LVs</text>
+<text x="38" y="456">3  shells: haube, B₄C lining, cathode, shield</text>
+<text x="38" y="482">4  segment assembly ← shells + gas voxels</text>
+<text x="38" y="508">5  module assembly ← <tspan class="mono">nM</tspan> segments</text>
+<text x="38" y="534">6  <tspan class="mono">MakeImprint()</tspan> once per module in window</text>
+<text x="38" y="560">7  compose transforms → <tspan class="mono">MantelVoxelRecord</tspan></text>
+<text x="55" y="583" class="small">rows for MantelLookupTableWriter</text>
+</g>
+
+<!-- Endcap builder -->
+<rect x="470" y="325" width="410" height="268" rx="8" class="endcap endcap-f" stroke-width="2"/>
+<text x="488" y="352" class="title mono endcap-t">EndcapDetectorBuilder::Construct()</text>
+<text x="488" y="374" class="small">once per enabled side: frontal (EF), rear (ER)</text>
+<g>
+<text x="488" y="404">1  per SUMO type: <tspan class="mono">SumoWorldCorners()</tspan></text>
+<text x="488" y="430">2  <tspan class="mono">SumoVoxelGrid</tspan>: trilinear gas voxels</text>
+<text x="488" y="456">3  per cassette: cathode, B₄C coats,</text>
+<text x="505" y="476">haube walls with B₄C lining</text>
+<text x="488" y="504">4  one <tspan class="mono">G4AssemblyVolume</tspan> per cassette</text>
+<text x="488" y="530">5  <tspan class="mono">MakeImprint()</tspan> once per sector in window</text>
+<text x="488" y="556">6  voxel centres → <tspan class="mono">SumoVoxelRecord</tspan></text>
+<text x="505" y="579" class="small">rows for SumoLookupTableWriter</text>
+</g>
+
+<path d="M225,593 V625" class="mantel" marker-end="url(#ah-flow)"/>
+<path d="M675,593 V625" class="endcap" marker-end="url(#ah-flow)"/>
+
+<!-- files -->
+<path d="M85,628 H350 L365,643 V685 H85 Z" class="file file-f"/>
+<path d="M350,628 V643 H365" class="file"/>
+<text x="102" y="656" class="mono file-t">MantelLookupTablePowtex.txt</text>
+<text x="102" y="676" class="small">one row per Mantel gas voxel</text>
+
+<path d="M520,628 H815 L830,643 V685 H520 Z" class="file file-f"/>
+<path d="M815,628 V643 H830" class="file"/>
+<text x="537" y="656" class="mono file-t">SumoLookupTablePowtex.txt</text>
+<text x="537" y="676" class="small">one row per endcap gas voxel</text>
+</svg>

@@ -4,6 +4,12 @@
 
 set -e  # Exit on error
 
+# Output files of Powtex; same paths as include/analysis_paths.h
+INTERMEDIATE_DIR="data/intermediate_files"
+HITS_FILE="$INTERMEDIATE_DIR/myfile_info.txt"
+MANTEL_LOOKUP_FILE="$INTERMEDIATE_DIR/MantelLookupTablePowtex.txt"
+SUMO_LOOKUP_FILE="$INTERMEDIATE_DIR/SumoLookupTablePowtex.txt"
+
 echo "========================================"
 echo "POWTEX Full Analysis Pipeline"
 echo "========================================"
@@ -71,8 +77,8 @@ echo ""
 
 # Step 2: Convert raw data to ROOT format
 echo "Step 2/5: Converting data to ROOT format..."
-if [ ! -f "data/intermediate_files/myfile_info.txt" ]; then
-    echo "  ✗ Error: data/intermediate_files/myfile_info.txt not found. Simulation may have failed."
+if [ ! -f "$HITS_FILE" ]; then
+    echo "  ✗ Error: $HITS_FILE not found. Simulation may have failed."
     exit 1
 fi
 root -l -b -q 'analysis/CreatePowtexTree.C()'
@@ -86,7 +92,7 @@ echo ""
 
 # Step 3: Build Mantel lookup table, if the Mantel detector is enabled
 echo "Step 3/5: Building voxel lookup table..."
-if [ -f "data/intermediate_files/LookupTablePowtex.txt" ]; then
+if [ -f "$MANTEL_LOOKUP_FILE" ]; then
     root -l -b -q 'analysis/ReadLookupTable.C()'
     if [ $? -eq 0 ] && [ -f "powtex_lookup.root" ]; then
         echo "  ✓ Lookup table created successfully (powtex_lookup.root)"
@@ -95,13 +101,13 @@ if [ -f "data/intermediate_files/LookupTablePowtex.txt" ]; then
         exit 1
     fi
 else
-    echo "  ⚠ data/intermediate_files/LookupTablePowtex.txt not found, skipping (Mantel disabled?)"
+    echo "  ⚠ $MANTEL_LOOKUP_FILE not found, skipping (Mantel disabled?)"
 fi
 echo ""
 
 # Step 3b: Build endcap (SUMO) lookup table, if endcaps are enabled
 echo "Step 3b: Building endcap voxel lookup table..."
-if [ -f "data/intermediate_files/SumoLookupTablePowtex.txt" ]; then
+if [ -f "$SUMO_LOOKUP_FILE" ]; then
     root -l -b -q 'analysis/ReadSumoLookupTable.C()'
     if [ $? -eq 0 ] && [ -f "powtex_sumo_lookup.root" ]; then
         echo "  ✓ Endcap lookup table created successfully (powtex_sumo_lookup.root)"
@@ -110,7 +116,7 @@ if [ -f "data/intermediate_files/SumoLookupTablePowtex.txt" ]; then
         exit 1
     fi
 else
-    echo "  ⚠ data/intermediate_files/SumoLookupTablePowtex.txt not found, skipping (endcaps disabled?)"
+    echo "  ⚠ $SUMO_LOOKUP_FILE not found, skipping (endcaps disabled?)"
 fi
 echo ""
 

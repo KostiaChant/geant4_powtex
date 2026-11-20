@@ -48,13 +48,13 @@ class PowtexConstruction : public G4VUserDetectorConstruction
     int GetNoSegments() const;
 
     /// First ring module the Mantel builds (MantelConfig::module_first). The assembly
-    /// imprint counter starts at 0 however narrow the window is, so SteppingAction adds
+    /// imprint counter starts at 0 however narrow the window is, so EventAction adds
     /// this to recover the absolute module number.
     int GetMantelModuleFirst() const;
 
     /// First phi-ring slot the given endcap builds (SumoConfig::sector_first_frontal/_rear).
     /// G4AssemblyVolume's imprint counter is per-assembly and so restarts at 1 on each side;
-    /// SteppingAction adds this to recover the absolute sector number.
+    /// EventAction adds this to recover the absolute sector number.
     int GetEndcapSectorFirst(G4bool rear) const;
 
     /// Enable/disable the SUMO endcaps (used by PowtexDetectorMessenger).

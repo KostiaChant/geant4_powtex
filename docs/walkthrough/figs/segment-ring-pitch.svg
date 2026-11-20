@@ -1,0 +1,56 @@
+<svg width="900" height="690" viewBox="0 0 900 690" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+<style>
+svg { color: #222; font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
+text { fill: currentColor; stroke: none; font-size: 16px; }
+.it { font-style: italic; }
+.small { font-size: 13px; fill: #555; }
+.panel { font-size: 16px; font-weight: bold; }
+.seg { fill: #9ccf7f; fill-opacity: 0.55; stroke: #4f7f35; stroke-width: 2; }
+.ghost { fill: none; stroke: #4f7f35; stroke-width: 1.2; stroke-dasharray: 5 4; }
+.ray { stroke: #888; stroke-width: 1.1; stroke-dasharray: 6 5; }
+.dim { stroke: #555; stroke-width: 1.2; }
+.arc { stroke: #c46a1a; stroke-width: 1.8; }
+.arct { fill: #a5550f; }
+</style>
+<defs>
+<marker id="ah-ring" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,1.5 L9,5 L0,8.5 z" fill="#555" stroke="none"/></marker>
+<marker id="ah-ring-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,1.5 L9,5 L0,8.5 z" fill="#c46a1a" stroke="none"/></marker>
+</defs>
+<text x="20" y="30" class="panel">(a) pitch from the outer face</text>
+<g transform="translate(0,45)">
+<path d="M300.0,610.0 L250.3,42.2" class="ray"/>
+<path d="M300.0,610.0 L349.7,42.2" class="ray"/>
+<path d="M238.3,233.9 L295.4,228.9 L296.7,78.3 L211.0,85.8 Z" class="seg"/>
+<path d="M304.6,228.9 L361.7,233.9 L389.0,85.8 L303.3,78.3 Z" class="seg"/>
+<circle cx="300" cy="610" r="5" fill="#222" stroke="none"/>
+<text x="312" y="615">sample</text>
+<path d="M280.0,380.9 A230,230 0 0 1 320.0,380.9" class="arc" marker-start="url(#ah-ring-o)" marker-end="url(#ah-ring-o)"/>
+<text x="330" y="378" class="arct">st_angle</text>
+<path d="M230.3,616.1 L197.1,237.5" class="dim" marker-start="url(#ah-ring)" marker-end="url(#ah-ring)"/>
+<path d="M197.1,237.5 L184.1,88.1" class="dim" marker-start="url(#ah-ring)" marker-end="url(#ah-ring)"/>
+<path d="M238.3,233.9 L203.1,237.0 M211.0,85.8 L190.1,87.6 M300.0,610.0 L236.2,615.6" class="dim" stroke-dasharray="3 3"/>
+<text x="201.7" y="426.8" text-anchor="end"><tspan class="it">d</tspan> = 800 mm</text>
+<text x="178.6" y="162.8" text-anchor="end"><tspan class="it">D</tspan> = 255 mm</text>
+<path d="M305.3,56.4 L391.0,63.8" class="dim" marker-start="url(#ah-ring)" marker-end="url(#ah-ring)"/>
+<path d="M303.3,78.3 L305.8,50.4 M389.0,85.8 L391.5,57.9" class="dim" stroke-dasharray="3 3"/>
+<text x="401.0" y="59.8"><tspan class="it">t</tspan><tspan dy="4" font-size="12">outer</tspan><tspan dy="-4"> = 22.8 mm</tspan></text>
+<path d="M303.2,244.8 L360.3,249.8" class="dim" marker-start="url(#ah-ring)" marker-end="url(#ah-ring)"/>
+<path d="M304.4,231.9 L302.9,248.8 M361.4,236.9 L360.0,253.8" class="dim" stroke-dasharray="3 3"/>
+<text x="370" y="257"><tspan class="it">t</tspan><tspan dy="4" font-size="12">inner</tspan><tspan dy="-4"> = 15.2 mm</tspan></text>
+<path d="M300.0,75.3 L300.0,8.3 H270.0" class="dim"/>
+<text x="264.0" y="13.3" text-anchor="end"><tspan class="it">g</tspan> = seg_dist = 0.4 mm</text>
+</g>
+<text x="560" y="30" class="panel">(b) tilt about the inner face</text>
+<path d="M700.0,760.0 L700.0,190.0" class="ray"/>
+<path d="M700.0,380.0 L667.0,192.9" class="ray"/>
+<path d="M671.3,380.0 L728.7,380.0 L743.0,230.0 L657.0,230.0 Z" class="ghost"/>
+<path d="M671.8,385.0 L728.2,375.0 L716.3,224.8 L631.6,239.7 Z" class="seg"/>
+<circle cx="700.0" cy="380.0" r="4" fill="#222" stroke="none"/>
+<path d="M700.0,190.0 A190,190 0 0 0 667.0,192.9" class="arc" marker-end="url(#ah-ring-o)"/>
+<text x="680.0" y="180.0" class="arct" text-anchor="end">10°</text>
+<text x="740.0" y="408.0" class="small">pivot: inner-face centre,</text>
+<text x="740.0" y="425.0" class="small">at radius <tspan class="it">d</tspan></text>
+<text x="560" y="62" class="small">rotateZ(i·st_angle − tilt_theta), tilt_theta = −10°</text>
+<text x="560" y="80" class="small">dashed: untilted position; seen from +z</text>
+<text x="20" y="684" class="small">angles and thicknesses not to scale</text>
+</svg>

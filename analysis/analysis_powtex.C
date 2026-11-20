@@ -6,8 +6,8 @@
 #include "TRandom.h"
 #include "stdio.h"
 #include "stdlib.h"
-#include "../include/S_for_Mantel.h"
-#include "../include/W_for_Mantel.h"
+#include "../include/mantel/S_for_Mantel.h"
+#include "../include/mantel/W_for_Mantel.h"
 #include "../include/const_for_POWTEX.h"
 #include <iostream>
 
@@ -190,7 +190,7 @@ for (Long64_t i=0; i<nevents; i++){
 			}
 
 		else if (ss_no == 8 || ss_no == 9){   // Endcap (frontal / rear SUMO modules)
-			// voxel = strip*100+wire, scopy = cathode side 0/1 (see SteppingAction.cc)
+			// voxel = strip*100+wire, scopy = cathode side 0/1 (see EventAction.cc)
 			strip = voxel/100;
 			wire  = voxel%100;
 			vcounter[i] = scopy;
@@ -316,8 +316,8 @@ for (Long64_t k=0; k<noev; k++){
 
         newt->GetEntry(k);
 
-	    nikS = nindexS;  	//	nindexS = nsumo*100000+nsec*10000+nmodule*100+ncounter;
-	    nikC = nindexC;    //	nindexC = nsegment*100000+nstrip*100+nwire;
+	    nikS = nindexS;  	// packed as above, differently for Mantel and endcap
+	    nikC = nindexC;    // (same packing as ReadLookupTable.C / ReadSumoLookupTable.C)
 
 	    cweight = nweight;
 

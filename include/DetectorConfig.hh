@@ -26,7 +26,7 @@ namespace PowtexDetectorIds
 
   inline const std::string kIntermediateDir       = "data/intermediate_files";
   inline const std::string kHitsFile              = kIntermediateDir + "/myfile_info.txt";
-  inline const std::string kMantelLookupTableFile = kIntermediateDir + "/LookupTablePowtex.txt";
+  inline const std::string kMantelLookupTableFile = kIntermediateDir + "/MantelLookupTablePowtex.txt";
   inline const std::string kSumoLookupTableFile   = kIntermediateDir + "/SumoLookupTablePowtex.txt";
 }
 
@@ -43,8 +43,8 @@ struct MantelConfig
 
   // Segment/module layout.
   G4int nM = 8;                  // segments (cassettes) per module
-  // 29 in the IDF; other values are for visualisation/debugging.
-  G4int no_modulesM = 1;        // FULL ring: modules around the beam axis in mantel
+  // 29 in the IDF; For visualisation/debugging use module slicing below
+  G4int no_modulesM = 29;        // FULL ring: modules around the beam axis in mantel
   G4int n_stripsM = 192;         // strips per segment (mirrored around center)
   G4int n_wiresM = 16;           // wire layers per segment depth
 
@@ -54,14 +54,10 @@ struct MantelConfig
   /// numbers are absolute, e.g, first=14, count=15 writes modules 15..29.
   /// MantelDetectorBuilder rejects first < 0, count < 0, or first + count > no_modulesM.
   G4int module_first = 0;
-  G4int module_count = 0;
+  G4int module_count = 1;
 
   // Distance and angular pitch.
   G4double dist_det = 800. * mm; // sample-to-segment reference distance
-  // Module ring start angle (degrees); modules step +nM*st_angle from here.
-  // = 90 - span/2 (span = 231 * st_angle), centring the ring's opening on 270 deg (straight
-  // down, like the endcap's). Recompute whenever seg_dist changes.
-  G4double init_angleM = -55.5376;
   G4double dthetaM = 0.469 * deg; // angular pitch between neighboring strips
 
   // Clearances.
@@ -69,7 +65,9 @@ struct MantelConfig
   G4double marginz = 3. * mm;    // internal clearance in segment longitudinal direction
   G4double margintb = 1.5 * mm;  // reserved top/bottom clearance for studies
   // Air gap between adjacent segments' haube walls at the outer face (the wedge-shaped
-  // segment is thickest there). Pitch = asin((2*Alx2 + seg_dist) / (dist_det + 2*Alz)).
+  // segment is thickest there), measured point-to-line in the cross-section perpendicular
+  // to the beam: from one segment's outer corner to the neighbour's side wall.
+  // Pitch = asin((2*Alx2 + seg_dist) / (dist_det + 2*Alz)).
   // Verify changes with macros/check_mantel_overlaps.mac (set n_stripsM to ~4 first).
   G4double seg_dist = 0.4 * mm;
 };
@@ -84,11 +82,6 @@ struct SumoModuleConfig
   G4int    cassettes;
   /// Anode planes (= 2 * cassettes); cassette k occupies planes {2k, 2k+1}.
   G4int    n_planes;
-
-  /// Uniform air gap between adjacent cassettes' haube walls. Minimum 1 um. Larger gaps
-  /// thin the gas planes. Verify changes with check_wall_closure.py (reports the thinnest
-  /// gas plane) and macros/check_endcap_overlaps_census.mac.
-  G4double cassette_gap;
 };
 
 /// SUMO endcap configuration: shared parameters and the per-type array.
@@ -104,7 +97,8 @@ struct SumoConfig
   G4int n_wires  = 16;
 
   // Numerical clearances: no physics, they only keep volume faces from coinciding
-  // (Geant4 treats faces closer than kCarTolerance = 1 nm as one surface).
+  // (Geant4 treats a point within kCarTolerance/2 = 0.5 pm of a face as lying on it;
+  // kCarTolerance = 1e-9 mm by default).
   // Minimum 1 um each; at 0.1 um the overlap census reports cap/wall overlaps.
   // Verify changes with verify_constant_thickness.py, check_wall_closure.py and
   // macros/check_endcap_overlaps_census.mac.
@@ -115,19 +109,27 @@ struct SumoConfig
   /// Gap between gas plane and the haube's B4C lining.
   G4double gas_conv_gap = 1. * um;
 
-  /// Per-side shrink of each gas voxel along the wires (y_c); the realised gap between
-  /// wire rows varies 1.67..2.36 um at the default.
+  /// Each gas voxel's two faces that bound it along the wire direction (y_c) are moved
+  /// inward by this distance, leaving a gap between voxels of neighbouring wires. That
+  /// gap is nominally 2x this value; at the default it varies 1.67..2.36 um.
   G4double gas_wire_margin = 1. * um;
 
-  /// Per-side shrink of each gas voxel along the strips (z_c); gap = exactly 2x this.
+  /// Each gas voxel's two faces that bound it along the strip direction (z_c) are moved
+  /// inward by this distance, leaving a gap between voxels of neighbouring strips of
+  /// exactly 2x this value.
   G4double gas_strip_margin = 1. * um;
 
-  /// Gap where haube side/front/back walls butt against a w-cap. The most
+  /// Gap where haube side/front/back walls butt against a p-cap. The most
   /// overlap-sensitive clearance.
   G4double wall_seam = 1. * um;
 
-  // Phi tiling about the world -z axis: slot i at phi_start + i*phi_step. 24 x 12 deg
-  // leaves an 84 deg gap. Slots 0..11 lie at x < 0, 12..23 at x > 0.
+  // Phi is the azimuthal angle about the beam axis, measured from the workbook's
+  // reference sector (phi = 0); not the textbook cylindrical phi. Seen from the sample
+  // (world origin), phi increases counter-clockwise on both endcaps: about world -z on
+  // the frontal endcap (z > 0), about +z on the rear one (z < 0, the frontal turned
+  // 180 deg about y). Slot i sits at phi_start + i*phi_step; 24 x 12 deg leaves an
+  // 84 deg gap. Slots 0..11 (and phi = 0) lie at x < 0 on the frontal endcap, at x > 0
+  // on the rear; slots 12..23 on the opposite side.
   G4int    n_sectors     = 2; // full ring; 1 for intra-cassette checks, 24 for production
   G4double phi_start = -60. * deg;  ///< first phi copy angle
   G4double phi_step  =  12. * deg;  ///< step between copies
@@ -144,14 +146,20 @@ struct SumoConfig
 
   // Indices 0..4 = SUMO1..5; counts come from SumoWorkbookData (generated).
   SumoModuleConfig modules[5] = {
-    // N, cassettes,                         n_planes,                          cassette_gap
-    {1, SumoWorkbookData::kSumoCassettes[0], SumoWorkbookData::kSumoNPlanes[0], 1.*um},
-    {2, SumoWorkbookData::kSumoCassettes[1], SumoWorkbookData::kSumoNPlanes[1], 1.*um},
-    {3, SumoWorkbookData::kSumoCassettes[2], SumoWorkbookData::kSumoNPlanes[2], 1.*um},
-    {4, SumoWorkbookData::kSumoCassettes[3], SumoWorkbookData::kSumoNPlanes[3], 1.*um},
-    {5, SumoWorkbookData::kSumoCassettes[4], SumoWorkbookData::kSumoNPlanes[4], 1.*um},
+    // N, cassettes,                         n_planes
+    {1, SumoWorkbookData::kSumoCassettes[0], SumoWorkbookData::kSumoNPlanes[0]},
+    {2, SumoWorkbookData::kSumoCassettes[1], SumoWorkbookData::kSumoNPlanes[1]},
+    {3, SumoWorkbookData::kSumoCassettes[2], SumoWorkbookData::kSumoNPlanes[2]},
+    {4, SumoWorkbookData::kSumoCassettes[3], SumoWorkbookData::kSumoNPlanes[3]},
+    {5, SumoWorkbookData::kSumoCassettes[4], SumoWorkbookData::kSumoNPlanes[4]},
   };
-  
+
+  /// Uniform air gap between adjacent cassettes' haube walls, per SUMO type (indices
+  /// 0..4 = SUMO1..5, as in modules[]). Minimum 1 um. Larger gaps thin the gas planes.
+  /// Verify changes with check_wall_closure.py (reports the thinnest gas plane) and
+  /// macros/check_endcap_overlaps_census.mac.
+  G4double cassette_gap[5] = {1.*um, 1.*um, 1.*um, 1.*um, 1.*um};
+
 };
 
 /// Top-level configuration for the Powtex detector.

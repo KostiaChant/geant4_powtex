@@ -1,0 +1,114 @@
+<svg width="900" height="860" viewBox="0 0 900 860" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+<style>
+svg { color: #222; font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
+text { fill: currentColor; stroke: none; font-size: 15px; }
+.mono { font-family: 'Source Code Pro', 'DejaVu Sans Mono', monospace; font-size: 14px; }
+.cols { font-family: 'Source Code Pro', 'DejaVu Sans Mono', monospace; font-size: 12.5px; fill: #444; }
+.small { font-size: 13px; fill: #555; }
+.lab { font-size: 13px; fill: #555; font-style: italic; }
+.region { font-size: 14px; font-weight: bold; fill: #666; letter-spacing: 0.5px; }
+.box { fill: #f4f4f4; }
+.dec { fill: #fff; stroke: #222; }
+.mantel { stroke: #2f6fb5; fill: #eaf1fa; } .mantel-t { fill: #2f6fb5; font-weight: bold; }
+.endcap { stroke: #2e8b57; fill: #e9f5ee; } .endcap-t { fill: #2e8b57; font-weight: bold; }
+.file { stroke: #c46a1a; fill: #fbf0e4; } .file-t { fill: #a5550f; font-weight: bold; }
+.skip { stroke: #888; }
+.sep { stroke: #bbb; stroke-dasharray: 6 4; }
+</style>
+<defs>
+<marker id="ah-hit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#222" stroke="none"/></marker>
+<marker id="ah-hit-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#888" stroke="none"/></marker>
+</defs>
+
+<!-- ===== every step: SteppingAction ===== -->
+<rect x="210" y="15" width="240" height="40" rx="20" class="box"/>
+<text x="330" y="40" text-anchor="middle" class="mono">UserSteppingAction(step)</text>
+<path d="M330,55 V72" marker-end="url(#ah-hit)"/>
+
+<!-- D1 -->
+<path d="M170,75 H490 L510,100 L490,125 H170 L150,100 Z" class="dec"/>
+<text x="330" y="105" text-anchor="middle">particle is <tspan class="mono">alpha</tspan> or <tspan class="mono">Li7</tspan>?</text>
+<path d="M330,125 V142" marker-end="url(#ah-hit)"/>
+<text x="338" y="139" class="lab">yes</text>
+
+<!-- D2 -->
+<path d="M170,145 H490 L510,170 L490,195 H170 L150,170 Z" class="dec"/>
+<text x="330" y="175" text-anchor="middle">pre-step volume name contains <tspan class="mono">GasLayer</tspan>?</text>
+<path d="M330,195 V212" marker-end="url(#ah-hit)"/>
+<text x="338" y="209" class="lab">yes</text>
+
+<!-- no-branches -->
+<path d="M510,100 H700 V187" class="skip" marker-end="url(#ah-hit-g)"/>
+<path d="M510,170 H700" class="skip"/>
+<text x="522" y="93" class="lab">no</text>
+<text x="522" y="163" class="lab">no</text>
+<rect x="610" y="190" width="180" height="40" rx="20" class="box" stroke="#888"/>
+<text x="700" y="215" text-anchor="middle">step not counted</text>
+
+<!-- AddGasStep -->
+<rect x="90" y="215" width="480" height="122" rx="6" class="box"/>
+<text x="106" y="239" class="mono" font-weight="bold">EventAction::AddGasStep(step)</text>
+<text x="106" y="262">add the step's energy deposit to this voxel's sum</text>
+<text x="106" y="284">first step in the voxel (either fragment): also keep the end</text>
+<text x="106" y="304">time, end position, step number, weight and <tspan class="mono">dd</tspan></text>
+<text x="106" y="326" class="small"><tspan class="mono">dd</tspan>: origin volume <tspan class="mono">"Converter Cathode"</tspan> → 10, otherwise → 20</text>
+
+<!-- step guard -->
+<rect x="640" y="255" width="240" height="82" rx="6" fill="#fff" stroke="#888" stroke-dasharray="6 4"/>
+<text x="656" y="278" font-weight="bold">for every step</text>
+<text x="656" y="300">step number > 500 → kill the</text>
+<text x="656" y="321">track and its secondaries</text>
+
+<!-- ===== end of event: EventAction ===== -->
+<path d="M20,355 H880" class="sep"/>
+<text x="20" y="380" class="region">END OF EVENT (one neutron) — <tspan class="mono" font-weight="normal">EventAction::EndOfEventAction</tspan></text>
+
+<rect x="210" y="395" width="240" height="40" rx="20" class="box"/>
+<text x="330" y="420" text-anchor="middle">all voxel sums of the event</text>
+<path d="M330,435 V452" marker-end="url(#ah-hit)"/>
+
+<!-- D3 -->
+<path d="M170,455 H490 L510,480 L490,505 H170 L150,480 Z" class="dec"/>
+<text x="330" y="485" text-anchor="middle">largest voxel sum &gt; 0?</text>
+<path d="M330,505 V522" marker-end="url(#ah-hit)"/>
+<text x="338" y="519" class="lab">yes</text>
+<path d="M510,480 H607" class="skip" marker-end="url(#ah-hit-g)"/>
+<text x="522" y="473" class="lab">no</text>
+<rect x="610" y="460" width="220" height="40" rx="20" class="box" stroke="#888"/>
+<text x="720" y="485" text-anchor="middle">no line for this neutron</text>
+
+<rect x="130" y="525" width="400" height="40" rx="6" class="box"/>
+<text x="330" y="550" text-anchor="middle">detection voxel = voxel with the largest sum</text>
+<path d="M330,565 V582" marker-end="url(#ah-hit)"/>
+
+<!-- D4 -->
+<path d="M220,585 H440 L460,607 L440,629 H220 L200,607 Z" class="dec"/>
+<text x="330" y="612" text-anchor="middle">name contains <tspan class="mono">_M_</tspan>?</text>
+<path d="M200,607 H160 V647" marker-end="url(#ah-hit)"/>
+<path d="M460,607 H500 V647" marker-end="url(#ah-hit)"/>
+<text x="168" y="600" class="lab">yes</text>
+<text x="470" y="600" class="lab">no: <tspan class="mono" font-style="normal">_EF_</tspan> / <tspan class="mono" font-style="normal">_ER_</tspan></text>
+<text x="668" y="690" class="small"><tspan class="mono">WriteDetection()</tspan></text>
+<text x="668" y="708" class="small">decodes the name</text>
+
+<!-- Mantel decode -->
+<rect x="20" y="650" width="290" height="100" rx="6" class="mantel" stroke-width="2"/>
+<text x="36" y="673" class="mantel-t">Mantel, detID 7</text>
+<text x="36" y="695">module, segment ← YY</text>
+<text x="36" y="716">counter ← TL / TR / BL / BR</text>
+<text x="36" y="737">voxel ← ZZ,  sector = 1</text>
+
+<!-- Endcap decode -->
+<rect x="350" y="650" width="300" height="100" rx="6" class="endcap" stroke-width="2"/>
+<text x="366" y="673" class="endcap-t">Endcap, detID 8 (EF) or 9 (ER)</text>
+<text x="366" y="695">sector ← YY + sector_first</text>
+<text x="366" y="716">module ← M,  segment ← K</text>
+<text x="366" y="737">voxel ← 100·S + W,  counter ← C</text>
+
+<path d="M165,750 V770 H330 M500,750 V770 H330 M330,770 V782" marker-end="url(#ah-hit)"/>
+
+<!-- output -->
+<rect x="20" y="785" width="740" height="64" rx="6" class="file" stroke-width="2"/>
+<text x="36" y="808" class="file-t">append one line to <tspan class="mono">myfile_info.txt</tspan></text>
+<text x="36" y="832" class="cols" xml:space="preserve">tof  step  dd  detID  sector  module  segment  voxel  counter  weight  Edep  x  y  z  neutron</text>
+</svg>

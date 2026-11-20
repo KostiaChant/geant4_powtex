@@ -95,7 +95,8 @@ def read_config() -> Cfg:
             sys.exit(f"{CONFIG_HH}: could not read SumoConfig::{name}")
         return float(m.group(1)) * UNIT[m.group(2)]
 
-    gaps = re.findall(rf"kSumoNPlanes\[\d\],\s*({NUM})\s*\*\s*(um|mm)", sumo)
+    m = re.search(r"cassette_gap\[5\]\s*=\s*\{([^}]*)\}", sumo)
+    gaps = re.findall(rf"({NUM})\s*\*\s*(um|mm)", m.group(1)) if m else []
     if len(gaps) != 5:
         sys.exit(f"{CONFIG_HH}: expected 5 cassette_gap values, found {len(gaps)}")
     return Cfg(scalar("Bthick"), scalar("Althick"), scalar("gas_conv_gap"),
