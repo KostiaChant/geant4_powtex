@@ -80,27 +80,33 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
   const G4String str_vol = volume->GetName();
   const G4String vname = volume->GetLogicalVolume()->GetName();
 
-  G4int ss_no = 0, imp_no = 0, vox_no = 0, mod_no = 0, seg_no = 0, sec_no = 0, copyS = 0;
+  G4int ss_no = 0, mod_no = 0, seg_no = 0, sec_no = 0;
 
-  // Parse imprint and voxel ids from volume name tokens.
-  G4int pos3 = str_vol.find("_", 9);
-  G4String imp_no_str2 = str_vol.substr(pos3 + 1, 3);  // imprint is the segment number
-  imp_no = atoi(imp_no_str2);                          // counting starts at 2
+  // Imprint number YY from the physical-volume name av_XX_impr_YY_<logical name>_pv_ZZ.
+  const G4int pos3 = str_vol.find("_", 9);
+  const G4int imp_no = atoi(str_vol.substr(pos3 + 1, 3).c_str());
 
-  G4int pos5 = str_vol.find_last_of("_");
-  G4String imp_no_str3 = str_vol.substr(pos5 + 1, 6);  // voxel number
-  vox_no = atoi(imp_no_str3);
+  // Voxel fields from the logical-volume name:
+  //   GasLayer_MA_S<sss>_W<ww>_C<c>                 Mantel
+  //   GasLayer_<EF|ER>_T<N>_K<kk>_S<ss>_W<ww>_C<c>   endcap
+  // field("S") is the integer after "_S"; atoi stops at the next '_'.
+  auto field = [&](const char* key) {
+    return atoi(vname.substr(vname.find(G4String("_") + key) + 2).c_str());
+  };
+  const G4int strip = field("S");
+  const G4int wire = field("W");
+  const G4int side = field("C");  // cathode side (gas bank) 0/1
 
-  // Endcap volume-name needles, built once from the shared tag constants so
-  // the builder and this decoder cannot drift apart.
+  // Detector tags as volume-name needles, built once from the shared tag constants so
+  // the builders and this decoder cannot drift apart.
+  static const G4String mantel_needle = G4String("_") + PowtexDetectorIds::kMantelTag + "_";
   static const G4String frontal_needle =
       G4String("_") + PowtexDetectorIds::kEndcapFrontalTag + "_";
   static const G4String rear_needle = G4String("_") + PowtexDetectorIds::kEndcapRearTag + "_";
-  const G4bool is_frontal_endcap = str_vol.find(frontal_needle) != G4String::npos;
-  const G4bool is_rear_endcap =
-      !is_frontal_endcap && str_vol.find(rear_needle) != G4String::npos;
+  const G4bool is_frontal_endcap = vname.find(frontal_needle) != G4String::npos;
+  const G4bool is_rear_endcap = vname.find(rear_needle) != G4String::npos;
 
-  if (int(str_vol.find("_M_")) > 0) {  // Mantel
+  if (vname.find(mantel_needle) != G4String::npos) {  // Mantel
     ss_no = PowtexDetectorIds::kMantel;
     // Convert linear imprint index into module and segment ids.
     // One module imprint advances the counter (fno_segments + 1) times: once
@@ -110,54 +116,31 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
     // to get the absolute module number.
     mod_no = abs((imp_no - 1) / (fno_segments + 1)) + 1 + fmodule_first;
     seg_no = (imp_no - 1) % (fno_segments + 1);  // segment number
-    sec_no = 1;                                  // this is actually the module number
-
-    // Map quadrant label to local copy index expected by strip/wire mapping.
-    if (int(vname.find("TL")) > 0) {
-      copyS = 1;
-    } else if (int(vname.find("TR")) > 0) {
-      copyS = 2;
-    } else if (int(vname.find("BL")) > 0) {
-      copyS = 3;
-    } else if (int(vname.find("BR")) > 0) {
-      copyS = 4;
-    }
+    sec_no = 1;                                  // the ring is counted by mod_no
   } else if (is_frontal_endcap || is_rear_endcap) {  // SUMO endcap
     ss_no = is_frontal_endcap ? PowtexDetectorIds::kEndcapFrontal
                               : PowtexDetectorIds::kEndcapRear;
-
-    // Parse module/cassette/strip/wire/side from the gas-voxel logical name:
-    //   GasLayer_<EF|ER>_M<N>_K<kk>_S<ss>_W<aa>_C<c>
-    auto field = [&](const char* key, int w) {
-      return atoi(str_vol.substr(str_vol.find(key) + 2, w).c_str());
-    };
-    G4int N = field("_M", 1);
-    G4int K = field("_K", 2);
-    G4int S = field("_S", 2);
-    G4int aa = field("_W", 2);
-    G4int side = field("_C", 1);
-
     // One assembly per cassette, imprinted once per slot in that endcap's
     // sector window; the cassette index comes from the name (_K).
     // G4AssemblyVolume's imprint counter is a per-assembly member, so YY runs
     // 1..sector_count_ locally on each side and carries no window offset --
     // add the side's first slot to get the absolute sector.
-    mod_no = N;  // SUMO module type 1..5
-    seg_no = K;  // cassette index (0-based)
+    mod_no = field("T");  // SUMO type 1..5
+    seg_no = field("K");  // cassette index (0-based)
     sec_no = imp_no + (is_rear_endcap ? fsector_first_rear : fsector_first_frontal);
-    vox_no = S * 100 + aa;  // strip*100 + wire
-    copyS = side;           // cathode side 0/1
   }
+  const G4int vox_no = strip * 100 + wire;
 
   const unsigned long long tof = visit.firstStepEndTime / ns;
 
   std::ofstream myfile(PowtexDetectorIds::kHitsFile, std::ios::out | std::ios::app);
   // Output columns:
-  // tof, stepNo, dd, detType, sector, module, segment, voxel, copyS,
-  // weight, energyDeposit, posX, posY, posZ, neutronNumber
+  // tof, stepNo, dd, detType, sector, module (Mantel module or SUMO type), segment
+  // (Mantel segment or cassette), voxel (strip*100 + wire), cathode side, weight,
+  // energyDeposit, posX, posY, posZ, neutronNumber
   myfile << tof << "\t" << visit.firstStepNumber << "\t" << visit.converterTag << "\t"
          << ss_no << "\t" << sec_no << "\t" << mod_no << "\t" << seg_no << "\t"
-         << vox_no << "\t" << copyS << "\t" << visit.weight << "\t"
+         << vox_no << "\t" << side << "\t" << visit.weight << "\t"
          << visit.energyDeposit << "\t" << visit.firstStepEndPosition.x() << "\t"
          << visit.firstStepEndPosition.y() << "\t" << visit.firstStepEndPosition.z() << "\t"
          << neutronNumber << std::endl;

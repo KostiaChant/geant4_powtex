@@ -134,7 +134,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
     for (G4int K = 0; K < n_cassettes; ++K) {
       G4AssemblyVolume* cassette = new G4AssemblyVolume();
-      const G4String sfx = "_" + tag_ + "_M" + std::to_string(sumoT) + "_K" +
+      const G4String sfx = "_" + tag_ + "_T" + std::to_string(sumoT) + "_K" +
                            std::to_string(K);
 
       // AddPlacedVolume/MakeImprint take a non-const G4Transform3D&, so bind an lvalue.
@@ -179,15 +179,16 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       const SumoVoxelGrid::Cell cvM = nodeSlab(-Althick / 2 - Bthick, -Althick / 2);
 
       G4LogicalVolume* lvSub =
-          new G4LogicalVolume(trap("Cathode Substrate E" + sfx, subC), materials_.Haube(),
-                              "Cathode Substrate E" + sfx);
+          new G4LogicalVolume(trap("Cathode Substrate" + sfx, subC), materials_.Haube(),
+                              "Cathode Substrate" + sfx);
       // "Converter Cathode" prefix required: EventAction sets dd=10 from it.
+      // _C<c>: the coat faces gas plane 2K+c (C1 on the +p side of the cathode, C0 on -p).
       G4LogicalVolume* lvCvP =
-          new G4LogicalVolume(trap("Converter Cathode E" + sfx + "_P", cvP),
-                              materials_.Converter(), "Converter Cathode E" + sfx + "_P");
+          new G4LogicalVolume(trap("Converter Cathode" + sfx + "_C1", cvP),
+                              materials_.Converter(), "Converter Cathode" + sfx + "_C1");
       G4LogicalVolume* lvCvM =
-          new G4LogicalVolume(trap("Converter Cathode E" + sfx + "_M", cvM),
-                              materials_.Converter(), "Converter Cathode E" + sfx + "_M");
+          new G4LogicalVolume(trap("Converter Cathode" + sfx + "_C0", cvM),
+                              materials_.Converter(), "Converter Cathode" + sfx + "_C0");
       lvSub->SetVisAttributes(new G4VisAttributes(vis_.cathode));
       lvCvP->SetVisAttributes(new G4VisAttributes(vis_.converter));
       lvCvM->SetVisAttributes(new G4VisAttributes(vis_.converter));
@@ -216,11 +217,11 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       };
       // Al shell. Plain "Haube" (no "Converter") → EventAction dd = 20 default.
       auto wall = [&](const G4String& part, const SumoVoxelGrid::Cell& c) {
-        slab("Haube E" + sfx + part, materials_.Haube(), vis_.haube, c);
+        slab("Haube" + sfx + part, materials_.Haube(), vis_.haube, c);
       };
       // B4C lining, one shell further in. "Converter Haube" (not "Cathode") → dd = 20.
       auto coat = [&](const G4String& part, const SumoVoxelGrid::Cell& c) {
-        slab("Converter Haube E" + sfx + part, materials_.Converter(), vis_.converter, c);
+        slab("Converter Haube" + sfx + part, materials_.Converter(), vis_.converter, c);
       };
 
       // p-caps: slab between the node plane's offsets at t0 (outer) and t1 (inner);
@@ -237,13 +238,13 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
                  grid.WireSideShift(G4int(cw[i]), p_lo, p_hi, tw, s, p_node);
         });
       };
-      wall("_wlo",
+      wall("_plo",
            capSlab(P_lo, p_lo, +1., gap2, gap2 + Althick, ds_wall, Bthick + Althick));
-      wall("_whi",
+      wall("_phi",
            capSlab(P_hi, p_hi, -1., gap2, gap2 + Althick, ds_wall, Bthick + Althick));
-      coat("_wlo", capSlab(P_lo, p_lo, +1., gap2 + Althick, gap2 + Althick + Bthick,
+      coat("_plo", capSlab(P_lo, p_lo, +1., gap2 + Althick, gap2 + Althick + Bthick,
                            ds_conv, Bthick));
-      coat("_whi", capSlab(P_hi, p_hi, -1., gap2 + Althick, gap2 + Althick + Bthick,
+      coat("_phi", capSlab(P_hi, p_hi, -1., gap2 + Althick, gap2 + Althick + Bthick,
                            ds_conv, Bthick));
 
       // The two slab families that span the cassette in p and butt into both caps: their
@@ -262,10 +263,10 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
                  grid.PlaneNodeShift(cP[i], sg[i] * tp, s, cw[i]);
         });
       };
-      wall("_ulo", zSlab(-ds_wall, -ds_conv, Bthick + Althick, tp_wall));
-      wall("_uhi", zSlab(1. + ds_conv, 1. + ds_wall, Bthick + Althick, tp_wall));
-      coat("_ulo", zSlab(-ds_conv, 0., Bthick, tp_coat));
-      coat("_uhi", zSlab(1., 1. + ds_conv, Bthick, tp_coat));
+      wall("_slo", zSlab(-ds_wall, -ds_conv, Bthick + Althick, tp_wall));
+      wall("_shi", zSlab(1. + ds_conv, 1. + ds_wall, Bthick + Althick, tp_wall));
+      coat("_slo", zSlab(-ds_conv, 0., Bthick, tp_coat));
+      coat("_shi", zSlab(1., 1. + ds_conv, Bthick, tp_coat));
 
       // Wire-side walls: slab between the side band face's outward offsets at t0 and t1.
       auto sideSlab = [&](G4int side, G4double t0, G4double t1, G4double sA, G4double sB,
@@ -277,10 +278,10 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
                  grid.PlaneNodeShift(cP[i], sg[i] * tp, s, cw[i]);
         });
       };
-      wall("_vlo", sideSlab(0, Bthick, Bthick + Althick, -ds_conv, 1. + ds_conv, tp_wall));
-      wall("_vhi", sideSlab(1, Bthick, Bthick + Althick, -ds_conv, 1. + ds_conv, tp_wall));
-      coat("_vlo", sideSlab(0, 0., Bthick, 0., 1., tp_coat));
-      coat("_vhi", sideSlab(1, 0., Bthick, 0., 1., tp_coat));
+      wall("_wlo", sideSlab(0, Bthick, Bthick + Althick, -ds_conv, 1. + ds_conv, tp_wall));
+      wall("_whi", sideSlab(1, Bthick, Bthick + Althick, -ds_conv, 1. + ds_conv, tp_wall));
+      coat("_wlo", sideSlab(0, 0., Bthick, 0., 1., tp_coat));
+      coat("_whi", sideSlab(1, 0., Bthick, 0., 1., tp_coat));
 
       // ── Imprint this cassette assembly once per phi sector (+ rear flip) ────────────
       // One assembly per cassette, imprinted once per slot in this endcap's window; the

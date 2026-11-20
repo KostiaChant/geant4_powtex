@@ -96,10 +96,10 @@ void CreatePowtexTree()
         coat=stod(row[2]);           // event origin =10 if cathode, =20 if housing 
         ss_no=stod(row[3]);           //  sumo number 
         sec_no=stod(row[4]);         // sector number, needed for HR and SANS
-        module=stod(row[5]);           //  module number, anti-clockwise for EndCap and Mantel
+        module=stod(row[5]);           //  Mantel module number; SUMO type 1..5 on the endcaps
         seg=stod(row[6]);     // position of the segment in the module: =4 ==> upper half, =3 ==>lower half
-        voxel=stod(row[7]);            // voxel number
-        scopy=stod(row[8]);          //   TL=1, TR=2,
+        voxel=stod(row[7]);            // strip*100 + wire
+        scopy=stod(row[8]);          // cathode side 0/1
         weight=stod(row[9]);       // weight detected neutron, from McStas
 	    energy=stod(row[10]);       // energy reaction product
         posx=stod(row[11]);
