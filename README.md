@@ -61,7 +61,7 @@ The *PowtexConstruction.cc* file contains the PowtexConstruction() class which i
 
 The old inline implementation files (PowtexMantelConstruct.icc, PowtexMaterials.icc, and associated .ihh files) have been moved to the `archive/` subdirectories for reference.
 
-In the real detector the common cathode separating the two wire counters in the detector  segment is segmented into strips that cover the same solid angle with respect to the sample position. The gas voxels are being built taking into account the geometry of the real detector voxels (determined by the wire pitch and strip size) and the symmetry of the system. The strips have trapezoidal shapes and their size increases from the center of the segment to the edges (as their location from the sample increases). Also, the strips belonging to the same wire counter (same side of the cathode) are  mirrored with respect to the line that defines the cathode center. The voxels in the second counter (the other side of the cathode) are also a mirrored copy with respect to the cathode plane of the voxels in the first counter. Therefore, out of the 6144 voxels of a detector segment one has to create only 192/2 x 16 = 1536 individual voxels volumes. The sensitive area of the segment will be filled with gas voxels belonging to 4 groups. Thus, in the geometry construction class  the naming 'top left' and  'top right' refer to the voxels filling the upper counter, left and right of the cathode center, respectively, (just remember that in the POWTEX Mantle detector the segments are mounted in horizontal position). The naming  'bottom left' and 'bottom right' refers to the bottom counter (located below the cathode), left and right of the cathode center, respectively.
+In the real detector the common cathode separating the two wire counters in the detector  segment is segmented into strips that cover the same solid angle with respect to the sample position. The gas voxels are being built taking into account the geometry of the real detector voxels (determined by the wire pitch and strip size) and the symmetry of the system. The strips have trapezoidal shapes and their size increases from the center of the segment to the edges (as their location from the sample increases). Also, the strips belonging to the same wire counter (same side of the cathode) are  mirrored with respect to the line that defines the cathode center. The voxels in the second counter (the other side of the cathode) are also a mirrored copy with respect to the cathode plane of the voxels in the first counter. Therefore, out of the 6144 voxels of a detector segment one has to create only 192/2 x 16 = 1536 individual voxels volumes. The sensitive area of the segment will be filled with gas voxels belonging to 4 groups. Thus, in the geometry construction class  the naming 'top left' and  'top right' refer to the voxels filling the upper counter, left and right of the cathode center, respectively, (just remember that in the POWTEX Mantle detector the segments are mounted in horizontal position). The naming  'bottom left' and 'bottom right' refers to the bottom counter (located below the cathode), left and right of the cathode center, respectively. Each gas voxel is named `GasLayer_MA_S<sss>_W<ww>_C<c>` (see section 4): the strip number S runs from 0 to 191 across the segment (95 down to 0 from the centre to the edge in the right half, 96 to 191 in the left half), the wire number W from 0 (closest to the sample) to 15, and the counter C is 1 for the top counter and 0 for the bottom one.
 
 	The number of detector modules in the frame can be modified by changing the value of the variable `no_modulesM` in the `MantelConfig` struct in `DetectorConfig.hh`.
 
@@ -71,12 +71,12 @@ In order to convert the data from the TOF space to the wavelength space one need
 
  |  det_ID	 | sector# |  100*module#+segment# | wire#  | strip# |   counter#  |	x-voxel  |   y-voxel  |   z-voxel  |
  |---------------|---------|-----------------------|--------|--------|-------------|-------------|------------|------------|
- |      7     	 |    1	   |	   101     	   |   1    |    1   |      1      |  278.436    |   759.200  |    3.339   |
- |  	7        |    1    |   	   101     	   |   1    |    2   |      1      |  278.436    |   759.200  |   10.017   |
- |  	7        |    1    |	   101             |   1    |    3   |      1      |  278.436    |   759.200  |   16.697   |
- |  	7        |    1    |       101     	   |   1    |    4   |      1      |  278.436    |   759.200  |   23.380   |
- |  	7        |    1    |       101             |   1    |    5   |      1      |  278.436    |   759.200  |   30.066   |
- |  	7        |    1    |       101             |   1    |    6   |      1      |  278.436    |   759.200  |   36.757  |
+ |      7     	 |    1	   |	   101     	   |   0    |   96   |      1      |  458.652    |  -665.240  |    3.339   |
+ |      7        |    1    |       101             |   0    |   96   |      0      |  458.221    |  -665.663  |    3.339   |
+ |      7        |    1    |       101             |   0    |   95   |      1      |  458.652    |  -665.240  |   -3.339   |
+ |      7        |    1    |       101             |   0    |   95   |      0      |  458.221    |  -665.663  |   -3.339   |
+ |      7        |    1    |       101             |   1    |   96   |      1      |  469.719    |  -676.517  |    3.404   |
+ |      7        |    1    |       101             |   1    |   96   |      0      |  469.288    |  -676.939  |    3.404   |
 
  and so on .......
 
@@ -88,11 +88,11 @@ where:
 
 	100*module# + segment# = linear combination of the module and segment number. segment# takes values from 1 to 8.
 
-	wire# = wire number. It takes values from 1 to 16.
+	wire# = wire number. It takes values from 0 to 15.
 
-	strip# = strip number. It takes values from 1 to 96 (1/2 of the total number of strips).
+	strip# = strip number. It takes values from 0 to 191 (see above).
 
-	counter# = counter number. It takes values from 1 to 4 corresponding to the 4 groups of voxels as describe above.
+	counter# = counter number (cathode side): 1 for the top counter, 0 for the bottom one.
 
 	x-voxel, y-voxel, z-voxel = coordinates of the voxel centers with respect to the sample position, which is located at (0,0,0).
 
@@ -216,23 +216,29 @@ Tracking is performed by the SteppingAction() class. The only tracks interesting
 
 The MakeImprint() method of the AssemblyVolume() class used to place the various volumes in the world volume generates automatically the physical volume name. For the gas voxels, the name looks like this:
 
-		av_XX_impr_YY_GasLayer_BR_M_pv_ZZ
+		av_XX_impr_YY_GasLayer_MA_S096_W03_C1_pv_ZZ          (Mantel)
+		av_XX_impr_YY_GasLayer_EF_T3_K02_S07_W11_C1_pv_ZZ    (endcap)
 
 where:
 
 	XX - assembly volume instance number
 	YY - assembly volume imprint number
-	ZZ - index of the associated logical volume
+	ZZ - index of the associated logical volume (not used)
 
-	GasLayer_BR_M__   -  name of the placed logical volume in the assembly
+	GasLayer_..._C1   -  name of the placed logical volume in the assembly
 
 			where:
 					GasLayer - name of the gas voxel logical volume
-					BR - voxel belongs to the 'bottom right' group (see the Geometry
-						   description)
-					M - volume that belongs to the Mantle detector system
+					MA, EF, ER - detector: Mantel, frontal endcap, rear endcap
+					T - SUMO type 1 to 5 (endcap only)
+					K - cassette, from 0 (endcap only)
+					S - strip, from 0
+					W - wire, from 0
+					C - counter (cathode side), 0 or 1
 
-The imprint number is used by the code to extract the module and segment number of the gas voxel that is entered by the charged particle escaping the Boron layer. The module and  segment number along with the index of the associated logical volume (the 'vox_no' variable) are part of the information on the detected neutron that is saved in the output ascii file *(myfile_info.txt)* and it will be further processed offline with the help of ROOT scripts.
+The other volumes follow the same scheme, `<part>_<MA|EF|ER>[_T<N>_K<k>][_C<c>]`, with the parts `Haube`, `Converter Haube`, `Cathode Substrate`, `Converter Cathode` and `Shielding`; the endcap housing walls add `_plo/_phi` (caps), `_wlo/_whi` (side walls) or `_slo/_shi` (front and back walls).
+
+On the Mantel, the imprint number gives the module and segment number of the gas voxel that is entered by the charged particle escaping the Boron layer; on the endcaps it gives the sector. The strip, wire and counter come from the logical volume name. Together they are part of the information on the detected neutron that is saved in the output ascii file *(myfile_info.txt)* and it will be further processed offline with the help of ROOT scripts.
 
 5 - USAGE
 --------------
@@ -371,11 +377,11 @@ Each line of the file corresponds to a detected neutron in the detector and cons
 	
  | tof [ns]  | StepNo | dd | detID | sector# | module# | segment# | voxel# | counter# |  weight  | Edep[MeV]|  x-pos  |  y-pos   |   z-pos  | neutron# |
  |-----------|--------|----|-------|---------|---------|----------|--------|----------|----------|----------|---------|----------|----------|----------|
- | 24195785  |   3    | 10 |   9   |    2    |    4    |    4     |  312   |    1     | 7.581e-13| 1.41968  | 444.844 | -389.992 | -900.773 |    12    |
- | 9495032   |   3    | 10 |   8   |    2    |    1    |    0     |  1512  |    1     | 4.906e-12| 0.199538 | -207.134| -100.657 | 1097.87  |    15    |
- | 24906772  |   3    | 20 |   7   |    1    |    1    |    5     |  5707  |    3     | 6.38e-13 | 0.830618 | 521.657 | -637.805 | 746.89   |    81    |
- | 10916307  |   4    | 20 |   7   |    1    |    1    |    1     |  4504  |    2     | 6.788e-12| 0.856577 | 502.338 | -699.848 | -565.519 |    103   |
- | 38982133  |   5    | 10 |   7   |    1    |    1    |    4     |  1000  |    2     | 1.987e-13| 0.490998 | 598.533 | -719.144 | -124.544 |    140   |
+ | 24195785  |   3    | 10 |   9   |    2    |    4    |    4     |  312   |    1     | 7.581e-13| 1.41968  | 443.242 | -389.924 | -902.118 |    12    |
+ | 9495032   |   3    | 10 |   8   |    2    |    1    |    0     |  1512  |    1     | 4.906e-12| 0.199538 | -206.672| -100.861 | 1097.43  |    15    |
+ | 24906771  |   3    | 20 |   7   |    1    |    1    |    5     |  18501 |    0     | 6.38e-13 | 0.830618 | 522.289 | -637.144 | 746.701  |    81    |
+ | 10916307  |   4    | 20 |   7   |    1    |    1    |    1     |  2504  |    1     | 6.788e-12| 0.856197 | 502.97  | -701.276 | -565.751 |    103   |
+ | 38982132  |   5    | 10 |   7   |    1    |    1    |    4     |  8008  |    1     | 1.987e-13| 0.490994 | 598.897 | -718.6   | -123.57  |    140   |
 	
  and so on .......	
 
@@ -387,17 +393,17 @@ where:
 	
 	dd = identifier for the Boron layer in which the neutron was absorbed. dd=10 if the absorption took place in the converter applied on the cathode and dd=20 if the conversion took place in the Boron layer applied on the segment housing.  
 	
-	det_ID = detector system ID. det_ID = 7 for Mantle.
+	det_ID = detector system ID. det_ID = 7 for Mantle, 8 for the frontal and 9 for the rear endcap.
 
-	sector# = sector number, only relevant for the DREAM High-Resolution and SANS detectors, always 1 otherwise.
+	sector# = sector number: always 1 for the Mantle, the phi sector on the endcaps.
 
-	module# = detector module number.
+	module# = detector module number on the Mantle; the SUMO type (1 to 5) on the endcaps.
 
-	segment# = segment number. It takes values from 1 to 8.
+	segment# = segment number (Mantle, 1 to 8) or cassette number (endcaps, from 0).
 
-	voxel# = gas voxel number.
+	voxel# = gas voxel number, 100*strip + wire.
 
-	counter# = counter number. It takes values from 1 to 4 corresponding to the 4 groups of voxels as describe above.
+	counter# = counter number (cathode side), 0 or 1.
 	
 	weight = neutron weight. Value inherited from VITESS. 
 	
