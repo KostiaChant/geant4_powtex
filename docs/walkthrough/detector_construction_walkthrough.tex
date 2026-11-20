@@ -142,7 +142,7 @@ mantel/MantelDetectorBuilder.hh/cc & Mantel geometry and its lookup-table rows \
 mantel/MantelVoxelGrid.hh/cc & Mantel gas voxel logical volumes \\
 mantel/MantelLookupTableWriter.hh/cc & Writes \file{MantelLookupTablePowtex.txt} \\
 endcap/EndcapDetectorBuilder.hh/cc & One SUMO endcap (frontal or rear): cathodes, walls, placement \\
-endcap/SumoWorldCorners.hh/cc & Function returning the 8 world-frame corners of a SUMO module type \\
+endcap/SumoWorldCorners.hh/cc & Function returning the 8 world-frame corners of a SUMO type \\
 endcap/SumoVoxelGrid.hh/cc & Endcap gas voxels (trilinear cells of those corners) \\
 endcap/SumoLookupTableWriter.hh/cc & Writes \file{SumoLookupTablePowtex.txt} \\
 endcap/SumoWorkbookData.hh & Endcap values from the CDT workbook (generated, do not edit) \\
@@ -315,8 +315,8 @@ PowtexDetectorConfig & Top level: \code{mantel}, \code{sumo}, \code{enable\_mant
   \code{enable\_frontal\_endcap}, \code{enable\_rear\_endcap} \\
 MantelConfig & Mantel geometry (below) \\
 SumoConfig & Endcap: thicknesses, \code{n\_strips}/\code{n\_wires}, five 1\,\textmu m
-  clearances, phi tiling, sector windows, \code{modules[5]} \\
-SumoModuleConfig & One SUMO type: \code{N}, \code{cassettes}, \code{n\_planes},
+  clearances, phi tiling, sector windows, \code{types[5]} \\
+SumoTypeConfig & One SUMO type: \code{N}, \code{cassettes}, \code{n\_planes},
   \code{cassette\_gap} \\
 \bottomrule
 \end{tabularx}
@@ -427,12 +427,12 @@ outer face.
 \toprule
 \normalfont\bfseries Solid & \normalfont\bfseries Logical volume & \bfseries Built as \\
 \midrule
-Trd1 $-$ Trd2 & Substrate Haube & \code{G4SubtractionSolid}: Al shell, 300\,\textmu m \\
-Trd2 $-$ Trd3 & Converter Haube & \code{G4SubtractionSolid}: B$_4$C lining, 1.1\,\textmu m \\
+Trd1 $-$ Trd2 & Haube\_MA & \code{G4SubtractionSolid}: Al shell, 300\,\textmu m \\
+Trd2 $-$ Trd3 & Converter Haube\_MA & \code{G4SubtractionSolid}: B$_4$C lining, 1.1\,\textmu m \\
 Trd3 & -- & gas box; only its dimensions are used, the gas is filled with voxels \\
-Trd4 & Substrate Cathode & Al cathode, half-thickness \code{Althick/2} \\
-Trd5, Trd6 & Converter Cathode1/2 & B$_4$C on the two cathode faces, half-thickness \code{Bthick/2} \\
-Shield Box & Shielding & natural B$_4$C, 5\,cm deep, behind the outer face \\
+Trd4 & Cathode Substrate\_MA & Al cathode, half-thickness \code{Althick/2} \\
+Trd5, Trd6 & Converter Cathode\_MA\_C1/\_C0 & B$_4$C on the $+y$ (C1) and $-y$ (C0) cathode faces, half-thickness \code{Bthick/2} \\
+Shield Box & Shielding\_MA & natural B$_4$C, 5\,cm deep, behind the outer face \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -546,12 +546,11 @@ centre, directly on the two faces of the cathode.
 The two shells are hollow solids made with \code{G4SubtractionSolid}:
 
 \begin{lstlisting}
-G4VSolid* Trd12 = new G4SubtractionSolid("Al-B", Trd1, Trd2, rotTa_raw, T14);
-G4VSolid* Trd23 = new G4SubtractionSolid("B-G",  Trd2, Trd3, rotTa_raw, T14);
-G4LogicalVolume* logicTrdAl =
-    new G4LogicalVolume(Trd12, materials_.Haube(), "Substrate Haube");
+G4VSolid* Trd23 = new G4SubtractionSolid(nameHaubeConverter, Trd2, Trd3, rotTa_raw, T14);
+G4VSolid* Trd12 = new G4SubtractionSolid(nameHaube, Trd1, Trd2, rotTa_raw, T14);
+G4LogicalVolume* logicTrdAl = new G4LogicalVolume(Trd12, materials_.Haube(), nameHaube);
 G4LogicalVolume* logicTrdB =
-    new G4LogicalVolume(Trd23, materials_.Converter(), "Converter Haube");
+    new G4LogicalVolume(Trd23, materials_.Converter(), nameHaubeConverter);
 \end{lstlisting}
 
 % ====================================================================
@@ -567,28 +566,34 @@ strips, along the depth they follow the wire layers (Figure~\ref{fig:grid}).
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.95\linewidth]{jalousie-voxel-grid}
-  \caption{Gas voxels of one bank of a segment, seen from the side. Strips are numbered from
-  the segment centre outward (1 to 96) in both halves; wires from the sample outward (1 to
-  16). The strip width subtends the constant angle \code{dthetaM} seen from the sample, so
-  the voxels widen with depth and with strip number. Right: the four quadrants and the
-  \code{counter} value written for each.}
+  \caption{Gas voxels of one bank of a segment, seen from the side. Strips are numbered 0 to
+  191 across the segment: from the centre outward, 96 to 191 in the L half and 95 down to 0
+  in the R half; wires from the sample outward (0 to 15). The strip width subtends the
+  constant angle \code{dthetaM} seen from the sample, so the voxels widen with depth and
+  away from the centre. Right: the four quadrants and the \code{counter} (cathode side
+  \code{C}) written for each.}
   \label{fig:grid}
 \end{figure}
 
 One \code{MantelVoxelGrid} is built per segment template, with
 \code{strip\_count\_half} $= \code{n\_stripsM}/2 = 96$ and \code{wire\_count}
 $= \code{n\_wiresM} = 16$. It creates $4\times96\times16 = 6\,144$ logical volumes, stored in
-four 2-D arrays with 1-based indices (index 0 is allocated but not used):
+four 2-D arrays indexed by half-strip $i$ (1 at the segment centre, 96 at its edge) and
+wire $j$, both 1-based (index 0 is allocated but not used):
 
 \begin{lstlisting}
-logicTrdGLtopleft    [strip][wire]    // "GasLayer_TL_M"
-logicTrdGLtopright   [strip][wire]    // "GasLayer_TR_M"
-logicTrdGLbottomleft [strip][wire]    // "GasLayer_BL_M"
-logicTrdGLbottomright[strip][wire]    // "GasLayer_BR_M"
+logicTrdGLtopleft    [i][j]    // "GasLayer_MA_S<95+i>_W<j-1>_C1"
+logicTrdGLtopright   [i][j]    // "GasLayer_MA_S<96-i>_W<j-1>_C1"
+logicTrdGLbottomleft [i][j]    // "GasLayer_MA_S<95+i>_W<j-1>_C0"
+logicTrdGLbottomright[i][j]    // "GasLayer_MA_S<96-i>_W<j-1>_C0"
 \end{lstlisting}
 
-T and B are the two gas banks on either side of the cathode; L and R are the halves of the
-strip axis (L at $z>0$, R at $z<0$).
+T and B are the two gas banks on either side of the cathode (T on its $+y$ side in the
+segment frame); L and R are the halves of the strip axis (L at $z>0$, R at $z<0$). Each
+voxel's name carries its segment strip \code{S} (0 to 191, three digits), wire \code{W} (0
+to 15) and cathode side \code{C}, in the same scheme as the endcap voxels
+(Section~\ref{sec:endcap}); \code{LeftStrip(i)} $= 95+i$ and \code{RightStrip(i)}
+$= 96-i$ give the strip number, here and for the lookup table.
 
 \subsection{Voxel shape}
 
@@ -727,7 +732,7 @@ perpendicular to the beam gives:
 \smallskip
 
 \file{macros/check\_mantel\_overlaps.mac} agrees: no overlaps at 0.4\,mm; at 0.2\,mm,
-48--50\,\textmu m \code{Substrate Haube}/\code{Shielding} overlaps and 29\,\textmu m
+48--50\,\textmu m \code{Haube\_MA}/\code{Shielding\_MA} overlaps and 29\,\textmu m
 shield/shield overlaps. A true 0.4\,mm gap at $-10^\circ$ tilt would need a pitch of
 $1.27396^\circ$.
 \end{note}
@@ -785,9 +790,10 @@ each nested segment assembly. The counter starts at zero however narrow the wind
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.95\linewidth]{imprint-naming}
-  \caption{How a gas voxel's physical volume name is decoded. Top: Mantel name created by
-  \code{G4AssemblyVolume::MakeImprint}. Bottom: endcap name, where the logical volume name
-  carries the address itself.}
+  \caption{How a gas voxel's physical volume name, created by
+  \code{G4AssemblyVolume::MakeImprint}, is decoded. Top: Mantel. Bottom: endcap. On both, the
+  logical volume name carries the voxel's address; the imprint number gives the module and
+  segment (Mantel) or the sector (endcap).}
   \label{fig:naming}
 \end{figure}
 
@@ -805,11 +811,12 @@ where one was placed. \code{MantelLookupTableWriter::Write()} only formats these
 
 \begin{lstlisting}[style=plain]
 det_ID  sector  100*module+segment  wire  strip  counter     x         y         z
-   7       1          101             1      1      1      458.651  -665.240     3.339
+   7       1          101             0     96      1      458.652  -665.240     3.339
 \end{lstlisting}
 
-\code{sector} is always 1 for the Mantel; \code{counter} is the quadrant (1~TL, 2~TR, 3~BL,
-4~BR); $x, y, z$ are in mm with the sample at the origin. The format string is
+\code{sector} is always 1 for the Mantel; \code{wire} (0--15), \code{strip} (0--191) and
+\code{counter} (cathode side 0 or 1) are the \code{W}, \code{S} and \code{C} of the voxel's
+name; $x, y, z$ are in mm with the sample at the origin. The format string is
 
 \begin{lstlisting}
 const char* outform2 = "%4d  %4d  %4d  %4d   %4d   %4d     %8.3f    %8.3f   %8.3f\n";
@@ -830,7 +837,7 @@ this section only shows how the code fits together.
 
 \subsection{Module types and voxels}
 
-One sector holds five module types, SUMO1--SUMO5, with 2, 3, 4, 6 and 8 cassettes
+One sector holds five SUMO types, SUMO1--SUMO5, with 2, 3, 4, 6 and 8 cassettes
 (\code{SumoWorkbookData::kSumoCassettes}). Each cassette has a central Al cathode with B$_4$C
 on both faces and two gas planes, one per cathode side; each plane is divided into
 $\code{n\_strips}\times\code{n\_wires} = 16\times16$ voxels.
@@ -871,13 +878,16 @@ opening (Figure~\ref{fig:sectors}).
     (phi $=0$).
   \item \code{SumoVoxelGrid} splits that shape by trilinear interpolation into cassettes,
     cathode sides, strips and wires. Every gas voxel is a \code{G4GenericTrap} named
-    \code{GasLayer\_<EF|ER>\_M<N>\_K<kk>\_S<ss>\_W<aa>\_C<c>}.
-  \item For each cassette the builder adds the Al cathode (\code{Cathode Substrate E\ldots}),
-    its two B$_4$C coats (\code{Converter Cathode E\ldots\_P} and \code{\_M}), and the
-    housing: Al walls (\code{Haube E\ldots}) with a B$_4$C lining
-    (\code{Converter Haube E\ldots}), each made of six slabs: \code{\_wlo}, \code{\_whi}
-    (caps), \code{\_vlo}, \code{\_vhi} (side walls), \code{\_ulo}, \code{\_uhi} (front and
-    back). Each layer has a constant thickness (\file{docs/thickness\_proof.md}).
+    \code{GasLayer\_<EF|ER>\_T<N>\_K<kk>\_S<ss>\_W<ww>\_C<c>}: SUMO type \code{T},
+    cassette \code{K}, strip \code{S}, wire \code{W} and cathode side \code{C}, the same
+    tags the Mantel voxels use.
+  \item For each cassette (suffix \code{\_<EF|ER>\_T<N>\_K<k>}) the builder adds the Al
+    cathode (\code{Cathode Substrate\_\ldots}), its two B$_4$C coats
+    (\code{Converter Cathode\_\ldots\_C1} on the side of gas plane $2K+1$ and \code{\_C0} on
+    the side of plane $2K$), and the housing: Al walls (\code{Haube\_\ldots}) with a B$_4$C
+    lining (\code{Converter Haube\_\ldots}), each made of six slabs: \code{\_plo},
+    \code{\_phi} (caps, along the plane axis $p$), \code{\_wlo}, \code{\_whi} (side walls at
+    the wire ends), \code{\_slo}, \code{\_shi} (front and back, at the strip ends). Each layer has a constant thickness (\file{docs/thickness\_proof.md}).
   \item Each cassette is one \code{G4AssemblyVolume}, imprinted once per sector in the
     window $[\code{sector\_first\_*}, \code{sector\_first\_*}+\code{sector\_count\_*})$ with
     the rotation $R_z(-\phi_i)$, and for the rear endcap $R_y(180^\circ)\,R_z(-\phi_i)$.
@@ -943,36 +953,44 @@ and the event prints the neutron number, the number of gas voxels hit and the de
 
 \subsection{Decoding the volume name}
 
-\code{WriteDetection} reads the address of the detection voxel from the name of its
-physical volume (\code{volume}):
+\code{WriteDetection} reads the imprint number from the name of the detection voxel's
+physical volume and the voxel's fields from the name of its logical volume:
 
 \begin{lstlisting}
-G4String str_vol = volume->GetName();
-// e.g. "av_3_impr_11_GasLayer_BR_M_pv_1537"
+const G4String str_vol = volume->GetName();
+// e.g. "av_3_impr_11_GasLayer_MA_S096_W03_C1_pv_1537"
+const G4String vname = volume->GetLogicalVolume()->GetName();
+// e.g. "GasLayer_MA_S096_W03_C1"
 
-G4int pos3 = str_vol.find("_", 9);                  // '_' after the imprint number
-imp_no = atoi(str_vol.substr(pos3 + 1, 3));         // YY
-G4int pos5 = str_vol.find_last_of("_");
-vox_no = atoi(str_vol.substr(pos5 + 1, 6));         // ZZ
+const G4int pos3 = str_vol.find("_", 9);             // '_' after the imprint number
+const G4int imp_no = atoi(str_vol.substr(pos3 + 1, 3).c_str());   // YY
+
+auto field = [&](const char* key) {                  // integer after "_<key>"
+  return atoi(vname.substr(vname.find(G4String("_") + key) + 2).c_str());
+};
+const G4int strip = field("S");
+const G4int wire = field("W");
+const G4int side = field("C");                       // cathode side 0/1
 \end{lstlisting}
 
-\paragraph{Mantel.} The name contains \code{\_M\_}. Module and segment follow from the
-imprint number (Section~\ref{sec:pitch}); the quadrant comes from the logical volume name:
+\code{atoi} stops at the next \code{\_}, so the fields need no fixed width. Both detectors
+write $\code{voxel} = 100\cdot\code{strip} + \code{wire}$ and the cathode side as
+\code{counter}. The detector is found from the tag in the name (\code{\_MA\_},
+\code{\_EF\_} or \code{\_ER\_}); the search strings are built from the tag constants in
+\code{PowtexDetectorIds}, so builders and decoder cannot drift apart.
+
+\paragraph{Mantel.} Module and segment follow from the imprint number
+(Section~\ref{sec:pitch}):
 
 \begin{lstlisting}
-mod_no = (imp_no - 1) / (fno_segments + 1) + 1 + fmodule_first;
+mod_no = abs((imp_no - 1) / (fno_segments + 1)) + 1 + fmodule_first;
 seg_no = (imp_no - 1) % (fno_segments + 1);
-G4String vname = volume->GetLogicalVolume()->GetName();
-if      (int(vname.find("TL")) > 0) copyS = 1;
-else if (int(vname.find("TR")) > 0) copyS = 2;
-else if (int(vname.find("BL")) > 0) copyS = 3;
-else if (int(vname.find("BR")) > 0) copyS = 4;
+sec_no = 1;
 \end{lstlisting}
 
-\paragraph{Endcap.} The name contains \code{\_EF\_} or \code{\_ER\_}; both search strings
-are built from the tag constants in \code{PowtexDetectorIds}, so builder and decoder cannot
-drift apart. The fields of \code{GasLayer\_<EF|ER>\_M<N>\_K<kk>\_S<ss>\_W<aa>\_C<c>} map to
-the output columns as follows:
+\paragraph{Endcap.} The fields of
+\code{GasLayer\_<EF|ER>\_T<N>\_K<kk>\_S<ss>\_W<ww>\_C<c>} map to the output columns as
+follows:
 
 \begin{center}
 \small
@@ -982,10 +1000,10 @@ the output columns as follows:
 \midrule
 \code{detID} & 8 (frontal) or 9 (rear) \\
 \code{sector} & imprint number + \code{sector\_first\_frontal} or \code{sector\_first\_rear} (absolute, 1--24) \\
-\code{module} & SUMO type \code{N} (1--5) \\
+\code{module} & SUMO type \code{T} (1--5) \\
 \code{segment} & cassette \code{K} (0-based) \\
-\code{voxel} & $100\cdot\code{S} + \code{aa}$ (strip $\times$ 100 + wire) \\
-\code{counter} & cathode side \code{c} (0 or 1) \\
+\code{voxel} & $100\cdot\code{S} + \code{W}$ (strip $\times$ 100 + wire) \\
+\code{counter} & cathode side \code{C} (0 or 1) \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1006,8 +1024,8 @@ visit.converterTag = (origin.find("Converter Cathode") != G4String::npos) ? 10 :
 // 10: B4C on a cathode; 20: anything else, in practice the haube lining
 \end{lstlisting}
 
-The endcap's cathode coats are also named \code{Converter Cathode E\ldots}, so the same rule
-applies there.
+The cathode coats of both detectors are named \code{Converter Cathode\_\ldots}, so the same
+rule applies to the Mantel and the endcaps.
 
 \subsection{Output file \texttt{myfile\_info.txt}}
 

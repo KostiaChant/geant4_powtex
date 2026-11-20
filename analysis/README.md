@@ -47,10 +47,10 @@ root -l -q 'analysis/CreatePowtexTree.C'
 - `coat`: Event origin (10=cathode, 20=housing)
 - `ss_no`: Detector system ID (7=Mantle, 8=Frontal Endcap, 9=Rear Endcap)
 - `sec_no`: Sector number
-- `module`: Module number (Mantel module index, or SUMO module type 1-5 for endcaps)
+- `module`: Module number (Mantel module index, or SUMO type 1-5 for endcaps)
 - `seg`: Segment number (Mantel segment, or cassette index for endcaps)
-- `voxel`: Gas voxel number (Mantel encoding, or `strip*100+wire` for endcaps)
-- `scopy`: Counter ID (1-4 for Mantel; cathode side 0/1 for endcaps)
+- `voxel`: Gas voxel number, `strip*100+wire` (strip and wire from 0)
+- `scopy`: Counter ID: cathode side 0/1
 - `energy`: Energy deposited by the alpha and 7Li in the detection voxel (MeV)
 - `weight`: Neutron weight (probability)
 - `posx, posy, posz`: End point of the reaction product's first step in the detection voxel (mm)
@@ -74,7 +74,7 @@ root -l -q 'analysis/ReadLookupTable.C'
 **Lookup table structure**:
 - Maps detector IDs (sumo, module, segment, wire, strip, counter) to voxel center coordinates
 - Uses composite indices for fast lookup: `indexi` and `indexj`
-- Handles coordinate transformations for Mantle detector geometry
+- Reads strip (0-191), wire (0-15) and counter (cathode side 0/1) as Geant4 writes them
 
 **Note**: if the Mantel detector is disabled (`enable_mantel = false` in `DetectorConfig.hh`),
 `MantelLookupTablePowtex.txt` is never written; `scripts/run_full_analysis.sh` skips this step with a
@@ -99,7 +99,7 @@ root -l -q 'analysis/ReadSumoLookupTable.C'
 ```
 
 **Lookup table structure**:
-- Columns: `detID sector module cassette wire strip counter x y z` (detID: 8=Frontal, 9=Rear)
+- Columns: `detID sector module cassette wire strip counter x y z` (detID: 8=Frontal, 9=Rear; `module` = SUMO type 1-5)
 - Composite indices `indexiE` (detID/sector/module/side) and `indexjE` (cassette/strip/wire)
 
 **Note**: if both endcaps are disabled, `SumoLookupTablePowtex.txt` is never written;
@@ -129,9 +129,8 @@ root -l -q 'analysis/analysis_powtex.C'
 
 **Processing steps**:
 1. Reads raw detector events (any mix of `nsumo` 7/8/9)
-2. Maps voxel IDs to wire/strip coordinates:
-   - Mantel (`nsumo==7`): `calculateW_for_Mantel()` / `calculateS_for_Mantel()`
-   - Endcaps (`nsumo==8` or `9`): `strip = voxel/100`, `wire = voxel%100` (see `EventAction.cc`)
+2. Maps voxel IDs to wire/strip coordinates, the same way for all detectors: `strip = voxel/100`,
+   `wire = voxel%100`, counter = `scopy` (see `EventAction.cc`)
 3. No merging of lines: the simulation already writes one line per detected neutron, at the
    voxel with the largest energy deposit
 4. Applies energy resolution smearing (10% FWHM Gaussian)
@@ -346,9 +345,6 @@ d_spacing = λ / (2 * sin(θ))
 - ROOT (to be tested with ROOT 6+!)
 - Geant4 output files
 - Header files in `../include/`:
-  - `mantel/S_for_Mantel.h` - Strip calculation functions (Mantel only; endcap strip/wire decode is
-    inline arithmetic in `analysis_powtex.C`)
-  - `mantel/W_for_Mantel.h` - Wire calculation functions (Mantel only)
   - `const_for_POWTEX.h` - Physical constants
   - `analysis_paths.h` - Paths of Geant4's output files (`data/intermediate_files/...`), used by
     `CreatePowtexTree.C`, `ReadLookupTable.C` and `ReadSumoLookupTable.C`; the same paths are

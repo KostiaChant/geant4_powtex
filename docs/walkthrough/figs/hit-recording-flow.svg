@@ -83,7 +83,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 
 <!-- D4 -->
 <path d="M220,585 H440 L460,607 L440,629 H220 L200,607 Z" class="dec"/>
-<text x="330" y="612" text-anchor="middle">name contains <tspan class="mono">_M_</tspan>?</text>
+<text x="330" y="612" text-anchor="middle">name contains <tspan class="mono">_MA_</tspan>?</text>
 <path d="M200,607 H160 V647" marker-end="url(#ah-hit)"/>
 <path d="M460,607 H500 V647" marker-end="url(#ah-hit)"/>
 <text x="168" y="600" class="lab">yes</text>
@@ -95,14 +95,14 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <rect x="20" y="650" width="290" height="100" rx="6" class="mantel" stroke-width="2"/>
 <text x="36" y="673" class="mantel-t">Mantel, detID 7</text>
 <text x="36" y="695">module, segment ← YY</text>
-<text x="36" y="716">counter ← TL / TR / BL / BR</text>
-<text x="36" y="737">voxel ← ZZ,  sector = 1</text>
+<text x="36" y="716">voxel ← 100·S + W,  counter ← C</text>
+<text x="36" y="737">sector = 1</text>
 
 <!-- Endcap decode -->
 <rect x="350" y="650" width="300" height="100" rx="6" class="endcap" stroke-width="2"/>
 <text x="366" y="673" class="endcap-t">Endcap, detID 8 (EF) or 9 (ER)</text>
 <text x="366" y="695">sector ← YY + sector_first</text>
-<text x="366" y="716">module ← M,  segment ← K</text>
+<text x="366" y="716">module ← T,  segment ← K</text>
 <text x="366" y="737">voxel ← 100·S + W,  counter ← C</text>
 
 <path d="M165,750 V770 H330 M500,750 V770 H330 M330,770 V782" marker-end="url(#ah-hit)"/>

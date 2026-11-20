@@ -115,21 +115,21 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M360,525 V430" class="ray"/>
 <circle cx="360" cy="525" r="5" fill="#222" stroke="none"/>
 <text x="360" y="550" text-anchor="middle" class="small">towards the sample (800 mm, not to scale)</text>
-<text x="345.0" y="450" text-anchor="middle" class="small">1</text>
-<text x="314.9" y="450" text-anchor="middle" class="small">2</text>
-<text x="284.6" y="450" text-anchor="middle" class="small">3</text>
-<text x="160.8" y="450" text-anchor="middle" class="small">96</text>
-<text x="375.0" y="450" text-anchor="middle" class="small">1</text>
-<text x="405.1" y="450" text-anchor="middle" class="small">2</text>
-<text x="435.4" y="450" text-anchor="middle" class="small">3</text>
-<text x="559.2" y="450" text-anchor="middle" class="small">96</text>
+<text x="345.0" y="450" text-anchor="middle" class="small">96</text>
+<text x="314.9" y="450" text-anchor="middle" class="small">97</text>
+<text x="284.6" y="450" text-anchor="middle" class="small">98</text>
+<text x="160.8" y="450" text-anchor="middle" class="small">191</text>
+<text x="375.0" y="450" text-anchor="middle" class="small">95</text>
+<text x="405.1" y="450" text-anchor="middle" class="small">94</text>
+<text x="435.4" y="450" text-anchor="middle" class="small">93</text>
+<text x="559.2" y="450" text-anchor="middle" class="small">0</text>
 <text x="132.9" y="450" text-anchor="end" class="small">strip</text>
-<text x="590.4" y="415.0" class="small">wire 1</text>
-<text x="600.9" y="375.0" class="small">wire 2</text>
-<text x="611.4" y="335.0" class="small">wire 3</text>
-<text x="621.9" y="295.0" class="small">wire 4</text>
-<text x="642.8" y="215.0" class="small">wire 15</text>
-<text x="653.3" y="175.0" class="small">wire 16</text>
+<text x="590.4" y="415.0" class="small">wire 0</text>
+<text x="600.9" y="375.0" class="small">wire 1</text>
+<text x="611.4" y="335.0" class="small">wire 2</text>
+<text x="621.9" y="295.0" class="small">wire 3</text>
+<text x="642.8" y="215.0" class="small">wire 14</text>
+<text x="653.3" y="175.0" class="small">wire 15</text>
 <text x="218.1" y="112" text-anchor="middle" font-weight="bold">L half</text>
 <text x="218.1" y="132" text-anchor="middle" class="small">TL, BL voxels, z &gt; 0</text>
 <text x="501.9" y="112" text-anchor="middle" font-weight="bold">R half</text>
@@ -139,20 +139,20 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M140,40 H50" marker-end="url(#ah-vg)"/>
 <text x="150" y="45" class="small">+z, beam axis</text>
 <rect x="40" y="58" width="22" height="16" class="hi"/>
-<text x="70" y="71" class="small">one voxel: strip 3, wire 2 (TL or BL)</text>
-<text x="826" y="156" text-anchor="middle" font-weight="bold">counter</text>
+<text x="70" y="71" class="small">one voxel: strip 98, wire 1 (TL or BL)</text>
+<text x="826" y="156" text-anchor="middle" font-weight="bold">counter (C)</text>
 <text x="798.0" y="180" text-anchor="middle" class="small">L</text>
 <text x="854.0" y="180" text-anchor="middle" class="small">R</text>
 <text x="760" y="223.0" text-anchor="end" class="small">T</text>
 <text x="760" y="279.0" text-anchor="end" class="small">B</text>
 <rect x="770" y="190" width="56" height="56" fill="#eaf1fa" class="q"/>
-<text x="798.0" y="223.0" text-anchor="middle" xml:space="preserve">1  TL</text>
+<text x="798.0" y="223.0" text-anchor="middle" xml:space="preserve">C1 TL</text>
 <rect x="826" y="190" width="56" height="56" fill="#fbf0e4" class="q"/>
-<text x="854.0" y="223.0" text-anchor="middle" xml:space="preserve">2  TR</text>
+<text x="854.0" y="223.0" text-anchor="middle" xml:space="preserve">C1 TR</text>
 <rect x="770" y="246" width="56" height="56" fill="#eaf1fa" class="q"/>
-<text x="798.0" y="279.0" text-anchor="middle" xml:space="preserve">3  BL</text>
+<text x="798.0" y="279.0" text-anchor="middle" xml:space="preserve">C0 BL</text>
 <rect x="826" y="246" width="56" height="56" fill="#fbf0e4" class="q"/>
-<text x="854.0" y="279.0" text-anchor="middle" xml:space="preserve">4  BR</text>
+<text x="854.0" y="279.0" text-anchor="middle" xml:space="preserve">C0 BR</text>
 <text x="826" y="330" text-anchor="middle" class="small">T, B: gas bank on either</text>
 <text x="826" y="348" text-anchor="middle" class="small">side of the cathode</text>
 </svg>
