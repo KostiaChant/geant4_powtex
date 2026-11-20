@@ -17,10 +17,8 @@ void ReadLookupTable()
      TTree* t=new TTree("lookup_tree","lookup_tree");
      
      double posx,posy,posz,angle;
-     int sumo,sec,wire,seg,strip,counter,module,xstrip,xcopy;
+     int sumo,sec,wire,seg,strip,counter,module,xcopy;
      UInt_t indexi,indexj;
-     
-     int n_strips = 96; // 1/2 of the total number of strips for Mantel
      
      t->Branch("sumo",&sumo,"sumo/I");
      t->Branch("sec",&sec,"sec/I");
@@ -68,7 +66,7 @@ Int_t xseg,tseg;
         sumo=atoi(i);      // detector ID ==> 3-6 for SUMOs,  7 for Mantel & 8 for HR
         sec=atoi(w);       // sector number ==1 for all SUMOS and Mantel
         xseg=atoi(a);     // module number 
-        xcopy=atoi(m);    // counter no (from 1 to 4)
+        xcopy=atoi(m);    // counter: cathode side 0/1
         
 //        posx=0.001*strtod(d,NULL);   //for comparison with Jen's file
 //        posy=0.001*strtod(e,NULL);   
@@ -86,39 +84,12 @@ Int_t xseg,tseg;
              
             }
              
-        else {             //  Mantel
-        
-             xstrip=atoi(c);    
-             wire=atoi(b);       
-             
-            switch (xcopy) {   
-            
-            	case 1:     //  BR after rotation
-	
-			   		strip = n_strips + xstrip;
-			   		counter = 2;
-			   		break;
-		   
-                case 2:   //BL  after rotation
-		   
-			        strip = (n_strips + 1) - xstrip;
-			        counter = 2; 
-			        break; 
-		   
-                case 3:          //TR  after rotation
-		   
-				   strip = n_strips + xstrip;
-				   counter = 1;
-				   break;
-		   
-                 case 4:     //TL
-		   
-				   strip = (n_strips + 1) - xstrip; // TL after rotation
-				   counter = 1;
-				   break;
-				   
-				   }
-                  
+        else {             //  Mantel: wire 0..15, segment strip 0..191, cathode side 0/1
+
+             wire=atoi(b);
+             strip=atoi(c);
+             counter = xcopy;
+
           }
         
 //        angle=strtod(k,NULL);  // angle of the segment 

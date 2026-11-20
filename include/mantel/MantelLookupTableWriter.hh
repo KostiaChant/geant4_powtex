@@ -23,9 +23,9 @@ struct MantelVoxelRecord
   G4int module;   ///< ABSOLUTE module index 1..no_modulesM, independent of the build's
                   ///< MantelConfig module window
   G4int segment;  ///< segment index within the module, 1..nM
-  G4int wire;     ///< wire index j, 1..n_wiresM
-  G4int strip;    ///< half-strip index k, 1..n_stripsM/2
-  G4int counter;  ///< voxel quadrant: 1 TL, 2 TR, 3 BL, 4 BR
+  G4int wire;     ///< wire, 0..n_wiresM-1 (0 closest to the sample)
+  G4int strip;    ///< segment strip, 0..n_stripsM-1
+  G4int counter;  ///< gas bank (cathode side) 0/1, as _C in the volume name
   G4double x;     ///< world x [mm]
   G4double y;     ///< world y [mm]
   G4double z;     ///< world z [mm]

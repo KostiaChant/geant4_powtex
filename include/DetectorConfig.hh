@@ -21,6 +21,7 @@ namespace PowtexDetectorIds
   constexpr G4int kEndcapFrontal = 8;
   constexpr G4int kEndcapRear    = 9;
 
+  constexpr const char* kMantelTag        = "MA";
   constexpr const char* kEndcapFrontalTag = "EF";
   constexpr const char* kEndcapRearTag    = "ER";
 

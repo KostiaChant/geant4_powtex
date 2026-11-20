@@ -3,8 +3,8 @@
 plane vanishes.
 
 Each cassette sits in an aluminium housing ("Haube") lined with B4C: two caps facing the
-neighbouring cassettes (_wlo, _whi), two side walls at the wire ends (_vlo, _vhi), and a
-front and back wall at the strip ends (_ulo, _uhi). The side, front and back walls must
+neighbouring cassettes (_plo, _phi), two side walls at the wire ends (_wlo, _whi), and a
+front and back wall at the strip ends (_slo, _shi). The side, front and back walls must
 reach the caps up to the clearance `wall_seam`; the side walls must reach the front and
 back walls with no clearance.
 
@@ -182,7 +182,7 @@ def reconstruct(mod: SumoType, cfg: Cfg, gap: float, typeN: int, tag: str):
                         [mod.at(sB, cw[i], cp[i]) + sh(sB, i) for i in range(4)])
 
     for K in range(n_planes // 2):  # cassette K holds gas planes 2K and 2K+1
-        sfx = f"_{tag}_M{typeN}_K{K}"
+        sfx = f"_{tag}_T{typeN}_K{K}"
         p_lo, p_hi, P_lo, P_hi = 2 * K / n_planes, (2 * K + 2) / n_planes, 2 * K, 2 * K + 2
         cP, sg, cpn = [P_lo, P_lo, P_hi, P_hi], [1., 1., -1., -1.], [p_lo, p_lo, p_hi, p_hi]
 
@@ -195,7 +195,7 @@ def reconstruct(mod: SumoType, cfg: Cfg, gap: float, typeN: int, tag: str):
                     s0, s1 = S / 16 + ds, (S + 1) / 16 - ds
                     w0, w1 = W / 16 + dw, (W + 1) / 16 - dw
                     cw, cp = [w0, w1, w1, w0], [P / n_planes, P / n_planes, (P + 1) / n_planes, (P + 1) / n_planes]
-                    out[f"GasLayer_{tag}_M{typeN}_K{K:02d}_S{S:02d}_W{W:02d}_C{side}"] = cell(
+                    out[f"GasLayer_{tag}_T{typeN}_K{K:02d}_S{S:02d}_W{W:02d}_C{side}"] = cell(
                         s0, s1, cw, cp,
                         lambda s, i, cw=cw, P=P, t_lo=t_lo, t_hi=t_hi:
                         mod.plane_node_shift(P if i < 2 else P + 1, t_lo if i < 2 else -t_hi, s, cw[i]))
@@ -207,14 +207,14 @@ def reconstruct(mod: SumoType, cfg: Cfg, gap: float, typeN: int, tag: str):
             cw, tt = [0., 1., 1., 0.], [tn, tn, tf, tf]
             return cell(0., 1., cw, [pc] * 4,
                         lambda s, i: mod.plane_node_shift(Pc, tt[i], s, cw[i]))
-        out[f"Cathode_Substrate_E{sfx}"] = node_slab(-Al / 2, Al / 2)
-        out[f"Converter_Cathode_E{sfx}_P"] = node_slab(Al / 2, Al / 2 + B)
-        out[f"Converter_Cathode_E{sfx}_M"] = node_slab(-Al / 2 - B, -Al / 2)
+        out[f"Cathode_Substrate{sfx}"] = node_slab(-Al / 2, Al / 2)
+        out[f"Converter_Cathode{sfx}_C1"] = node_slab(Al / 2, Al / 2 + B)
+        out[f"Converter_Cathode{sfx}_C0"] = node_slab(-Al / 2 - B, -Al / 2)
 
         # Housing. cap_slab: a cap at cassette boundary P, from t0 to t1 inside it, reaching
         # sideways to the side walls' outer surface. z_slab: the front or back wall.
-        # side_slab: a side wall at a wire end. Each wall exists twice: aluminium (Haube_E)
-        # and its B4C lining (Converter_Haube_E).
+        # side_slab: a side wall at a wire end. Each wall exists twice: aluminium (Haube)
+        # and its B4C lining (Converter_Haube).
         def cap_slab(P, p_node, sgn, t0, t1, ds_out, tw):
             cw, tt = [0., 1., 1., 0.], [sgn * t0, sgn * t0, sgn * t1, sgn * t1]
             return cell(-ds_out, 1. + ds_out, cw, [p_node] * 4,
@@ -234,20 +234,20 @@ def reconstruct(mod: SumoType, cfg: Cfg, gap: float, typeN: int, tag: str):
                         mod.plane_node_shift(cP[i], sg[i] * tp, s, cw[i]))
 
         AW = B + Al
-        for pre, parts in (("Haube_E", (
-                ("_wlo", cap_slab(P_lo, p_lo, +1., gap2, gap2 + Al, ds_wall, AW)),
-                ("_whi", cap_slab(P_hi, p_hi, -1., gap2, gap2 + Al, ds_wall, AW)),
-                ("_ulo", z_slab(-ds_wall, -ds_conv, AW, tp_wall)),
-                ("_uhi", z_slab(1. + ds_conv, 1. + ds_wall, AW, tp_wall)),
-                ("_vlo", side_slab(0, B, AW, -ds_conv, 1. + ds_conv, tp_wall)),
-                ("_vhi", side_slab(1, B, AW, -ds_conv, 1. + ds_conv, tp_wall)))),
-                ("Converter_Haube_E", (
-                ("_wlo", cap_slab(P_lo, p_lo, +1., gap2 + Al, gap2 + Al + B, ds_conv, B)),
-                ("_whi", cap_slab(P_hi, p_hi, -1., gap2 + Al, gap2 + Al + B, ds_conv, B)),
-                ("_ulo", z_slab(-ds_conv, 0., B, tp_coat)),
-                ("_uhi", z_slab(1., 1. + ds_conv, B, tp_coat)),
-                ("_vlo", side_slab(0, 0., B, 0., 1., tp_coat)),
-                ("_vhi", side_slab(1, 0., B, 0., 1., tp_coat))))):
+        for pre, parts in (("Haube", (
+                ("_plo", cap_slab(P_lo, p_lo, +1., gap2, gap2 + Al, ds_wall, AW)),
+                ("_phi", cap_slab(P_hi, p_hi, -1., gap2, gap2 + Al, ds_wall, AW)),
+                ("_slo", z_slab(-ds_wall, -ds_conv, AW, tp_wall)),
+                ("_shi", z_slab(1. + ds_conv, 1. + ds_wall, AW, tp_wall)),
+                ("_wlo", side_slab(0, B, AW, -ds_conv, 1. + ds_conv, tp_wall)),
+                ("_whi", side_slab(1, B, AW, -ds_conv, 1. + ds_conv, tp_wall)))),
+                ("Converter_Haube", (
+                ("_plo", cap_slab(P_lo, p_lo, +1., gap2 + Al, gap2 + Al + B, ds_conv, B)),
+                ("_phi", cap_slab(P_hi, p_hi, -1., gap2 + Al, gap2 + Al + B, ds_conv, B)),
+                ("_slo", z_slab(-ds_conv, 0., B, tp_coat)),
+                ("_shi", z_slab(1., 1. + ds_conv, B, tp_coat)),
+                ("_wlo", side_slab(0, 0., B, 0., 1., tp_coat)),
+                ("_whi", side_slab(1, 0., B, 0., 1., tp_coat))))):
             for part, V in parts:
                 out[pre + sfx + part] = V
     return out
@@ -351,16 +351,16 @@ def agreement_limit(raw_corners, rotated_corners, n_planes, cfg: Cfg, gap: float
 # Corner numbers follow `cell` in reconstruct. A side, front or back wall has corners 0, 1
 # (front) and 4, 5 (back) at the low cap, and 2, 3 and 6, 7 at the high cap. A cap has its
 # inner face, the one facing into the cassette, at corners 2, 3 and 6, 7.
-WALL_END = {"_wlo": [0, 1, 4, 5], "_whi": [2, 3, 6, 7]}
+WALL_END = {"_plo": [0, 1, 4, 5], "_phi": [2, 3, 6, 7]}
 CAP_INNER = [2, 3, 6, 7]
 # Each cap: its name, its plane boundary counted from the cassette's first one (2K), and
 # the sign that turns that boundary's normal into the cassette.
-CAPS = (("_wlo", 0, 1.), ("_whi", 2, -1.))
-WALLS = ("_ulo", "_uhi", "_vlo", "_vhi")
+CAPS = (("_plo", 0, 1.), ("_phi", 2, -1.))
+WALLS = ("_slo", "_shi", "_wlo", "_whi")
 # Step 4. Each front or back wall, its face that the side walls end on, and the side walls'
-# end face there: the front wall (_ulo) has the side walls behind it, at larger z.
-FRONT_BACK = (("_ulo", [4, 5, 6, 7], [0, 1, 2, 3]), ("_uhi", [0, 1, 2, 3], [4, 5, 6, 7]))
-SIDE_WALLS = ("_vlo", "_vhi")
+# end face there: the front wall (_slo) has the side walls behind it, at larger z.
+FRONT_BACK = (("_slo", [4, 5, 6, 7], [0, 1, 2, 3]), ("_shi", [0, 1, 2, 3], [4, 5, 6, 7]))
+SIDE_WALLS = ("_wlo", "_whi")
 
 
 def largest_tilt(mod: SumoType):
@@ -438,8 +438,8 @@ def seams(mod: SumoType, built: dict, rebuilt: dict, typeN: int, tag: str):
         return None
 
     for K in range(mod.n_planes // 2):
-        for pre in ("Haube_E", "Converter_Haube_E"):  # aluminium, then B4C lining
-            base = f"{pre}_{tag}_M{typeN}_K{K}"
+        for pre in ("Haube", "Converter_Haube"):  # aluminium, then B4C lining
+            base = f"{pre}_{tag}_T{typeN}_K{K}"
             walls = {wall: measurable(base + wall) for wall in WALLS}
             for cap, dP, sgn in CAPS:
                 C = measurable(base + cap)
@@ -508,7 +508,7 @@ def main():
 
     # Endcap sides found in the dump: frontal "EF" and/or rear "ER". In the SUMO type frame
     # both sides have identical solids; they differ only in the name and the placement.
-    tags = sorted({re.search(r"_([A-Z]+)_M\d+_K", name).group(1) for name in built})
+    tags = sorted({re.search(r"_([A-Z]+)_T\d+_K", name).group(1) for name in built})
     failed, compared, unmatched, not_measured = False, 0, [], []
     for m in range(5):
         mod = SumoType(corners[m], n_planes[m])
@@ -520,10 +520,10 @@ def main():
         for tag in tags:
             rebuilt = reconstruct(mod, cfg, cfg.cassette_gap[m], m + 1, tag)
             d_tag, n, extra = agreement(
-                {name: v for name, v in built.items() if f"_{tag}_M" in name}, rebuilt)
+                {name: v for name, v in built.items() if f"_{tag}_T" in name}, rebuilt)
             d = max(d, d_tag)
             compared += n
-            unmatched += [e for e in extra if f"_M{m + 1}_" in e]
+            unmatched += [e for e in extra if f"_T{m + 1}_" in e]
             lo_tag, hi_tag, beyond_tag, corner_tag, missing = seams(
                 mod, built, rebuilt, m + 1, tag)
             lo, hi, beyond = min(lo, lo_tag), max(hi, hi_tag), max(beyond, beyond_tag)

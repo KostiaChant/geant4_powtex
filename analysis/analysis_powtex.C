@@ -6,8 +6,6 @@
 #include "TRandom.h"
 #include "stdio.h"
 #include "stdlib.h"
-#include "../include/mantel/S_for_Mantel.h"
-#include "../include/mantel/W_for_Mantel.h"
 #include "../include/const_for_POWTEX.h"
 #include <iostream>
 
@@ -103,7 +101,7 @@ newt->Branch("nmodule",&nmodule,"nmodule/I");    // module number
 newt->Branch("nsec",&nsec,"nsec/I");    //sector number, applicable only for DREAM HR&SANS
 newt->Branch("nwire",&nwire,"nwire/I");      // wire number
 newt->Branch("nstrip",&nstrip,"nstrip/I");      // strip number
-newt->Branch("ncounter",&ncounter,"ncounter/I");  // counter no in segment 1=top, 2=bottom
+newt->Branch("ncounter",&ncounter,"ncounter/I");  // cathode side 0/1
 newt->Branch("nindexS",&nindexS,"nindexS/i");    // voxel identifier
 newt->Branch("nindexC",&nindexC,"nindexC/i");    // voxel identifier
 newt->Branch("ncopy",&ncopy,"ncopy/I");       // which side of the cathode 
@@ -142,7 +140,7 @@ float d_spacing_c;
 
 fnewt->Branch("nikS",&nikS,"nikS/i");    //index1 for the mapping
 fnewt->Branch("nikC",&nikC,"nikC/i");    //index2 for the mapping
-fnewt->Branch("nc",&nc,"nc/I");       // counter number (1 for left of common cathode, 2 for right)
+fnewt->Branch("nc",&nc,"nc/I");       // cathode side 0/1
 fnewt->Branch("cweight",&cweight,"cweight/D");    // weight neutron
 fnewt->Branch("nvoxel_x",&nvoxel_x,"nvoxel_x/D");  // x position of voxel centre (=wire position in the real detector)
 fnewt->Branch("nvoxel_y",&nvoxel_y,"nvoxel_y/D");   // y position of voxel centre (=wire position in the real detector)
@@ -169,7 +167,7 @@ for (Long64_t i=0; i<nevents; i++){
         vseg[i] = seg;     // segment number
         vsec[i] = sec_no;     // sector  number HR&SANS
         vvoxel[i] = voxel;       // gas voxel number. It will be used later to extract the wire and strip IDs
-        vscopy[i] = scopy;   // index for top and bottom counters. Used to extract the counter ID
+        vscopy[i] = scopy;   // cathode side 0/1
         vmodule[i] = module;   // index for the 12-deg sector number
 	
         venergy[i] = energy;
@@ -179,22 +177,11 @@ for (Long64_t i=0; i<nevents; i++){
         vposz[i] = posz;
         vneutron[i] = neutron;
         
-        if (ss_no == 7){      // Mantle modules
-         	wire = calculateW_for_Mantel(voxel,scopy);
-        	strip = calculateS_for_Mantel(voxel,scopy);
-
- 		    if (scopy==1 || scopy==2) {vcounter[i] = 1;}
-
-   	        if (scopy==3 || scopy==4) {vcounter[i] = 2;}
-
-			}
-
-		else if (ss_no == 8 || ss_no == 9){   // Endcap (frontal / rear SUMO modules)
-			// voxel = strip*100+wire, scopy = cathode side 0/1 (see EventAction.cc)
-			strip = voxel/100;
-			wire  = voxel%100;
-			vcounter[i] = scopy;
-			}
+        // voxel = strip*100+wire, scopy = cathode side 0/1, for the Mantel and the endcaps
+        // (see EventAction.cc)
+        strip = voxel/100;
+        wire  = voxel%100;
+        vcounter[i] = scopy;
 
     	vwire[i] = wire;
 		vstrip[i] = strip;
@@ -226,7 +213,7 @@ file->cd();
 		nposz = vposz[i];
 		nwire = vwire[i];     // wire number
 		nstrip = vstrip[i];   // strip number
-		ncounter = vcounter[i];  // counter no in segment: 1 is left, 2 is right
+		ncounter = vcounter[i];  // cathode side 0/1
 		ncopy = vscopy[i];  // same as ncounter
 	       
 		if (nsumo == 8 || nsumo == 9) {   // endcap: same packing as ReadSumoLookupTable.C
