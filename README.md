@@ -55,7 +55,7 @@ The *PowtexConstruction.cc* file contains the PowtexConstruction() class which i
 - **PowtexMaterialsCatalog** (PowtexMaterialsCatalog.hh/cc): Centralized material creation and management
 - **MantelDetectorBuilder** (MantelDetectorBuilder.hh/cc): Builds the Mantel detector geometry and lookup tables
 - **MantelVoxelGrid** (MantelVoxelGrid.hh/cc): Helper container for building Jalousie-style gas voxels
-- **MantelLookupTableWriter** (MantelLookupTableWriter.hh/cc): Writes Mantel voxel lookup tables used by analysis scripts
+- **WriteLookupTable** (LookupTableWriter.hh/cc): Writes the Mantel and endcap voxel lookup tables used by analysis scripts
 - **DetectorConfig** (DetectorConfig.hh): Configuration structures for detector geometry parameters
 - **DetectorComponent** (DetectorComponent.hh): Lightweight interface for detector subcomponents
 
@@ -67,7 +67,7 @@ In the real detector the common cathode separating the two wire counters in the 
 
 **Generation of the voxel lookup table**
 
-In order to convert the data from the TOF space to the wavelength space one needs to know the precise location in the coordinate space of the voxel in which the neutron was detected. The MantelLookupTableWriter class generates the table with the x-, y- and z- coordinates of the centers of the gas voxels with respect to the origin of the reference system (i.e., the sample position). The table is created and saved in the *MantelLookupTablePowtex.txt* ascii file each time the code is executed. The format of the table is as following:
+In order to convert the data from the TOF space to the wavelength space one needs to know the precise location in the coordinate space of the voxel in which the neutron was detected. The WriteLookupTable function generates the table with the x-, y- and z- coordinates of the centers of the gas voxels with respect to the origin of the reference system (i.e., the sample position). The table is created and saved in the *MantelLookupTablePowtex.txt* ascii file each time the code is executed. The format of the table is as following:
 
  |     id      | detector | type | sector | cassette | plane | strip | wire |  x-voxel  |  y-voxel  |  z-voxel  |
  |-------------|----------|------|--------|----------|-------|-------|------|-----------|-----------|-----------|
