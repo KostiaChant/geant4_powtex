@@ -821,11 +821,11 @@ where one was placed. \code{WriteLookupTable()} only formats these
 module (0 to \code{no\_modulesM}$-1$, absolute whatever window is built), \code{cassette} the
 segment (0--7); \code{plane} (cathode side 0 or 1), \code{strip} (0--191) and \code{wire}
 (0--15) are the \code{C}, \code{S} and \code{W} of the voxel's name; $x, y, z$ are in mm with
-the sample at the origin. The format string is
+the sample at the origin. Both lookup tables use the one row format in
+\code{WriteLookupTable()} (\file{src/LookupTableWriter.cc}):
 
 \begin{lstlisting}
-const char* outform2 =
-    "%11lld  %1d  %1d  %2d  %1d  %1d  %3d  %2d   %9.3f  %9.3f  %9.3f\n";
+"%11lld  %1d  %1d  %2d  %1d  %1d  %3d  %2d   %9.3f  %9.3f  %9.3f\n"
 \end{lstlisting}
 
 The file is deleted at start-up and again at every geometry build, because the writer
@@ -909,8 +909,8 @@ opening (Figure~\ref{fig:sectors}).
 
 The same columns as the Mantel table. \code{type} is the SUMO type 1--5; \code{sector},
 \code{cassette}, \code{strip} and \code{wire} start at 0; \code{plane} is the cathode side 0
-or 1. Sector numbers are absolute (0--23), whatever window is built. The format string is
-\code{outform} in \file{EndcapDetectorBuilder.cc}.
+or 1. Sector numbers are absolute (0--23), whatever window is built. The row format is the Mantel table's, from
+\code{WriteLookupTable()}.
 
 Setting the environment variable \code{POWTEX\_DUMP\_SOLIDS=<path>} makes the builder also
 write every endcap solid it creates to that file;
@@ -1205,8 +1205,7 @@ Counting gas & \file{PowtexMaterialsCatalog.cc} & \code{gas\_mat\_ = \ldots} \\
 Which steps count & \file{tracking/SteppingAction.cc} & \code{UserSteppingAction()} \\
 Detection, volume names & \file{tracking/EventAction.cc} & \code{EndOfEventAction()},
   \code{WriteDetection()} \\
-Mantel table format & \file{mantel/MantelDetectorBuilder.cc} & \code{outform2} \\
-Endcap table format & \file{endcap/EndcapDetectorBuilder.cc} & \code{outform} \\
+Lookup table format & \file{LookupTableWriter.cc} & \code{WriteLookupTable()} \\
 Mantel voxel shape & \file{mantel/MantelVoxelGrid.cc} & \code{Build()} loop \\
 Endcap voxel shape & \file{endcap/SumoVoxelGrid.cc} & \code{Build()}, \code{LocalCorner()} \\
 \bottomrule
