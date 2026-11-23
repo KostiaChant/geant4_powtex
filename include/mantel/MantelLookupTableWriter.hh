@@ -18,28 +18,27 @@
 /// The writer only formats; it does no geometry. Mirrors SumoVoxelRecord.
 struct MantelVoxelRecord
 {
-  G4int detID;    ///< detector-type id (7 = Mantel)
-  G4int sector;   ///< sector number; always 1 for the Mantel
-  G4int module;   ///< ABSOLUTE module index 1..no_modulesM, independent of the build's
-                  ///< MantelConfig module window
-  G4int segment;  ///< segment index within the module, 1..nM
-  G4int wire;     ///< wire, 0..n_wiresM-1 (0 closest to the sample)
-  G4int strip;    ///< segment strip, 0..n_stripsM-1
-  G4int counter;  ///< gas bank (cathode side) 0/1, as _C in the volume name
+  G4int detector;  ///< detector id (7 = Mantel)
+  G4int sector;    ///< ABSOLUTE ring module 0..no_modulesM-1, independent of the build's
+                   ///< MantelConfig module window
+  G4int cassette;  ///< segment within the module, 0..nM-1
+  G4int plane;     ///< gas bank (cathode side) 0/1, as _C in the volume name
+  G4int strip;     ///< segment strip, 0..n_stripsM-1
+  G4int wire;      ///< wire, 0..n_wiresM-1 (0 closest to the sample)
   G4double x;     ///< world x [mm]
   G4double y;     ///< world y [mm]
   G4double z;     ///< world z [mm]
 };
 
-/// Helper responsible for writing the Mantel lookup table in the legacy format.
+/// Helper responsible for writing the Mantel lookup table.
 class MantelLookupTableWriter
 {
   public:
     explicit MantelLookupTableWriter(const char* format);
 
     /// Append all records to @p file_path (cleared before each geometry build in
-    /// PowtexConstruction::Construct()). The module column is written as
-    /// module*100 + segment, the form ReadLookupTable.C expects.
+    /// PowtexConstruction::Construct()). Columns: voxel ID, then its fields
+    /// (detector type sector cassette plane strip wire), then x y z; type is 0.
     void Write(const std::string& file_path,
                const std::vector<MantelVoxelRecord>& records) const;
 
