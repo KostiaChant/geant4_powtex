@@ -2,6 +2,7 @@
 #include "TFile.h"
 #include "TTree.h"
 #include <fstream>
+#include "../include/PowtexShared.hh"
 
 using namespace std;
 
@@ -14,17 +15,20 @@ void DumpTreeToTXT(){
   tr->AddFriend("powtex_new_cal","data/output/powtex_new_cal.root");
 //  tr->Scan("ntof"); // prints the content on the screen
 
-  int nmodule,nstrip,nwire,nsegment,ncounter,nsumo; // create variables of the same type as the branches you want to access
+  int ndetector,ntype,nsector,ncassette,nplane,nstrip,nwire; // create variables of the same type as the branches you want to access
   double nposx,nposy,nposz,nvoxel_x,nvoxel_y,nvoxel_z,lambda;
   ULong64_t ntof;
+  Long64_t nid;
 
-  tr->SetBranchAddress("nsumo",&nsumo);
-  tr->SetBranchAddress("nmodule",&nmodule);
-  tr->SetBranchAddress("nsegment",&nsegment);
+  tr->SetBranchAddress("nid",&nid);
+  tr->SetBranchAddress("ndetector",&ndetector);
+  tr->SetBranchAddress("ntype",&ntype);
+  tr->SetBranchAddress("nsector",&nsector);
+  tr->SetBranchAddress("ncassette",&ncassette);
+  tr->SetBranchAddress("nplane",&nplane);
   tr->SetBranchAddress("nstrip",&nstrip);
   tr->SetBranchAddress("nwire",&nwire);
   tr->SetBranchAddress("ntof",&ntof);
-  tr->SetBranchAddress("ncounter",&ncounter);
   tr->SetBranchAddress("lambda",&lambda);
   tr->SetBranchAddress("nposx",&nposx); 
   tr->SetBranchAddress("nposy",&nposy); 
@@ -35,7 +39,8 @@ void DumpTreeToTXT(){
 
   ofstream myfile;
   myfile.open ("detections.csv");
-  myfile<<"sumo"<<"\t"<<"tof [ns]"<<"\t"<<"lambda [A]"<<"\t"<<"module"<<"\t"<<"segment"<<"\t"<<"counter"<<"\t"<<"wire"<<"\t"<<"strip"<<"\t"<<"x_pos [mm]"<<"\t"<<"y_pos [mm]"<<"\t"<<"z_pos [mm]"<<"\t"<<"voxel_x [mm]"<<"\t"<<"voxel_y [mm]"<<"\t"<<"voxel_z [mm]\n";
+  // id and its fields: docs/voxel_numbering.md
+  myfile<<"detector"<<"\t"<<"voxel_id"<<"\t"<<"tof [ns]"<<"\t"<<"lambda [A]"<<"\t"<<"type"<<"\t"<<"sector"<<"\t"<<"cassette"<<"\t"<<"plane"<<"\t"<<"strip"<<"\t"<<"wire"<<"\t"<<"x_pos [mm]"<<"\t"<<"y_pos [mm]"<<"\t"<<"z_pos [mm]"<<"\t"<<"voxel_x [mm]"<<"\t"<<"voxel_y [mm]"<<"\t"<<"voxel_z [mm]\n";
 
   for (int i=0;i<tr->GetEntries();i++){
     // loop over the tree
@@ -43,7 +48,7 @@ void DumpTreeToTXT(){
 
 //    if (sumo==7 && module<=10 && wire==16 && strip==1)
 
-  	myfile<<nsumo<<"\t"<<ntof<<"\t"<<lambda<<"\t"<<nmodule<<"\t"<<nsegment<<"\t"<<ncounter<<"\t"<<nwire<<"\t"<<nstrip<<"\t"<<nposx<<"\t"<<nposy<<"\t"<<nposz<<"\t"<<nvoxel_x<<"\t"<<nvoxel_y<<"\t"<<nvoxel_z<<"\n";
+  	myfile<<PowtexDetectorIds::DetectorName(ndetector)<<"\t"<<nid<<"\t"<<ntof<<"\t"<<lambda<<"\t"<<ntype<<"\t"<<nsector<<"\t"<<ncassette<<"\t"<<nplane<<"\t"<<nstrip<<"\t"<<nwire<<"\t"<<nposx<<"\t"<<nposy<<"\t"<<nposz<<"\t"<<nvoxel_x<<"\t"<<nvoxel_y<<"\t"<<nvoxel_z<<"\n";
 
   }
   
