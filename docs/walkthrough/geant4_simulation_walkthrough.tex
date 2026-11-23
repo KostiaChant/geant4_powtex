@@ -48,7 +48,7 @@
 \setlist{itemsep=0.15em,topsep=0.2em}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\textsc{POWTEX} detector construction}
+\fancyhead[L]{\small\textsc{POWTEX} Geant4 simulation}
 \fancyhead[R]{\small\nouppercase{\leftmark}}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
@@ -91,17 +91,17 @@
 
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 
-\hypersetup{pdftitle={POWTEX Detector Construction Walkthrough},
-            pdfsubject={Geant4 geometry of the POWTEX Mantel and endcap detectors}}
+\hypersetup{pdftitle={POWTEX Geant4 Simulation Walkthrough},
+            pdfsubject={Geant4 simulation of the POWTEX Mantel and endcap detectors}}
 
 % ====================================================================
 \begin{document}
 
 \begin{titlepage}
   \vspace*{5cm}
-  {\Huge\bfseries\color{mantelblue} POWTEX Detector Construction\par}
+  {\Huge\bfseries\color{mantelblue} POWTEX Geant4 Simulation\par}
   \vspace{0.4cm}
-  {\LARGE A walkthrough of the Geant4 geometry\par}
+  {\LARGE A walkthrough of the code\par}
   \vspace{1.2cm}
   {\large How the Mantel (Jalousie) detector and the two SUMO endcaps are built:
   materials, configuration, nested shells, gas voxels, assemblies and placement,
@@ -137,7 +137,9 @@ Powtex.cc & Entry point: checks the output folder, deletes old output files, set
 PowtexConstruction.hh/cc & Top-level construction; creates the world and calls the builders \\
 PowtexDetectorMessenger.hh/cc & Macro command \code{/powtex/detector/enableEndcap} \\
 PowtexMaterialsCatalog.hh/cc & All detector materials \\
-DetectorConfig.hh & Geometry parameters (structs), detector IDs, output file paths \\
+DetectorConfig.hh & Geometry parameters (structs) \\
+PowtexShared.hh & Detector IDs, volume-name tags, output file paths, voxel ID; plain C++, also
+  included by the ROOT macros \\
 mantel/MantelDetectorBuilder.hh/cc & Mantel geometry and its lookup-table rows \\
 mantel/MantelVoxelGrid.hh/cc & Mantel gas voxel logical volumes \\
 mantel/MantelLookupTableWriter.hh/cc & Writes \file{MantelLookupTablePowtex.txt} \\
@@ -146,10 +148,10 @@ endcap/SumoWorldCorners.hh/cc & Function returning the 8 world-frame corners of 
 endcap/SumoVoxelGrid.hh/cc & Endcap gas voxels (trilinear cells of those corners) \\
 endcap/SumoLookupTableWriter.hh/cc & Writes \file{SumoLookupTablePowtex.txt} \\
 endcap/SumoWorkbookData.hh & Endcap values from the CDT workbook (generated, do not edit) \\
-SteppingAction.hh/cc & Passes the alpha and $^7$Li steps in gas voxels to \code{EventAction} \\
-EventAction.hh/cc & Sums the energy deposit per gas voxel; writes one line per detected neutron \\
-RunAction.hh/cc & Reports which neutrons of the input file a run simulated \\
-NeutronEventInformation.hh & Number of the event's neutron in the input file \\
+tracking/SteppingAction.hh/cc & Passes the alpha and $^7$Li steps in gas voxels to \code{EventAction} \\
+tracking/EventAction.hh/cc & Sums the energy deposit per gas voxel; writes one line per detected neutron \\
+tracking/RunAction.hh/cc & Reports which neutrons of the input file a run simulated \\
+tracking/NeutronEventInformation.hh & Number of the event's neutron in the input file \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -322,9 +324,10 @@ SumoTypeConfig & One SUMO type: \code{N}, \code{cassettes}, \code{n\_planes},
 \end{tabularx}
 \end{center}
 
-The same header defines the namespace \code{PowtexDetectorIds}: the detector IDs (Mantel 7,
-frontal endcap 8, rear endcap 9), the endcap name tags \code{EF}/\code{ER}, and the paths of
-the three output files.
+It includes \file{PowtexShared.hh}, which defines the namespace \code{PowtexDetectorIds}: the
+detector IDs (Mantel 7, frontal endcap 8, rear endcap 9), the name tags
+\code{MA}/\code{EF}/\code{ER}, the paths of the three output files and the voxel ID
+(\file{docs/voxel\_numbering.md}). It is plain C++, so the ROOT macros include it too.
 
 \begin{lstlisting}
 struct MantelConfig
@@ -570,7 +573,7 @@ strips, along the depth they follow the wire layers (Figure~\ref{fig:grid}).
   191 across the segment: from the centre outward, 96 to 191 in the L half and 95 down to 0
   in the R half; wires from the sample outward (0 to 15). The strip width subtends the
   constant angle \code{dthetaM} seen from the sample, so the voxels widen with depth and
-  away from the centre. Right: the four quadrants and the \code{counter} (cathode side
+  away from the centre. Right: the four quadrants and the \code{plane} (cathode side
   \code{C}) written for each.}
   \label{fig:grid}
 \end{figure}
@@ -810,16 +813,20 @@ where one was placed. \code{MantelLookupTableWriter::Write()} only formats these
 \code{MantelVoxelRecord} rows into \file{data/intermediate\_files/MantelLookupTablePowtex.txt}:
 
 \begin{lstlisting}[style=plain]
-det_ID  sector  100*module+segment  wire  strip  counter     x         y         z
-   7       1          101             0     96      1      458.652  -665.240     3.339
+     id      detector type sector cassette plane strip wire     x          y          z
+70000109600  7  0   0  0  1   96   0     458.652   -665.240      3.339
 \end{lstlisting}
 
-\code{sector} is always 1 for the Mantel; \code{wire} (0--15), \code{strip} (0--191) and
-\code{counter} (cathode side 0 or 1) are the \code{W}, \code{S} and \code{C} of the voxel's
-name; $x, y, z$ are in mm with the sample at the origin. The format string is
+\code{id} is the 11-digit voxel ID made of the next seven columns
+(\file{docs/voxel\_numbering.md}). \code{type} is 0 for the Mantel; \code{sector} is the
+module (0 to \code{no\_modulesM}$-1$, absolute whatever window is built), \code{cassette} the
+segment (0--7); \code{plane} (cathode side 0 or 1), \code{strip} (0--191) and \code{wire}
+(0--15) are the \code{C}, \code{S} and \code{W} of the voxel's name; $x, y, z$ are in mm with
+the sample at the origin. The format string is
 
 \begin{lstlisting}
-const char* outform2 = "%4d  %4d  %4d  %4d   %4d   %4d     %8.3f    %8.3f   %8.3f\n";
+const char* outform2 =
+    "%11lld  %1d  %1d  %2d  %1d  %1d  %3d  %2d   %9.3f  %9.3f  %9.3f\n";
 \end{lstlisting}
 
 The file is deleted at start-up and again at every geometry build, because the writer
@@ -898,12 +905,13 @@ opening (Figure~\ref{fig:sectors}).
 \end{enumerate}
 
 \begin{lstlisting}[style=plain]
-det_ID  sector  module  cassette  wire  strip  side      x          y          z
+     id      detector type sector cassette plane strip wire     x          y          z
 \end{lstlisting}
 
-\code{module} is the SUMO type 1--5; \code{cassette}, \code{wire} and \code{strip} start at
-0; \code{side} is the cathode side 0 or 1. Sector numbers are absolute (1--24), whatever
-window is built. The format string is \code{outform} in \file{EndcapDetectorBuilder.cc}.
+The same columns as the Mantel table. \code{type} is the SUMO type 1--5; \code{sector},
+\code{cassette}, \code{strip} and \code{wire} start at 0; \code{plane} is the cathode side 0
+or 1. Sector numbers are absolute (0--23), whatever window is built. The format string is
+\code{outform} in \file{EndcapDetectorBuilder.cc}.
 
 Setting the environment variable \code{POWTEX\_DUMP\_SOLIDS=<path>} makes the builder also
 write every endcap solid it creates to that file;
@@ -970,22 +978,21 @@ auto field = [&](const char* key) {                  // integer after "_<key>"
 };
 const G4int strip = field("S");
 const G4int wire = field("W");
-const G4int side = field("C");                       // cathode side 0/1
+const G4int plane = field("C");                      // cathode side 0/1
 \end{lstlisting}
 
 \code{atoi} stops at the next \code{\_}, so the fields need no fixed width. Both detectors
-write $\code{voxel} = 100\cdot\code{strip} + \code{wire}$ and the cathode side as
-\code{counter}. The detector is found from the tag in the name (\code{\_MA\_},
+write the voxel ID and its seven fields (detector, type, sector, cassette, plane, strip,
+wire; \file{docs/voxel\_numbering.md}), with the cathode side as \code{plane}. The detector is found from the tag in the name (\code{\_MA\_},
 \code{\_EF\_} or \code{\_ER\_}); the search strings are built from the tag constants in
 \code{PowtexDetectorIds}, so builders and decoder cannot drift apart.
 
-\paragraph{Mantel.} Module and segment follow from the imprint number
-(Section~\ref{sec:pitch}):
+\paragraph{Mantel.} The type is 0. Sector (module) and cassette (segment) follow from the
+imprint number (Section~\ref{sec:pitch}); both start at 0:
 
 \begin{lstlisting}
-mod_no = abs((imp_no - 1) / (fno_segments + 1)) + 1 + fmodule_first;
-seg_no = (imp_no - 1) % (fno_segments + 1);
-sec_no = 1;
+sector = (imp_no - 1) / (fno_segments + 1) + fmodule_first;
+cassette = (imp_no - 1) % (fno_segments + 1) - 1;
 \end{lstlisting}
 
 \paragraph{Endcap.} The fields of
@@ -998,19 +1005,19 @@ follows:
 \toprule
 \bfseries Output column & \bfseries Endcap value \\
 \midrule
-\code{detID} & 8 (frontal) or 9 (rear) \\
-\code{sector} & imprint number + \code{sector\_first\_frontal} or \code{sector\_first\_rear} (absolute, 1--24) \\
-\code{module} & SUMO type \code{T} (1--5) \\
-\code{segment} & cassette \code{K} (0-based) \\
-\code{voxel} & $100\cdot\code{S} + \code{W}$ (strip $\times$ 100 + wire) \\
-\code{counter} & cathode side \code{C} (0 or 1) \\
+\code{detector} & 8 (frontal) or 9 (rear) \\
+\code{type} & SUMO type \code{T} (1--5) \\
+\code{sector} & imprint number $-\,1$ + \code{sector\_first\_frontal} or \code{\_rear} (absolute, 0--23) \\
+\code{cassette} & cassette \code{K} (0-based) \\
+\code{plane} & cathode side \code{C} (0 or 1) \\
+\code{strip}, \code{wire} & \code{S}, \code{W} \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 Each cassette assembly is imprinted once per sector, so its imprint counter counts sectors.
-The counter belongs to the assembly and starts at 1 on each side, hence the added window
-start.
+The counter belongs to the assembly and starts at 1 on each side, hence the subtracted 1
+and the added window start.
 
 \subsection{Which converter layer}
 \label{sec:converter}
@@ -1034,7 +1041,7 @@ One tab-separated line per detected neutron, appended to
 \code{dd} belong to the first step in the detection voxel, whichever fragment makes it:
 
 \begin{lstlisting}[style=plain]
-tof  stepNo  dd  detID  sector  module  segment  voxel  counter  weight  Edep  x  y  z  neutron
+tof stepNo dd id detector type sector cassette plane strip wire weight Edep x y z neutron
 \end{lstlisting}
 
 \begin{center}
@@ -1048,9 +1055,10 @@ tof & global time of the reaction product at the end of the step, in ns, cut to 
   plus the time inside Geant4 \\
 stepNo & number of that step on the reaction product's track \\
 dd & converter layer: 10 cathode, 20 haube lining \\
-detID & 7 Mantel, 8 frontal endcap, 9 rear endcap \\
-sector & always 1 for the Mantel; sector number for the endcaps \\
-module, segment, voxel, counter & detector address, see above \\
+id & voxel ID, 11 digits made of the next seven columns
+  (\file{docs/voxel\_numbering.md}) \\
+detector & 7 Mantel, 8 frontal endcap, 9 rear endcap \\
+type, sector, cassette, plane, strip, wire & detector address, see above \\
 weight & statistical weight of the neutron from VITESS, inherited by the reaction products \\
 Edep & energy deposited in the detection voxel by the alpha and the $^7$Li together,
   summed over all their steps in it, in MeV \\
@@ -1195,8 +1203,8 @@ Endcap shape & CDT workbook, \file{ods\_to\_workbook\_header.py} & regenerate
   \file{SumoWorkbookData.hh} \\
 Material composition & \file{PowtexMaterialsCatalog.cc} & \code{Build()} \\
 Counting gas & \file{PowtexMaterialsCatalog.cc} & \code{gas\_mat\_ = \ldots} \\
-Which steps count & \file{SteppingAction.cc} & \code{UserSteppingAction()} \\
-Detection, volume names & \file{EventAction.cc} & \code{EndOfEventAction()},
+Which steps count & \file{tracking/SteppingAction.cc} & \code{UserSteppingAction()} \\
+Detection, volume names & \file{tracking/EventAction.cc} & \code{EndOfEventAction()},
   \code{WriteDetection()} \\
 Mantel table format & \file{mantel/MantelDetectorBuilder.cc} & \code{outform2} \\
 Endcap table format & \file{endcap/EndcapDetectorBuilder.cc} & \code{outform} \\
