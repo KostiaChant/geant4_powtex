@@ -140,7 +140,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="150" y="45" class="small">+z, beam axis</text>
 <rect x="40" y="58" width="22" height="16" class="hi"/>
 <text x="70" y="71" class="small">one voxel: strip 98, wire 1 (TL or BL)</text>
-<text x="826" y="156" text-anchor="middle" font-weight="bold">counter (C)</text>
+<text x="826" y="156" text-anchor="middle" font-weight="bold">plane (C)</text>
 <text x="798.0" y="180" text-anchor="middle" class="small">L</text>
 <text x="854.0" y="180" text-anchor="middle" class="small">R</text>
 <text x="760" y="223.0" text-anchor="end" class="small">T</text>

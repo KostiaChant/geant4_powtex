@@ -1,0 +1,101 @@
+<svg width="900" height="490" viewBox="0 0 900 490" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+<style>
+svg { color: #222; font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
+text { fill: currentColor; stroke: none; font-size: 15px; }
+.small { font-size: 13px; fill: #555; }
+.head { font-size: 16px; font-weight: bold; }
+.mono { font-family: 'Source Code Pro', 'DejaVu Sans Mono', monospace; font-size: 13px; }
+.ma { fill: #eaf1fa; stroke: #2f6fb5; stroke-width: 1.3; }
+.mafirst { fill: #2f6fb5; fill-opacity: 0.55; stroke: #2f6fb5; stroke-width: 2; }
+.ec { fill: #e9f5ee; stroke: #2e8b57; stroke-width: 1.3; }
+.ecfirst { fill: #2e8b57; fill-opacity: 0.55; stroke: #2e8b57; stroke-width: 2; }
+.cath { stroke: #a5550f; stroke-width: 1.6; }
+.ax { stroke: #999; stroke-width: 1; }
+.arc { stroke: #c46a1a; stroke-width: 1.8; stroke-dasharray: 6 4; }
+.arct { fill: #a5550f; }
+.dir { stroke: #555; stroke-width: 1.3; }
+</style>
+<defs>
+<marker id="ah-num" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#555" stroke="none"/></marker>
+</defs>
+
+<text x="225" y="30" class="head" text-anchor="middle">frontal endcap, cut through the beam axis</text>
+<text x="225" y="50" class="small" text-anchor="middle">rear endcap: the same at z → −z</text>
+<path d="M30,400 H440" class="ax" marker-end="url(#ah-num)"/>
+<text x="385" y="420" class="small">z (beam)</text>
+<path d="M40,410 V80" class="ax" marker-end="url(#ah-num)"/>
+<text x="48" y="92" class="small">r</text>
+<circle cx="40" cy="400" r="3.5" fill="#222" stroke="none"/>
+<text x="48" y="420" class="small">sample</text>
+<polygon points="318.4,356.8 317.4,328.0 392.6,319.0 394.2,356.2" class="ec"/>
+<text x="355.7" y="345.0" text-anchor="middle" font-size="14" font-weight="bold">1</text>
+<polygon points="320.6,321.9 315.8,292.8 392.3,273.6 398.7,312.3" class="ec"/>
+<text x="356.9" y="305.2" text-anchor="middle" font-size="14" font-weight="bold">2</text>
+<polygon points="323.2,285.1 313.9,254.4 391.0,224.6 403.5,264.6" class="ec"/>
+<text x="357.9" y="262.2" text-anchor="middle" font-size="14" font-weight="bold">3</text>
+<polygon points="323.5,244.5 309.4,213.4 387.2,171.2 405.8,211.8" class="ec"/>
+<text x="356.5" y="215.2" text-anchor="middle" font-size="14" font-weight="bold">4</text>
+<polygon points="323.8,198.7 304.3,167.4 382.4,110.4 408.3,152.3" class="ec"/>
+<text x="354.7" y="162.2" text-anchor="middle" font-size="14" font-weight="bold">5</text>
+<text x="160" y="150" class="small">SUMO type</text>
+<path d="M205,155 L334.8,144.4" class="ax"/>
+<path d="M318.4,378.8 L394.2,378.2" class="dir" marker-end="url(#ah-num)"/>
+<text x="356.3" y="398.8" text-anchor="middle" class="small">strip 0 → 15 (away from the sample)</text>
+<path d="M304.4,356.8 L303.4,328.0" class="dir" marker-end="url(#ah-num)"/>
+<text x="298.4" y="342.4" text-anchor="end" class="small">wire 0 → 15</text>
+<text x="298.4" y="359.4" text-anchor="end" class="small">(outward)</text>
+<text x="680" y="30" class="head" text-anchor="middle">cassettes and planes in one SUMO type</text>
+<text x="680" y="50" class="small" text-anchor="middle">SUMO type 3 (4 cassettes), seen from +z, turned so that r points up</text>
+<text x="680" y="90" text-anchor="middle" font-weight="bold">frontal (EF)</text>
+<rect x="724.0" y="105" width="20.0" height="110" class="ec"/>
+<rect x="746.0" y="105" width="20.0" height="110" class="ecfirst"/>
+<text x="734.0" y="135" text-anchor="middle" font-size="11">1</text>
+<text x="756.0" y="135" text-anchor="middle" font-size="11">0</text>
+<text x="745.0" y="233" text-anchor="middle" font-size="13">0</text>
+<rect x="680.0" y="105" width="20.0" height="110" class="ec"/>
+<rect x="702.0" y="105" width="20.0" height="110" class="ec"/>
+<text x="690.0" y="135" text-anchor="middle" font-size="11">1</text>
+<text x="712.0" y="135" text-anchor="middle" font-size="11">0</text>
+<text x="701.0" y="233" text-anchor="middle" font-size="13">1</text>
+<rect x="636.0" y="105" width="20.0" height="110" class="ec"/>
+<rect x="658.0" y="105" width="20.0" height="110" class="ec"/>
+<text x="646.0" y="135" text-anchor="middle" font-size="11">1</text>
+<text x="668.0" y="135" text-anchor="middle" font-size="11">0</text>
+<text x="657.0" y="233" text-anchor="middle" font-size="13">2</text>
+<rect x="592.0" y="105" width="20.0" height="110" class="ec"/>
+<rect x="614.0" y="105" width="20.0" height="110" class="ec"/>
+<text x="602.0" y="135" text-anchor="middle" font-size="11">1</text>
+<text x="624.0" y="135" text-anchor="middle" font-size="11">0</text>
+<text x="613.0" y="233" text-anchor="middle" font-size="13">3</text>
+<path d="M783.0,160 H853.0" class="dir" marker-end="url(#ah-num)"/>
+<text x="783.0" y="182" class="small">next sector</text>
+<text x="577.0" y="233" text-anchor="end" class="small">cassette</text>
+<text x="577.0" y="135" text-anchor="end" class="small">plane</text>
+<text x="680" y="265" text-anchor="middle" font-weight="bold">rear (ER)</text>
+<rect x="614.0" y="280" width="20.0" height="110" class="ec"/>
+<rect x="592.0" y="280" width="20.0" height="110" class="ecfirst"/>
+<text x="624.0" y="310" text-anchor="middle" font-size="11">1</text>
+<text x="602.0" y="310" text-anchor="middle" font-size="11">0</text>
+<text x="613.0" y="408" text-anchor="middle" font-size="13">0</text>
+<rect x="658.0" y="280" width="20.0" height="110" class="ec"/>
+<rect x="636.0" y="280" width="20.0" height="110" class="ec"/>
+<text x="668.0" y="310" text-anchor="middle" font-size="11">1</text>
+<text x="646.0" y="310" text-anchor="middle" font-size="11">0</text>
+<text x="657.0" y="408" text-anchor="middle" font-size="13">1</text>
+<rect x="702.0" y="280" width="20.0" height="110" class="ec"/>
+<rect x="680.0" y="280" width="20.0" height="110" class="ec"/>
+<text x="712.0" y="310" text-anchor="middle" font-size="11">1</text>
+<text x="690.0" y="310" text-anchor="middle" font-size="11">0</text>
+<text x="701.0" y="408" text-anchor="middle" font-size="13">2</text>
+<rect x="746.0" y="280" width="20.0" height="110" class="ec"/>
+<rect x="724.0" y="280" width="20.0" height="110" class="ec"/>
+<text x="756.0" y="310" text-anchor="middle" font-size="11">1</text>
+<text x="734.0" y="310" text-anchor="middle" font-size="11">0</text>
+<text x="745.0" y="408" text-anchor="middle" font-size="13">3</text>
+<path d="M577.0,335 H507.0" class="dir" marker-end="url(#ah-num)"/>
+<text x="507.0" y="357" class="small">next sector</text>
+<text x="828.0" y="408" text-anchor="end" class="small">cassette</text>
+<text x="828.0" y="310" text-anchor="end" class="small">plane</text>
+<text x="450" y="462" class="small" text-anchor="middle">left: outlines through the voxel centres of strips and wires 0 and 15, sector 0, from the lookup table; right: schematic,</text>
+<text x="450" y="480" class="small" text-anchor="middle">cassette 0 / plane 0 filled. Seen from the sample, both endcaps look the same: sectors counter-clockwise, cassettes clockwise</text>
+</svg>
