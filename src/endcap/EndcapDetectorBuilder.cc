@@ -19,6 +19,7 @@
 #include "G4ios.hh"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iomanip>
@@ -134,8 +135,9 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
     for (G4int K = 0; K < n_cassettes; ++K) {
       G4AssemblyVolume* cassette = new G4AssemblyVolume();
-      const G4String sfx = "_" + tag_ + "_T" + std::to_string(sumoT) + "_K" +
-                           std::to_string(K);
+      char sfx_buf[32];
+      std::snprintf(sfx_buf, sizeof(sfx_buf), "_%s_T%d_K%02d", tag_.c_str(), sumoT, K);
+      const G4String sfx = sfx_buf;
 
       // AddPlacedVolume/MakeImprint take a non-const G4Transform3D&, so bind an lvalue.
       auto place = [&](G4LogicalVolume* lv, const G4ThreeVector& c) {

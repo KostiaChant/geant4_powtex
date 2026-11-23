@@ -240,7 +240,7 @@ where:
 					W - wire, from 0
 					C - counter (cathode side), 0 or 1
 
-The other volumes follow the same scheme, `<part>_<MA|EF|ER>[_T<N>_K<k>][_C<c>]`, with the parts `Haube`, `Converter Haube`, `Cathode Substrate`, `Converter Cathode` and `Shielding`; the endcap housing walls add `_plo/_phi` (caps), `_wlo/_whi` (side walls) or `_slo/_shi` (front and back walls).
+The other volumes follow the same scheme, `<part>_<MA|EF|ER>[_T<N>_K<kk>][_C<c>]`, with the parts `Haube`, `Converter Haube`, `Cathode Substrate`, `Converter Cathode` and `Shielding`; the endcap housing walls add `_plo/_phi` (caps), `_wlo/_whi` (side walls) or `_slo/_shi` (front and back walls).
 
 On the Mantel, the imprint number gives the sector (module) and cassette (segment) number of the gas voxel that is entered by the charged particle escaping the Boron layer; on the endcaps it gives the sector. The strip, wire and counter (plane) come from the logical volume name. Together they are part of the information on the detected neutron that is saved in the output ascii file *(myfile_info.txt)* and it will be further processed offline with the help of ROOT scripts.
 

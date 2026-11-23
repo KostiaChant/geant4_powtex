@@ -182,7 +182,7 @@ def reconstruct(mod: SumoType, cfg: Cfg, gap: float, typeN: int, tag: str):
                         [mod.at(sB, cw[i], cp[i]) + sh(sB, i) for i in range(4)])
 
     for K in range(n_planes // 2):  # cassette K holds gas planes 2K and 2K+1
-        sfx = f"_{tag}_T{typeN}_K{K}"
+        sfx = f"_{tag}_T{typeN}_K{K:02d}"
         p_lo, p_hi, P_lo, P_hi = 2 * K / n_planes, (2 * K + 2) / n_planes, 2 * K, 2 * K + 2
         cP, sg, cpn = [P_lo, P_lo, P_hi, P_hi], [1., 1., -1., -1.], [p_lo, p_lo, p_hi, p_hi]
 
@@ -439,7 +439,7 @@ def seams(mod: SumoType, built: dict, rebuilt: dict, typeN: int, tag: str):
 
     for K in range(mod.n_planes // 2):
         for pre in ("Haube", "Converter_Haube"):  # aluminium, then B4C lining
-            base = f"{pre}_{tag}_T{typeN}_K{K}"
+            base = f"{pre}_{tag}_T{typeN}_K{K:02d}"
             walls = {wall: measurable(base + wall) for wall in WALLS}
             for cap, dP, sgn in CAPS:
                 C = measurable(base + cap)
