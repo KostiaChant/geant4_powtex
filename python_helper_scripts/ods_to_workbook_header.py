@@ -2,7 +2,7 @@
 ``POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods``: per SUMO type the 8 local corners,
 the SUMO type origin and the Xs/Ys/Zs axis points, copied unchanged (only the corner order is
 canonical, see below). ``SumoWorldCorners.cc`` turns them into world corners, with the SUMO type
-type rotation made orthonormal by CLHEP's rectify().
+rotation made orthonormal by CLHEP's rectify().
 
 Self-contained: needs only numpy and the standard library (e.g. the ``cxx_geant4`` env).
 

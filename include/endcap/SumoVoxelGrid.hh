@@ -11,7 +11,7 @@
 //   point r(s,w,p) is evaluated by LocalCorner().
 // cassette K occupies planes {2K, 2K+1} straddling its central cathode.
 //
-// Because the SUMO type's front (V) and back (H) corner faces are parallel planes, 
+// Because the SUMO type's front (V) and back (H) corner faces are parallel planes,
 // choosing the SUMO type-local z-axis along
 // their common normal n makes every voxel's two strip-faces lie at constant,
 // parallel local z — exactly G4GenericTrap's requirement — so the trilinear
@@ -57,11 +57,11 @@ class G4Material;
 class SumoVoxelGrid
 {
   public:
-    /// @param typeConfig  configuration for this SUMO type, specifying 
+    /// @param typeConfig  configuration for this SUMO type, specifying
     ///                    the number of cassettes and anode planes.
     /// @param corners     the SUMO type's 8 world corners (SumoWorldCorners), units applied
     /// @param sumoT       human-readable SUMO type 1..5 (used in volume names)
-    /// @param tag         EventAction tag, "EF" (forward) or "ER" (rear)
+    /// @param tag         EventAction tag, "EF" (frontal) or "ER" (rear)
     /// @param cassette_gap  air gap between neighbouring cassettes' Haube walls
     SumoVoxelGrid(const SumoTypeConfig& typeConfig,
                   const std::array<G4ThreeVector, 8>& corners, G4int sumoT,
@@ -124,7 +124,7 @@ class SumoVoxelGrid
 
   private:
     /// Returns the world position of the c-th corner.
-    G4ThreeVector WorldCorner(G4int c) const { return corners_[c]; } 
+    G4ThreeVector WorldCorner(G4int c) const { return corners_[c]; }
 
     /// Unit normal of the near-planar quad `q` (diagonal cross product), oriented
     /// along `toward`.
