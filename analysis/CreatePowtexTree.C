@@ -15,7 +15,7 @@
 #include <string>
 #include <cstring>
 #include <limits>
-#include "../include/analysis_paths.h"
+#include "../include/PowtexShared.hh"
 
 using namespace std;
 
@@ -27,21 +27,23 @@ void CreatePowtexTree()
      TTree* t=new TTree("powtex_ev","powtex_ev");
      
      Double_t posx,posy,posz,energy,weight;
-     Int_t ss_no,module,voxel,scopy,seg,coat,step_no,sec_no;
+     Int_t detector,type,sector,cassette,plane,strip,wire,coat,step_no;
      ULong64_t tof;
-     Long64_t neutron;
+     Long64_t id,neutron;
 
      // see below the description of the variables 
      
      t->Branch("tof",&tof,"tof/l");
      t->Branch("step_no",&step_no,"step_no/I");
      t->Branch("coat",&coat,"coat/I");
-     t->Branch("ss_no",&ss_no,"ss_no/I");
-     t->Branch("sec_no",&sec_no,"sec_no/I");
-     t->Branch("module",&module,"module/I");
-     t->Branch("seg",&seg,"seg/I");
-     t->Branch("voxel",&voxel,"voxel/I");
-     t->Branch("scopy",&scopy,"scopy/I");
+     t->Branch("id",&id,"id/L");
+     t->Branch("detector",&detector,"detector/I");
+     t->Branch("type",&type,"type/I");
+     t->Branch("sector",&sector,"sector/I");
+     t->Branch("cassette",&cassette,"cassette/I");
+     t->Branch("plane",&plane,"plane/I");
+     t->Branch("strip",&strip,"strip/I");
+     t->Branch("wire",&wire,"wire/I");
      t->Branch("energy",&energy,"energy/D");
      t->Branch("weight",&weight,"weight/D");
      t->Branch("posx",&posx,"posx/D");
@@ -58,7 +60,7 @@ void CreatePowtexTree()
 
 	fstream fin;
 
-     fin.open(kHitsFile);  
+     fin.open(PowtexDetectorIds::kHitsFile);  
      
      cout<<"    "<<endl;
      
@@ -89,23 +91,26 @@ void CreatePowtexTree()
         	}
 
         // #TODO decide what to do with the blank or truncated lines
-        // if (row.size() < 14) continue;   // blank or truncated line
+        // if (row.size() < 17) continue;   // blank or truncated line
 
 	    tof=stol(row[0]);
         step_no=stod(row[1]);           // step number of the track
         coat=stod(row[2]);           // event origin =10 if cathode, =20 if housing 
-        ss_no=stod(row[3]);           //  sumo number 
-        sec_no=stod(row[4]);         // sector number, needed for HR and SANS
-        module=stod(row[5]);           //  Mantel module number; SUMO type 1..5 on the endcaps
-        seg=stod(row[6]);     // position of the segment in the module: =4 ==> upper half, =3 ==>lower half
-        voxel=stod(row[7]);            // strip*100 + wire
-        scopy=stod(row[8]);          // cathode side 0/1
-        weight=stod(row[9]);       // weight detected neutron, from McStas
-	    energy=stod(row[10]);       // energy reaction product
-        posx=stod(row[11]);
-        posy=stod(row[12]);
-        posz=stod(row[13]);
-        neutron=stoll(row.at(14));     // the neutron's number in the input file (1-based)
+        // voxel ID and its fields, see docs/voxel_numbering.md
+        id=stoll(row[3]);
+        detector=stoi(row[4]);       // 7 Mantel, 8 frontal endcap, 9 rear endcap
+        type=stoi(row[5]);           // 0 Mantel, SUMO type 1..5 on the endcaps
+        sector=stoi(row[6]);         // position around the beam, 0-based
+        cassette=stoi(row[7]);       // Mantel segment or endcap cassette, 0-based
+        plane=stoi(row[8]);          // cathode side 0/1
+        strip=stoi(row[9]);
+        wire=stoi(row[10]);
+        weight=stod(row[11]);       // weight detected neutron, from McStas
+	    energy=stod(row[12]);       // energy reaction product
+        posx=stod(row[13]);
+        posy=stod(row[14]);
+        posz=stod(row[15]);
+        neutron=stoll(row.at(16));     // the neutron's number in the input file (1-based)
 
 	  //	  cout<<"tof ="<<tof<<"posx ="<<posx<<endl;
 		t->Fill();
