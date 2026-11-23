@@ -35,7 +35,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <!-- Construct() -->
 <rect x="200" y="163" width="420" height="115" rx="8" class="box"/>
 <text x="220" y="190" class="title mono">PowtexConstruction::Construct()</text>
-<text x="220" y="216">delete both lookup tables (the writers append)</text>
+<text x="220" y="216">delete both lookup tables (the writer appends)</text>
 <text x="220" y="240" class="mono">PowtexMaterialsCatalog::Build()</text>
 <text x="220" y="264">world: 10 m cube of vacuum</text>
 
@@ -53,8 +53,8 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="38" y="482">4  segment assembly ← shells + gas voxels</text>
 <text x="38" y="508">5  module assembly ← <tspan class="mono">nM</tspan> segments</text>
 <text x="38" y="534">6  <tspan class="mono">MakeImprint()</tspan> once per module in window</text>
-<text x="38" y="560">7  compose transforms → <tspan class="mono">MantelVoxelRecord</tspan></text>
-<text x="55" y="583" class="small">rows for MantelLookupTableWriter</text>
+<text x="38" y="560">7  compose transforms → <tspan class="mono">VoxelRecord</tspan></text>
+<text x="55" y="583" class="small">rows for WriteLookupTable()</text>
 </g>
 
 <!-- Endcap builder -->
@@ -68,8 +68,8 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="505" y="476">haube walls with B₄C lining</text>
 <text x="488" y="504">4  one <tspan class="mono">G4AssemblyVolume</tspan> per cassette</text>
 <text x="488" y="530">5  <tspan class="mono">MakeImprint()</tspan> once per sector in window</text>
-<text x="488" y="556">6  voxel centres → <tspan class="mono">SumoVoxelRecord</tspan></text>
-<text x="505" y="579" class="small">rows for SumoLookupTableWriter</text>
+<text x="488" y="556">6  voxel centres → <tspan class="mono">VoxelRecord</tspan></text>
+<text x="505" y="579" class="small">rows for WriteLookupTable()</text>
 </g>
 
 <path d="M225,593 V625" class="mantel" marker-end="url(#ah-flow)"/>

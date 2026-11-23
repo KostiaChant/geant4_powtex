@@ -8,7 +8,7 @@
 // Usage: root -l -q 'analysis/ReadLookupTables.C()'
 // Run this from the project root directory.
 // Reads the Mantel and the endcap lookup tables written by Powtex
-// (MantelLookupTableWriter / SumoLookupTableWriter) into one tree, lookup_tree in
+// (WriteLookupTable in src/LookupTableWriter.cc) into one tree, lookup_tree in
 // powtex_lookup.root. Both files have the same columns:
 //   id detector type sector cassette plane strip wire x y z
 // A file is absent when its detector is disabled; it is then skipped.
