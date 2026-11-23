@@ -99,7 +99,7 @@ detectors.
 | detector | `_MA_` in the volume name | `_EF_` / `_ER_` in the volume name |
 | type | always 0 | `_T<N>` |
 | sector | (`YY` − 1) / (`nM` + 1) + window start, integer division | `YY` − 1 + window start |
-| cassette | (`YY` − 1) mod (`nM` + 1) − 1 | `_K<k>` |
+| cassette | (`YY` − 1) mod (`nM` + 1) − 1 | `_K<kk>` |
 | plane, strip, wire | `_C<c>`, `_S<s>`, `_W<w>` | `_C<c>`, `_S<s>`, `_W<w>` |
 
 `YY` is the imprint number in the physical volume name `av_XX_impr_YY_<logical name>_pv_ZZ`
