@@ -17,6 +17,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 WORKBOOK_HH = ROOT / "include" / "endcap" / "SumoWorkbookData.hh"
 CONFIG_HH = ROOT / "include" / "DetectorConfig.hh"
+SHARED_HH = ROOT / "include" / "PowtexShared.hh"
 
 UNIT = {"um": 1e-3, "mm": 1.0}
 NUM = r"\d+\.?\d*(?:[eE][+-]?\d+)?"  # C++ literal, incl. scientific notation
@@ -132,7 +133,10 @@ def read_layout() -> Layout:
         return float(number(sumo, rf"{name}\s*=\s*(-?{NUM})\s*\*\s*deg\s*;", f"SumoConfig::{name}"))
 
     def det_id(name):
-        return int(number(txt, rf"{name}\s*=\s*(\d+)\s*;", f"PowtexDetectorIds::{name}"))
+        m = re.search(rf"{name}\s*=\s*(\d+)\s*;", SHARED_HH.read_text())
+        if not m:
+            sys.exit(f"{SHARED_HH}: could not read PowtexDetectorIds::{name}")
+        return int(m.group(1))
 
     return Layout(count("n_strips"), count("n_wires"), degrees("phi_start"),
                   degrees("phi_step"), det_id("kEndcapFrontal"), det_id("kEndcapRear"))
