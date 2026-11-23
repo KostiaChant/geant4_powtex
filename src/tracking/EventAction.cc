@@ -80,7 +80,7 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
   const G4String str_vol = volume->GetName();
   const G4String vname = volume->GetLogicalVolume()->GetName();
 
-  G4int ss_no = 0, mod_no = 0, seg_no = 0, sec_no = 0;
+  G4int detector = 0, type = 0, sector = 0, cassette = 0;
 
   // Imprint number YY from the physical-volume name av_XX_impr_YY_<logical name>_pv_ZZ.
   const G4int pos3 = str_vol.find("_", 9);
@@ -95,7 +95,7 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
   };
   const G4int strip = field("S");
   const G4int wire = field("W");
-  const G4int side = field("C");  // cathode side (gas bank) 0/1
+  const G4int plane = field("C");  // cathode side (gas bank) 0/1
 
   // Detector tags as volume-name needles, built once from the shared tag constants so
   // the builders and this decoder cannot drift apart.
@@ -107,41 +107,42 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
   const G4bool is_rear_endcap = vname.find(rear_needle) != G4String::npos;
 
   if (vname.find(mantel_needle) != G4String::npos) {  // Mantel
-    ss_no = PowtexDetectorIds::kMantel;
-    // Convert linear imprint index into module and segment ids.
+    detector = PowtexDetectorIds::kMantel;
+    type = PowtexDetectorIds::kMantelType;
+    // Convert the linear imprint index into sector (ring module) and cassette (segment).
     // One module imprint advances the counter (fno_segments + 1) times: once
     // for the module-level call, then once per nested segment assembly, since
     // G4AssemblyVolume::MakeImprint increments the PARENT assembly's counter on
-    // each recursion. The counter is local to the build, so add module_first
-    // to get the absolute module number.
-    mod_no = abs((imp_no - 1) / (fno_segments + 1)) + 1 + fmodule_first;
-    seg_no = (imp_no - 1) % (fno_segments + 1);  // segment number
-    sec_no = 1;                                  // the ring is counted by mod_no
+    // each recursion, so (imp_no - 1) % (fno_segments + 1) runs 1..fno_segments for
+    // the segments. The counter is local to the build, so add module_first
+    // to get the absolute sector.
+    sector = (imp_no - 1) / (fno_segments + 1) + fmodule_first;
+    cassette = (imp_no - 1) % (fno_segments + 1) - 1;
   } else if (is_frontal_endcap || is_rear_endcap) {  // SUMO endcap
-    ss_no = is_frontal_endcap ? PowtexDetectorIds::kEndcapFrontal
-                              : PowtexDetectorIds::kEndcapRear;
+    detector = is_frontal_endcap ? PowtexDetectorIds::kEndcapFrontal
+                                 : PowtexDetectorIds::kEndcapRear;
     // One assembly per cassette, imprinted once per slot in that endcap's
     // sector window; the cassette index comes from the name (_K).
     // G4AssemblyVolume's imprint counter is a per-assembly member, so YY runs
     // 1..sector_count_ locally on each side and carries no window offset --
-    // add the side's first slot to get the absolute sector.
-    mod_no = field("T");  // SUMO type 1..5
-    seg_no = field("K");  // cassette index (0-based)
-    sec_no = imp_no + (is_rear_endcap ? fsector_first_rear : fsector_first_frontal);
+    // add the side's first slot to get the absolute 0-based sector.
+    type = field("T");      // SUMO type 1..5
+    cassette = field("K");  // cassette index (0-based)
+    sector = imp_no - 1 + (is_rear_endcap ? fsector_first_rear : fsector_first_frontal);
   }
-  const G4int vox_no = strip * 100 + wire;
+  const long long id =
+      PowtexDetectorIds::VoxelId(detector, type, sector, cassette, plane, strip, wire);
 
   const unsigned long long tof = visit.firstStepEndTime / ns;
 
   std::ofstream myfile(PowtexDetectorIds::kHitsFile, std::ios::out | std::ios::app);
   // Output columns:
-  // tof, stepNo, dd, detType, sector, module (Mantel module or SUMO type), segment
-  // (Mantel segment or cassette), voxel (strip*100 + wire), cathode side, weight,
+  // tof, stepNo, dd, id, detector, type, sector, cassette, plane, strip, wire, weight,
   // energyDeposit, posX, posY, posZ, neutronNumber
   myfile << tof << "\t" << visit.firstStepNumber << "\t" << visit.converterTag << "\t"
-         << ss_no << "\t" << sec_no << "\t" << mod_no << "\t" << seg_no << "\t"
-         << vox_no << "\t" << side << "\t" << visit.weight << "\t"
-         << visit.energyDeposit << "\t" << visit.firstStepEndPosition.x() << "\t"
-         << visit.firstStepEndPosition.y() << "\t" << visit.firstStepEndPosition.z() << "\t"
-         << neutronNumber << std::endl;
+         << id << "\t" << detector << "\t" << type << "\t" << sector << "\t"
+         << cassette << "\t" << plane << "\t" << strip << "\t" << wire << "\t"
+         << visit.weight << "\t" << visit.energyDeposit << "\t"
+         << visit.firstStepEndPosition.x() << "\t" << visit.firstStepEndPosition.y() << "\t"
+         << visit.firstStepEndPosition.z() << "\t" << neutronNumber << std::endl;
 }

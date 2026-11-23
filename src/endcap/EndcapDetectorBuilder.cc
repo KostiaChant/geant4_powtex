@@ -289,8 +289,8 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       //
       // j is the LOCAL imprint ordinal — G4AssemblyVolume::fImprintsCounter is a per-assembly
       // member, so it restarts at 1 for every cassette and knows nothing about the window.
-      // i is the ABSOLUTE ring slot, and i+1 is the sector number recorded; EventAction
-      // recovers it as imprint + sector_first.
+      // i is the ABSOLUTE ring slot and the sector number recorded; EventAction
+      // recovers it as imprint - 1 + sector_first.
       for (G4int j = 0; j < sector_count_; ++j) {
         const G4int i = sector_first_ + j;
         const G4double phi_i = config_.phi_start + i * config_.phi_step;
@@ -307,7 +307,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
           for (G4int W = 0; W < nW; ++W)
             for (G4int side = 0; side < 2; ++side) {
               const G4ThreeVector pos = Rfull * grid.Center(K, S, W, side) + trans;
-              records.push_back({det_id_, i + 1, sumoT, K, W, S, side,
+              records.push_back({det_id_, sumoT, i, K, side, S, W,
                                  pos.x() / mm, pos.y() / mm, pos.z() / mm});
             }
       }
@@ -316,7 +316,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
   // Write the SUMO lookup table (appended; both endcaps share the file).
   const char* outform =
-      "%4d  %4d  %4d  %4d  %4d  %4d  %4d   %9.3f  %9.3f  %9.3f\n";
+      "%11lld  %1d  %1d  %2d  %1d  %1d  %3d  %2d   %9.3f  %9.3f  %9.3f\n";
   SumoLookupTableWriter writer(outform);
   writer.Write(PowtexDetectorIds::kSumoLookupTableFile, records);
 }

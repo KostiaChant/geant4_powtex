@@ -361,16 +361,11 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   //
   // A segment is a WEDGE: the haube is 2*Alx1 = 15.2 mm thick at its inner face and
   // 2*Alx2 = 22.8 mm at its outer face. Thickness and available arc both grow with
-  // radius, but not at the same rate, so one radius binds — the outer one. Checking
-  // the fit at seg_middle instead (as this did until 2026-08-13, via
-  // asin((distY_seg + seg_dist)/seg_middle)) permits a pitch that overlaps further
-  // out: at 1.125 deg the outer arc is 20.71 mm for a 22.8 mm wedge, which
-  // macros/check_mantel_overlaps.mac reports as a 151 um haube-to-haube overlap.
-  //
-  // The old form nevertheless produced a usable 1.24915 deg, because an overstated
-  // distY_seg and an oversized seg_dist happened to cancel into roughly the right
-  // answer. Stating the real constraint keeps that pitch (1.24913 deg) while making
-  // seg_dist mean what its name says: the air gap where the walls are closest.
+  // radius, but not at the same rate, so one radius binds — the outer one. A pitch that
+  // fits at a smaller radius (e.g. seg_middle) overlaps further out: at 1.125 deg the
+  // outer arc is 20.71 mm for a 22.8 mm wedge, which macros/check_mantel_overlaps.mac
+  // reports as a 151 um haube-to-haube overlap. seg_dist is therefore the air gap at
+  // the outer face, where the walls are closest; the result is 1.24913 deg.
   const G4double r_outer = config_.dist_det + 2 * Alz;
   const G4double seg_thick_outer = 2 * Alx2;
   G4double st_angle = asin((seg_thick_outer + config_.seg_dist) / r_outer) * 180 / M_PI;
@@ -443,12 +438,11 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
       for (const LocalVoxel& v : localVoxels) {
         const G4ThreeVector centre = (moduleSegment * v.transform).getTranslation();
         records.push_back({PowtexDetectorIds::kMantel,
-                           1,
-                           module_first_ + static_cast<G4int>(m) + 1,
-                           static_cast<G4int>(s) + 1,
-                           v.wire,
-                           v.strip,
+                           module_first_ + static_cast<G4int>(m),
+                           static_cast<G4int>(s),
                            v.side,
+                           v.strip,
+                           v.wire,
                            centre.x() / mm,
                            centre.y() / mm,
                            centre.z() / mm});
@@ -456,10 +450,11 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
     }
   }
 
-  // Checked 2026-08-13 against the volumes Geant4 actually imprinted, read back through
-  // G4AssemblyVolume::GetVolumesIterator(): 1425408 placed gas volumes, 1425408 records,
-  // worst coordinate difference 0 mm. Re-run that comparison if this loop is changed.
-  const char* outform2 = "%4d  %4d  %4d  %4d   %4d   %4d     %8.3f    %8.3f   %8.3f\n";
+  // These centres equal the placed gas volumes exactly (compared through
+  // G4AssemblyVolume::GetVolumesIterator(): same count, 0 mm difference). Repeat that
+  // comparison after changing this loop.
+  const char* outform2 =
+      "%11lld  %1d  %1d  %2d  %1d  %1d  %3d  %2d   %9.3f  %9.3f  %9.3f\n";
   MantelLookupTableWriter writer(outform2);
   writer.Write(PowtexDetectorIds::kMantelLookupTableFile, records);
 
