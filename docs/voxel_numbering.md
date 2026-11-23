@@ -2,7 +2,7 @@
 
 Every gas voxel of the Mantel and of the two endcaps has one 11-digit **voxel ID**. The
 simulation writes it in `myfile_info.txt` (one line per detected neutron) and in both lookup
-tables; the ROOT analysis finds a voxel's centre by it, and `detections.csv` lists it. This
+tables; the ROOT analysis finds a voxel's centre by it, and `detections.csv` lists it (column `voxel_id`). This
 page defines the ID and where each of its numberings starts.
 
 ## The ID
