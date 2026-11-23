@@ -14,7 +14,7 @@ PY="mamba run -n cxx_geant4 python"
 | Script | What it does | Prints |
 |---|---|---|
 | `ods_to_workbook_header.py` | CDT workbook → `include/endcap/SumoWorkbookData.hh` (workbook values the C++ builds from). Self-contained on purpose | — |
-| `read_headers.py` | Reads `SumoWorkbookData.hh` (and computes its 40 world corners) and `DetectorConfig.hh` for the endcap checks | — |
+| `read_headers.py` | Reads `SumoWorkbookData.hh` (and computes its 40 world corners), `DetectorConfig.hh` and the detector IDs in `PowtexShared.hh` for the endcap checks | — |
 | `check_wall_closure.py` | Compares the endcap solids the C++ built (`SumoSolidDump.txt`) with solids rebuilt from the corners, then measures wall-to-cap seams and wall corners on the built solids | PASS / FAIL |
 | `verify_constant_thickness.py` | Endcap walls and gaps have the intended thickness everywhere (the numbers behind `docs/thickness_proof.md`) | AUDIT PASSED / FAILED |
 | `sumo_voxel_map.py` | Recomputes every endcap voxel centre from the workbook (or the header, without it) and compares it with `SumoLookupTablePowtex.txt` | PASS / FAIL |

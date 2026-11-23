@@ -92,8 +92,8 @@ def reference_centres(corners: dict[str, np.ndarray], n_planes: int, layout) -> 
 
 
 def sector_rotation(det_id: int, sector: int, layout) -> np.ndarray:
-    """EndcapDetectorBuilder's Rsec for a recorded sector number (= ring slot + 1)."""
-    phi = np.radians(layout.phi_start + (sector - 1) * layout.phi_step)
+    """EndcapDetectorBuilder's Rsec for a recorded sector number (= ring slot, 0-based)."""
+    phi = np.radians(layout.phi_start + sector * layout.phi_step)
     c, s = np.cos(phi), np.sin(phi)
     rotation = np.array([[c, s, 0.], [-s, c, 0.], [0., 0., 1.]])  # Rz(-phi)
     if det_id == layout.rear_det_id:
@@ -129,9 +129,10 @@ def main() -> int:
     voxels_per_sector = sum(c[..., 0].size for c in centres)
 
     table = np.loadtxt(LOOKUP_TABLE, ndmin=2)
-    # Columns: detID sector type cassette wire strip counter x y z
-    det_id, sector, sumo_type, cassette, wire, strip, counter = table[:, :7].astype(int).T
-    plane = 2 * cassette + counter
+    # Columns: id detector type sector cassette plane strip wire x y z, where plane is the
+    # cathode side 0/1; anode plane = 2 * cassette + plane
+    det_id, sumo_type, sector, cassette, side, strip, wire = table[:, 1:8].astype(int).T
+    plane = 2 * cassette + side
     predicted = np.full((len(table), 3), np.nan)
     failed = False
     for d, s in sorted(set(zip(det_id, sector))):
@@ -148,7 +149,7 @@ def main() -> int:
         for m in range(1, 6):
             sel = rows & (sumo_type == m)
             predicted[sel] = centres[m - 1][strip[sel], wire[sel], plane[sel]] @ rotation.T
-    residual = np.linalg.norm(predicted - table[:, 7:10], axis=1)
+    residual = np.linalg.norm(predicted - table[:, 8:11], axis=1)
 
     print(f"\n{'endcap':<8} {'sectors':<10} {'SUMO':>4} {'voxels':>7} {'max |d| [mm]':>13} "
           f"{'limit [mm]':>11}")
@@ -165,7 +166,7 @@ def main() -> int:
     worst = np.nanargmax(excess)
     if not excess[worst] <= 0:
         print(f"\nlargest excess {excess[worst]:.4f} mm over the limit, at table row "
-              f"{worst + 1}: {' '.join(str(int(x)) for x in table[worst, :7])}")
+              f"{worst + 1}: {' '.join(str(int(x)) for x in table[worst, :8])}")
         failed = True
     if failed:
         print("\nFAIL: the lookup table does not match the voxel map computed here "
