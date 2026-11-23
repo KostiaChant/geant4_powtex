@@ -3,7 +3,7 @@
 //******************************************************************************
 #include "mantel/MantelVoxelGrid.hh"
 
-#include "DetectorConfig.hh"
+#include "PowtexShared.hh"
 
 #include "G4Box.hh"
 #include "G4Colour.hh"
