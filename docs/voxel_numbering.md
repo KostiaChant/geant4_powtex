@@ -98,9 +98,18 @@ detectors.
 |---|---|---|
 | detector | `_MA_` in the volume name | `_EF_` / `_ER_` in the volume name |
 | type | always 0 | `_T<N>` |
-| sector | imprint number `YY` of the physical volume (see the root `CLAUDE.md`, "Volume Naming and Decoding") | imprint number `YY` − 1 + window start |
-| cassette | imprint number `YY` | `_K<k>` |
+| sector | (`YY` − 1) / (`nM` + 1) + window start, integer division | `YY` − 1 + window start |
+| cassette | (`YY` − 1) mod (`nM` + 1) − 1 | `_K<k>` |
 | plane, strip, wire | `_C<c>`, `_S<s>`, `_W<w>` | `_C<c>`, `_S<s>`, `_W<w>` |
+
+`YY` is the imprint number in the physical volume name `av_XX_impr_YY_<logical name>_pv_ZZ`
+that `G4AssemblyVolume::MakeImprint()` gives every placed voxel; it starts at 1. On the
+endcaps each cassette is one assembly, imprinted once per sector, so `YY` counts the sectors.
+On the Mantel one module imprint advances `YY` `nM` + 1 times (`nM` = 8 segments per module,
+`MantelConfig`): once for the module, then once for each nested segment assembly, since
+`MakeImprint` advances the counter of the parent assembly. The window start is the first
+sector built (`module_first` on the Mantel, `sector_first_frontal` / `sector_first_rear` on the
+endcaps): `YY` restarts at 1 in every build, however few sectors it covers.
 
 `EventAction::WriteDetection` (`src/tracking/EventAction.cc`) decodes a detection;
 `MantelDetectorBuilder` and `EndcapDetectorBuilder` fill the lookup tables from the same
