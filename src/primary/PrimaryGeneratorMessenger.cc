@@ -11,9 +11,9 @@
 //   - Interactive G4 session (g4_prompt >)
 //
 
-#include "PrimaryGeneratorMessenger.hh"
+#include "primary/PrimaryGeneratorMessenger.hh"
 
-#include "PrimaryGenerator.hh"
+#include "primary/PrimaryGenerator.hh"
 #include "G4ApplicationState.hh"
 #include "G4UIcmdWithAString.hh"
 #include "G4UIdirectory.hh"
