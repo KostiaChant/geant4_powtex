@@ -4,8 +4,8 @@
 // Main entry point for primary particle generation pipeline
 // ============================================================================
 //
-#include "PrimaryGeneratorAction.hh"
-#include "PrimaryGenerator.hh"
+#include "primary/PrimaryGeneratorAction.hh"
+#include "primary/PrimaryGenerator.hh"
 
 //============================================================================
 // Constructor: Initialize generator and apply command-line configuration

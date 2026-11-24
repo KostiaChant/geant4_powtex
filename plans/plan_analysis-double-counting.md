@@ -176,7 +176,7 @@ be confirmed (see [Decisions still needed](#decisions-still-needed)).
 
 The earlier version proposed grouping per Geant4 **event**, on the grounds that a neutron is
 captured at most once. That assumption is wrong for this code: `PrimaryGenerator::GeneratePrimaryVertex`
-(`src/PrimaryGenerator.cc:98-225`, loop at `:131`) reads the **entire input file** and adds every neutron as a
+(`src/primary/PrimaryGenerator.cc:98-225`, loop at `:131`) reads the **entire input file** and adds every neutron as a
 separate primary vertex to a single event, and `macros/run.mac` runs `/run/beamOn 1`
 (`macros/trajectories_detected.mac:10-15` documents this). A per-event grouping would merge all
 neutrons of the run into one.

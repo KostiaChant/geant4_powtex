@@ -3,7 +3,7 @@
 // 1.00 IS, FRM2  
 // ********************************************************************
 //
-#include "PrimaryGenerator.hh"
+#include "primary/PrimaryGenerator.hh"
 #include "G4PrimaryParticle.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4PhysicalConstants.hh"
