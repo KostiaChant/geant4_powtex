@@ -39,7 +39,7 @@ void CreatePowtexTree()
   //   weight   neutron weight from VITESS
   //   energy   energy deposited by the alpha and 7Li in the detection voxel, MeV
   //   posx, posy, posz  end point of the reaction product's first step in the voxel, mm
-  //   neutron  the neutron's number in the input file, 1-based
+  //   neutron  1-based count of the neutron among the data lines of the input file
   // A line that does not match is skipped with a warning by ReadFile.
   const Long64_t nLines = tree->ReadFile(
       inputFile.c_str(),

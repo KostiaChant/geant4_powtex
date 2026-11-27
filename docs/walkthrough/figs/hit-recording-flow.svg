@@ -95,14 +95,14 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <rect x="20" y="650" width="290" height="100" rx="6" class="mantel" stroke-width="2"/>
 <text x="36" y="673" class="mantel-t">Mantel, detector 7, type 0</text>
 <text x="36" y="695">sector, cassette ← YY</text>
-<text x="36" y="716">strip ← S,  wire ← W,  plane ← C</text>
+<text x="36" y="716">strip ← S,  wire ← W,  plane ← P</text>
 
 <!-- Endcap decode -->
 <rect x="350" y="650" width="300" height="100" rx="6" class="endcap" stroke-width="2"/>
 <text x="366" y="673" class="endcap-t">Endcap, detector 8 (EF) or 9 (ER)</text>
 <text x="366" y="695">sector ← YY − 1 + sector_first</text>
-<text x="366" y="716">type ← T,  cassette ← K</text>
-<text x="366" y="737">strip ← S,  wire ← W,  plane ← C</text>
+<text x="366" y="716">type ← T,  cassette ← C</text>
+<text x="366" y="737">strip ← S,  wire ← W,  plane ← P</text>
 
 <path d="M165,750 V770 H330 M500,750 V770 H330 M330,770 V782" marker-end="url(#ah-hit)"/>
 

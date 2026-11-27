@@ -146,13 +146,13 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="760" y="223.0" text-anchor="end" class="small">T</text>
 <text x="760" y="279.0" text-anchor="end" class="small">B</text>
 <rect x="770" y="190" width="56" height="56" fill="#eaf1fa" class="q"/>
-<text x="798.0" y="223.0" text-anchor="middle" xml:space="preserve">C1 TL</text>
+<text x="798.0" y="223.0" text-anchor="middle" xml:space="preserve">P1 TL</text>
 <rect x="826" y="190" width="56" height="56" fill="#fbf0e4" class="q"/>
-<text x="854.0" y="223.0" text-anchor="middle" xml:space="preserve">C1 TR</text>
+<text x="854.0" y="223.0" text-anchor="middle" xml:space="preserve">P1 TR</text>
 <rect x="770" y="246" width="56" height="56" fill="#eaf1fa" class="q"/>
-<text x="798.0" y="279.0" text-anchor="middle" xml:space="preserve">C0 BL</text>
+<text x="798.0" y="279.0" text-anchor="middle" xml:space="preserve">P0 BL</text>
 <rect x="826" y="246" width="56" height="56" fill="#fbf0e4" class="q"/>
-<text x="854.0" y="279.0" text-anchor="middle" xml:space="preserve">C0 BR</text>
+<text x="854.0" y="279.0" text-anchor="middle" xml:space="preserve">P0 BR</text>
 <text x="826" y="330" text-anchor="middle" class="small">T, B: gas bank on either</text>
 <text x="826" y="348" text-anchor="middle" class="small">side of the cathode</text>
 </svg>

@@ -10,10 +10,10 @@ The analysis workflow converts raw Geant4 simulation output into calibrated phys
 
 The simulation can have the Mantel detector, either SUMO endcap (frontal/rear), or any
 combination enabled (`PowtexDetectorConfig` in `include/DetectorConfig.hh`). The Mantel and the
-endcaps write separate lookup tables with the same columns; one macro reads both into one tree,
-and a table missing because its detector was disabled is skipped rather than treated as an error.
+endcaps write separate lookup tables with the same columns. One macro reads both into one tree.
+If detector was disabled, the missing lookup table will be skipped rather than treated as an error
 
-Every voxel is named by one 11-digit **voxel ID** `D T SE C P STR WI` (detector, type, sector,
+Every voxel is described by a unique 11-digit **voxel ID**: `D T SE C P STR WI` (detector, type, sector,
 cassette, plane, strip, wire), the same for the Mantel and the endcaps. The ID, its fields and where
 each numbering starts are described in [docs/voxel_numbering.md](../docs/voxel_numbering.md).
 
