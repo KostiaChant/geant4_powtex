@@ -67,7 +67,12 @@ In the real detector the common cathode separating the two wire counters in the 
 
 **Generation of the voxel lookup table**
 
-In order to convert the data from the TOF space to the wavelength space one needs to know the precise location in the coordinate space of the voxel in which the neutron was detected. The MantelLookupTableWriter class generates the table with the x-, y- and z- coordinates of the centers of the gas voxels with respect to the origin of the reference system (i.e., the sample position). The table is created and saved in the *MantelLookupTablePowtex.txt* ascii file each time the code is executed. The format of the table is as following:
+In order to convert the data from the TOF space to the wavelength space one needs to know the precise location in the coordinate space of the voxel in which the neutron was detected. Each time the code is executed, it writes two lookup tables with the x-, y- and z- coordinates of the centers of the gas voxels with respect to the origin of the reference system (i.e., the sample position) into `data/intermediate_files/`:
+
+- *MantelLookupTablePowtex.txt*: the Mantel voxels;
+- *SumoLookupTablePowtex.txt*: the voxels of both endcaps in one file.
+
+Both tables have the same columns. The beginning of the Mantel table:
 
  |     id      | detector | type | sector | cassette | plane | strip | wire |  x-voxel  |  y-voxel  |  z-voxel  |
  |-------------|----------|------|--------|----------|-------|-------|------|-----------|-----------|-----------|
@@ -80,21 +85,32 @@ In order to convert the data from the TOF space to the wavelength space one need
 
  and so on .......
 
+The beginning of the endcap table:
+
+ |     id      | detector | type | sector | cassette | plane | strip | wire |  x-voxel  |  y-voxel  |  z-voxel  |
+ |-------------|----------|------|--------|----------|-------|-------|------|-----------|-----------|-----------|
+ | 81000000000 |    8     |  1   |   0    |    0     |   0   |   0   |  0   |  -92.794  |  -98.817  |  868.709  |
+ | 81000100000 |    8     |  1   |   0    |    0     |   1   |   0   |  0   |  -88.599  | -102.195  |  869.653  |
+ | 81000000001 |    8     |  1   |   0    |    0     |   0   |   0   |  1   |  -96.857  | -103.165  |  868.389  |
+ | 81000100001 |    8     |  1   |   0    |    0     |   1   |   0   |  1   |  -92.432  | -106.750  |  869.386  |
+
+ and so on ....... (the rear endcap, detector 9, follows the frontal one in the same file)
+
 where:
 
-	id = voxel ID, 11 digits D T SE C P STR WI made of the next seven columns; see docs/voxel_numbering.md.
+	id = voxel ID, 11 digits: D T SE C P STR WI, made of the next seven columns; see docs/voxel_numbering.md.
 
-	detector = detector system ID, = 7 for the Mantle.
+	detector = detector system ID, = 7 for the Mantle, 8 for the frontal endcap and 9 for the rear endcap.
 
-	type = 0 for the Mantle (SUMO type 1 to 5 in the endcap table SumoLookupTablePowtex.txt, which has the same columns).
+	type = 0 for the Mantle; the SUMO type, 1 to 5, for the endcaps.
 
-	sector = module position around the beam, from 0 to no_modulesM - 1.
+	sector = position around the beam, from 0: on the Mantle the module, up to no_modulesM - 1 (`MantelConfig`), i.e. 28 for the full Mantle (29 modules); on the endcaps the azimuthal (phi) sector, up to n_sectors - 1 (`SumoConfig`), i.e. 23 for a full endcap (24 sectors).
 
-	cassette = segment in the module, from 0 to 7.
+	cassette = on the Mantle the segment in the module, from 0 to 7; on the endcaps the cassette in the SUMO type, from 0 to cassettes - 1 (SUMO types 1 to 5 have 2, 3, 4, 6 and 8 cassettes).
 
-	plane = counter (cathode side): 1 for the top counter, 0 for the bottom one.
+	plane = counter (cathode side), 0 or 1. On the Mantle 1 is the top counter and 0 the bottom one; on the endcaps plane 1 is on the side of the next cassette.
 
-	strip = strip number. It takes values from 0 to 191 (see above).
+	strip = strip number: 0 to 191 on the Mantle (see above), 0 to 15 on the endcaps.
 
 	wire = wire number. It takes values from 0 to 15.
 
