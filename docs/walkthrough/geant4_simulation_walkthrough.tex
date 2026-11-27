@@ -433,7 +433,7 @@ Trd1 $-$ Trd2 & Haube\_MA & \code{G4SubtractionSolid}: Al shell, 300\,\textmu m 
 Trd2 $-$ Trd3 & Converter Haube\_MA & \code{G4SubtractionSolid}: B$_4$C lining, 1.1\,\textmu m \\
 Trd3 & -- & gas box; only its dimensions are used, the gas is filled with voxels \\
 Trd4 & Cathode Substrate\_MA & Al cathode, half-thickness \code{Althick/2} \\
-Trd5, Trd6 & Converter Cathode\_MA\_C1/\_C0 & B$_4$C on the $+y$ (C1) and $-y$ (C0) cathode faces, half-thickness \code{Bthick/2} \\
+Trd5, Trd6 & Converter Cathode\_MA\_P1/\_P0 & B$_4$C on the $+y$ (P1) and $-y$ (P0) cathode faces, half-thickness \code{Bthick/2} \\
 Shield Box & Shielding\_MA & natural B$_4$C, 5\,cm deep, behind the outer face \\
 \bottomrule
 \end{tabularx}
@@ -491,7 +491,7 @@ Mantel, the wires divide the depth and the strips the height.
     \centering
     \includegraphics[width=0.92\linewidth]{endcap-cassette-layers}
     \caption{Endcap cassette (drawn from SUMO1, cassette 0). Left: cut across the planes,
-    at the middle wire. Right: cut through gas side C0, parallel to the cathode.}
+    at the middle wire. Right: cut through gas side P0, parallel to the cathode.}
     \label{fig:shells-endcap}
   \end{subfigure}
   \caption{Layers of a Mantel segment and of an endcap cassette as built in Geant4. Hatched:
@@ -573,7 +573,7 @@ strips, along the depth they follow the wire layers (Figure~\ref{fig:grid}).
   in the R half; wires from the sample outward (0 to 15). The strip width subtends the
   constant angle \code{dthetaM} seen from the sample, so the voxels widen with depth and
   away from the centre. Right: the four quadrants and the \code{plane} (cathode side
-  \code{C}) written for each.}
+  \code{P}) written for each.}
   \label{fig:grid}
 \end{figure}
 
@@ -584,16 +584,16 @@ four 2-D arrays indexed by half-strip $i$ (1 at the segment centre, 96 at its ed
 wire $j$, both 1-based (index 0 is allocated but not used):
 
 \begin{lstlisting}
-logicTrdGLtopleft    [i][j]    // "GasLayer_MA_S<95+i>_W<j-1>_C1"
-logicTrdGLtopright   [i][j]    // "GasLayer_MA_S<96-i>_W<j-1>_C1"
-logicTrdGLbottomleft [i][j]    // "GasLayer_MA_S<95+i>_W<j-1>_C0"
-logicTrdGLbottomright[i][j]    // "GasLayer_MA_S<96-i>_W<j-1>_C0"
+logicTrdGLtopleft    [i][j]    // "GasLayer_MA_S<95+i>_W<j-1>_P1"
+logicTrdGLtopright   [i][j]    // "GasLayer_MA_S<96-i>_W<j-1>_P1"
+logicTrdGLbottomleft [i][j]    // "GasLayer_MA_S<95+i>_W<j-1>_P0"
+logicTrdGLbottomright[i][j]    // "GasLayer_MA_S<96-i>_W<j-1>_P0"
 \end{lstlisting}
 
 T and B are the two gas banks on either side of the cathode (T on its $+y$ side in the
 segment frame); L and R are the halves of the strip axis (L at $z>0$, R at $z<0$). Each
 voxel's name carries its segment strip \code{S} (0 to 191, three digits), wire \code{W} (0
-to 15) and cathode side \code{C}, in the same scheme as the endcap voxels
+to 15) and cathode side \code{P}, in the same scheme as the endcap voxels
 (Section~\ref{sec:endcap}); \code{LeftStrip(i)} $= 95+i$ and \code{RightStrip(i)}
 $= 96-i$ give the strip number, here and for the lookup table.
 
@@ -820,7 +820,7 @@ where one was placed. \code{WriteLookupTable()} only formats these
 (\file{docs/voxel\_numbering.md}). \code{type} is 0 for the Mantel; \code{sector} is the
 module (0 to \code{no\_modulesM}$-1$, absolute whatever window is built), \code{cassette} the
 segment (0--7); \code{plane} (cathode side 0 or 1), \code{strip} (0--191) and \code{wire}
-(0--15) are the \code{C}, \code{S} and \code{W} of the voxel's name; $x, y, z$ are in mm with
+(0--15) are the \code{P}, \code{S} and \code{W} of the voxel's name; $x, y, z$ are in mm with
 the sample at the origin. Both lookup tables use the one row format in
 \code{WriteLookupTable()} (\file{src/LookupTableWriter.cc}):
 
@@ -884,12 +884,12 @@ opening (Figure~\ref{fig:sectors}).
     (phi $=0$).
   \item \code{SumoVoxelGrid} splits that shape by trilinear interpolation into cassettes,
     cathode sides, strips and wires. Every gas voxel is a \code{G4GenericTrap} named
-    \code{GasLayer\_<EF|ER>\_T<N>\_K<kk>\_S<ss>\_W<ww>\_C<c>}: SUMO type \code{T},
-    cassette \code{K}, strip \code{S}, wire \code{W} and cathode side \code{C}, the same
+    \code{GasLayer\_<EF|ER>\_T<N>\_C<cc>\_S<ss>\_W<ww>\_P<p>}: SUMO type \code{T},
+    cassette \code{C}, strip \code{S}, wire \code{W} and cathode side \code{P}, the same
     tags the Mantel voxels use.
-  \item For each cassette (suffix \code{\_<EF|ER>\_T<N>\_K<kk>}) the builder adds the Al
+  \item For each cassette (suffix \code{\_<EF|ER>\_T<N>\_C<cc>}) the builder adds the Al
     cathode (\code{Cathode Substrate\_\ldots}), its two B$_4$C coats
-    (\code{Converter Cathode\_\ldots\_C1} on the side of gas plane $2K+1$ and \code{\_C0} on
+    (\code{Converter Cathode\_\ldots\_P1} on the side of gas plane $2K+1$ and \code{\_P0} on
     the side of plane $2K$), and the housing: Al walls (\code{Haube\_\ldots}) with a B$_4$C
     lining (\code{Converter Haube\_\ldots}), each made of six slabs: \code{\_plo},
     \code{\_phi} (caps, along the plane axis $p$), \code{\_wlo}, \code{\_whi} (side walls at
@@ -965,9 +965,9 @@ physical volume and the voxel's fields from the name of its logical volume:
 
 \begin{lstlisting}
 const G4String str_vol = volume->GetName();
-// e.g. "av_3_impr_11_GasLayer_MA_S096_W03_C1_pv_1537"
+// e.g. "av_3_impr_11_GasLayer_MA_S096_W03_P1_pv_1537"
 const G4String vname = volume->GetLogicalVolume()->GetName();
-// e.g. "GasLayer_MA_S096_W03_C1"
+// e.g. "GasLayer_MA_S096_W03_P1"
 
 const G4int pos3 = str_vol.find("_", 9);             // '_' after the imprint number
 const G4int imp_no = atoi(str_vol.substr(pos3 + 1, 3).c_str());   // YY
@@ -977,7 +977,7 @@ auto field = [&](const char* key) {                  // integer after "_<key>"
 };
 const G4int strip = field("S");
 const G4int wire = field("W");
-const G4int plane = field("C");                      // cathode side 0/1
+const G4int plane = field("P");                      // cathode side 0/1
 \end{lstlisting}
 
 \code{atoi} stops at the next \code{\_}, so the fields need no fixed width. Both detectors
@@ -995,7 +995,7 @@ cassette = (imp_no - 1) % (fno_segments + 1) - 1;
 \end{lstlisting}
 
 \paragraph{Endcap.} The fields of
-\code{GasLayer\_<EF|ER>\_T<N>\_K<kk>\_S<ss>\_W<ww>\_C<c>} map to the output columns as
+\code{GasLayer\_<EF|ER>\_T<N>\_C<cc>\_S<ss>\_W<ww>\_P<p>} map to the output columns as
 follows:
 
 \begin{center}
@@ -1007,8 +1007,8 @@ follows:
 \code{detector} & 8 (frontal) or 9 (rear) \\
 \code{type} & SUMO type \code{T} (1--5) \\
 \code{sector} & imprint number $-\,1$ + \code{sector\_first\_frontal} or \code{\_rear} (absolute, 0--23) \\
-\code{cassette} & cassette \code{K} (0-based) \\
-\code{plane} & cathode side \code{C} (0 or 1) \\
+\code{cassette} & cassette \code{C} (0-based) \\
+\code{plane} & cathode side \code{P} (0 or 1) \\
 \code{strip}, \code{wire} & \code{S}, \code{W} \\
 \bottomrule
 \end{tabular}

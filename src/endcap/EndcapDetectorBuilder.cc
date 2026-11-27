@@ -136,7 +136,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     for (G4int K = 0; K < n_cassettes; ++K) {
       G4AssemblyVolume* cassette = new G4AssemblyVolume();
       char sfx_buf[32];
-      std::snprintf(sfx_buf, sizeof(sfx_buf), "_%s_T%d_K%02d", tag_.c_str(), sumoT, K);
+      std::snprintf(sfx_buf, sizeof(sfx_buf), "_%s_T%d_C%02d", tag_.c_str(), sumoT, K);
       const G4String sfx = sfx_buf;
 
       // AddPlacedVolume/MakeImprint take a non-const G4Transform3D&, so bind an lvalue.
@@ -184,13 +184,13 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
           new G4LogicalVolume(trap("Cathode Substrate" + sfx, subC), materials_.Haube(),
                               "Cathode Substrate" + sfx);
       // "Converter Cathode" prefix required: EventAction sets dd=10 from it.
-      // _C<c>: the coat faces gas plane 2K+c (C1 on the +p side of the cathode, C0 on -p).
+      // _P1: the coat facing anode plane 2K+1 (+p side of the cathode); _P0: plane 2K (-p).
       G4LogicalVolume* lvCvP =
-          new G4LogicalVolume(trap("Converter Cathode" + sfx + "_C1", cvP),
-                              materials_.Converter(), "Converter Cathode" + sfx + "_C1");
+          new G4LogicalVolume(trap("Converter Cathode" + sfx + "_P1", cvP),
+                              materials_.Converter(), "Converter Cathode" + sfx + "_P1");
       G4LogicalVolume* lvCvM =
-          new G4LogicalVolume(trap("Converter Cathode" + sfx + "_C0", cvM),
-                              materials_.Converter(), "Converter Cathode" + sfx + "_C0");
+          new G4LogicalVolume(trap("Converter Cathode" + sfx + "_P0", cvM),
+                              materials_.Converter(), "Converter Cathode" + sfx + "_P0");
       lvSub->SetVisAttributes(new G4VisAttributes(vis_.cathode));
       lvCvP->SetVisAttributes(new G4VisAttributes(vis_.converter));
       lvCvM->SetVisAttributes(new G4VisAttributes(vis_.converter));
@@ -287,7 +287,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
       // ── Imprint this cassette assembly once per phi sector (+ rear flip) ────────────
       // One assembly per cassette, imprinted once per slot in this endcap's window; the
-      // cassette index travels in the volume name (_K), decoded by EventAction.
+      // cassette index travels in the volume name (_C), decoded by EventAction.
       //
       // j is the LOCAL imprint ordinal — G4AssemblyVolume::fImprintsCounter is a per-assembly
       // member, so it restarts at 1 for every cassette and knows nothing about the window.

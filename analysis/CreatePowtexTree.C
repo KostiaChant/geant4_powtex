@@ -110,7 +110,7 @@ void CreatePowtexTree()
         posx=stod(row[13]);
         posy=stod(row[14]);
         posz=stod(row[15]);
-        neutron=stoll(row.at(16));     // the neutron's number in the input file (1-based)
+        neutron=stoll(row.at(16));     // 1-based count of the neutron among the data lines of the input file
 
 	  //	  cout<<"tof ="<<tof<<"posx ="<<posx<<endl;
 		t->Fill();

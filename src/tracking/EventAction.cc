@@ -87,15 +87,15 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
   const G4int imp_no = atoi(str_vol.substr(pos3 + 1, 3).c_str());
 
   // Voxel fields from the logical-volume name:
-  //   GasLayer_MA_S<sss>_W<ww>_C<c>                 Mantel
-  //   GasLayer_<EF|ER>_T<N>_K<kk>_S<ss>_W<ww>_C<c>   endcap
+  //   GasLayer_MA_S<sss>_W<ww>_P<p>                 Mantel
+  //   GasLayer_<EF|ER>_T<N>_C<cc>_S<ss>_W<ww>_P<p>   endcap
   // field("S") is the integer after "_S"; atoi stops at the next '_'.
   auto field = [&](const char* key) {
     return atoi(vname.substr(vname.find(G4String("_") + key) + 2).c_str());
   };
   const G4int strip = field("S");
   const G4int wire = field("W");
-  const G4int plane = field("C");  // cathode side (gas bank) 0/1
+  const G4int plane = field("P");  // cathode side (gas bank) 0/1
 
   // Detector tags as volume-name needles, built once from the shared tag constants so
   // the builders and this decoder cannot drift apart.
@@ -122,12 +122,12 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
     detector = is_frontal_endcap ? PowtexDetectorIds::kEndcapFrontal
                                  : PowtexDetectorIds::kEndcapRear;
     // One assembly per cassette, imprinted once per slot in that endcap's
-    // sector window; the cassette index comes from the name (_K).
+    // sector window; the cassette index comes from the name (_C).
     // G4AssemblyVolume's imprint counter is a per-assembly member, so YY runs
     // 1..sector_count_ locally on each side and carries no window offset --
     // add the side's first slot to get the absolute 0-based sector.
     type = field("T");      // SUMO type 1..5
-    cassette = field("K");  // cassette index (0-based)
+    cassette = field("C");  // cassette index (0-based)
     sector = imp_no - 1 + (is_rear_endcap ? fsector_first_rear : fsector_first_frontal);
   }
   const long long id =
