@@ -1,6 +1,6 @@
 # Voxel numbering and the voxel ID
 
-Every gas voxel of the Mantel and of the two endcaps has one 11-digit **voxel ID**. The
+Every gas voxel of the Mantel and of the two endcaps has a unique 11-digit **voxel ID**. The
 simulation writes it in `myfile_info.txt` (one line per detected neutron) and in both lookup
 tables; the ROOT analysis finds a voxel's centre by it, and `detections.csv` lists it (column `voxel_id`). This
 page defines the ID and where each of its numberings starts.
@@ -16,10 +16,12 @@ cassette 4, plane 1, strip 003, wire 12.
 | D — detector | 1 | 7 | 8 | 9 |
 | T — type | 1 | 0 | SUMO type 1–5 | SUMO type 1–5 |
 | SE — sector | 2 | 00–28 | 00–23 | 00–23 |
-| C — cassette | 1 | 0–7 | 0 … cassettes − 1 (SUMO types 1–5: 2, 3, 4, 6, 8 cassettes) | same |
+| C — cassette | 1 | 0–7 | 0 … cassettes − 1 [^cassettes] | 0 … cassettes − 1 [^cassettes] |
 | P — plane | 1 | 0–1 | 0–1 | 0–1 |
 | STR — strip | 3 | 000–191 | 000–015 | 000–015 |
 | WI — wire | 2 | 00–15 | 00–15 | 00–15 |
+
+[^cassettes]: SUMO types 1–5 have 2, 3, 4, 6 and 8 cassettes.
 
 Every field starts at 0, except the type: 0 marks the Mantel, and the SUMO types keep the
 numbers 1–5 of the CDT design documents. The ID is computed by
