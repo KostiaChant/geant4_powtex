@@ -186,7 +186,7 @@ Run the complete analysis pipeline:
 ./scripts/run_full_analysis.sh
 ```
 
-This runs all steps automatically and moves output files to `data/output/`.
+This runs all steps automatically; the output files are written to `data/output/`.
 
 ### Option 2: Manual Step-by-Step
 
@@ -203,13 +203,11 @@ root -l -q 'analysis/ReadLookupTables.C'
 # 4. Run physics analysis
 root -l -q 'analysis/analysis_powtex.C'
 
-# 5. Move the ROOT files to data/output/ (Extract_branches.C reads them from there)
-mv -f powtex*.root data/output/
-
-# 6. Export to CSV
+# 5. Export to CSV
 root -l -q 'analysis/Extract_branches.C'
-mv -f detections.csv data/output/
 ```
+
+Every macro writes its output straight into `data/output/`.
 
 ---
 
@@ -246,7 +244,30 @@ tree->Draw("nposz:nposx>>h", "nweight", "colz");
 
 // Restrict to one detector: ndetector 7=Mantel, 8=Frontal Endcap, 9=Rear Endcap
 tree->Draw("d_spacing_c>>h(3500,0,7)", "cweight*(ndetector==8)", "hist");
+
+// d-spacing in a 2theta window around 90 degrees
+tree->Draw("d_spacing_c>>h(3500,0,7)", "cweight*(twotheta_c>85 && twotheta_c<95)", "ehist");
+
+// 2theta against phi (e.g. for the biosample input)
+tree->Draw("twotheta:phi>>h(720,-180,180,360,0,180)", "nweight", "colz");
+
+// Strip against wire; hit positions in 3D
+tree->Draw("nstrip:nwire");
+tree->Draw("nposz:nposx:nposy");
+
+// Voxel centres on top of the hit positions
+tree->Draw("nposx:nposz");
+tree->Draw("nvoxel_x:nvoxel_z", "", "same");
+
+// Voxel centre minus hit position, per quantity
+tree->Draw("lambda_c-lambda>>h(1000,-0.01,0.01)", "cweight");
+tree->Draw("twotheta_c-twotheta>>h(1000,-1,1)", "cweight");
+tree->Draw("rad_c-rad>>h(500,-25,25)", "cweight");
+tree->Draw("d_spacing_c-d_spacing>>h(2000,-0.05,0.05)", "cweight");
 ```
+
+To fit a peak, draw the spectrum without the `hist` option, otherwise the
+fit function is not drawn.
 
 ---
 
@@ -279,7 +300,7 @@ phi = 2 * atan(x/rad) * 180/π
 lambda = (h/m_n) * tof / (L_0 + rad)
 ```
 Where:
-- h = Planck constant
+- h = Planck constant (`TMath::H()`)
 - m_n = neutron mass
 - L_0 = 41410 mm (sample-to-source distance; `L0` in `include/const_for_POWTEX.h`)
 - rad = sample-to-detector distance
@@ -292,9 +313,19 @@ d_spacing = λ / (2 * sin(θ))
 
 ---
 
+## Known Issues
+
+- `phi = 2 * atan(x/rad)` is not the azimuthal angle about the beam axis (z); that would be
+  `atan2(y, x)`. `phi` and `phi_c` should not be read as azimuthal angles until this is decided.
+- `twotheta = 180 - acos(-z/rad)` gives the right angle, but is simply `acos(z/rad)` written
+  in a roundabout way.
+
+---
+
 ## Notes
 
 - All scripts must be run from the project root directory
+- A script whose input file is missing prints which script to run first and exits with code 1
 - Include paths are relative: `../include/`
 - Energy resolution: 10% FWHM Gaussian smearing applied
 - No double-counting removal is needed: each line of `myfile_info.txt` is one detected neutron
@@ -313,10 +344,14 @@ d_spacing = λ / (2 * sin(θ))
 - ROOT (to be tested with ROOT 6+!)
 - Geant4 output files
 - Header files in `../include/`:
-  - `const_for_POWTEX.h` - Physical constants and the source-to-sample distance `L0`
+  - `const_for_POWTEX.h` - Neutron mass, the metre-to-angstrom factor and the source-to-sample
+    distance `L0`; Planck's constant and pi come from `TMath`
   - `PowtexShared.hh` - Detector IDs, detector names, the voxel ID and the paths of Geant4's
     output files (`data/intermediate_files/...`); the same header the Geant4 code includes. The
     paths are repeated at the top of `scripts/run_full_analysis.sh`
+- `analysis/AnalysisHelpers.h` - the paths of the analysis outputs (`data/output/...`, repeated
+  at the top of `scripts/run_full_analysis.sh`) and `OpenTreeOrExit()`, which opens an input tree
+  or stops the macro with a message naming the macro to run first (ROOT-only, not used by Geant4)
 - For `plot_detections.ipynb`: Jupyter, `pandas`, `plotly` (add `nbconvert` if running it headless)
   — not in the `cxx_geant4` env; use a separate Python environment that has them (e.g. `powtex-venv`)
 

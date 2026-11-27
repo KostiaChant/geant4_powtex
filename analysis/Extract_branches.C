@@ -1,63 +1,60 @@
-#include <iostream>
-#include "TFile.h"
+//******************************************************************************
+// Extract_branches.C
+//
+// Writes every detection of powtex_new (data/output/powtex.root) with the voxel
+// centre from its friend tree powtex_new_cal to data/output/detections.csv
+// (tab-separated, one line per detection). Columns of the voxel ID:
+// docs/voxel_numbering.md.
+// Usage, from the project root: root -l -q 'analysis/Extract_branches.C()'
+//******************************************************************************
 #include "TTree.h"
+
 #include <fstream>
+#include <iostream>
+
 #include "../include/PowtexShared.hh"
+#include "AnalysisHelpers.h"
 
-using namespace std;
-
-void DumpTreeToTXT(){
-
-  gSystem->Exec("rm -f detections.csv");
-
-  TFile *f=new TFile("data/output/powtex.root"); // opens the root file from pipeline output
-  TTree *tr=(TTree*)f->Get("powtex_new"); // creates the TTree object
-  tr->AddFriend("powtex_new_cal","data/output/powtex_new_cal.root");
-//  tr->Scan("ntof"); // prints the content on the screen
-
-  int ndetector,ntype,nsector,ncassette,nplane,nstrip,nwire; // create variables of the same type as the branches you want to access
-  double nposx,nposy,nposz,nvoxel_x,nvoxel_y,nvoxel_z,lambda;
-  ULong64_t ntof;
-  Long64_t nid;
-
-  tr->SetBranchAddress("nid",&nid);
-  tr->SetBranchAddress("ndetector",&ndetector);
-  tr->SetBranchAddress("ntype",&ntype);
-  tr->SetBranchAddress("nsector",&nsector);
-  tr->SetBranchAddress("ncassette",&ncassette);
-  tr->SetBranchAddress("nplane",&nplane);
-  tr->SetBranchAddress("nstrip",&nstrip);
-  tr->SetBranchAddress("nwire",&nwire);
-  tr->SetBranchAddress("ntof",&ntof);
-  tr->SetBranchAddress("lambda",&lambda);
-  tr->SetBranchAddress("nposx",&nposx); 
-  tr->SetBranchAddress("nposy",&nposy); 
-  tr->SetBranchAddress("nposz",&nposz); 
-  tr->SetBranchAddress("nvoxel_x",&nvoxel_x); 
-  tr->SetBranchAddress("nvoxel_y",&nvoxel_y); 
-  tr->SetBranchAddress("nvoxel_z",&nvoxel_z); 
-
-  ofstream myfile;
-  myfile.open ("detections.csv");
-  // id and its fields: docs/voxel_numbering.md
-  myfile<<"detector"<<"\t"<<"voxel_id"<<"\t"<<"tof [ns]"<<"\t"<<"lambda [A]"<<"\t"<<"type"<<"\t"<<"sector"<<"\t"<<"cassette"<<"\t"<<"plane"<<"\t"<<"strip"<<"\t"<<"wire"<<"\t"<<"x_pos [mm]"<<"\t"<<"y_pos [mm]"<<"\t"<<"z_pos [mm]"<<"\t"<<"voxel_x [mm]"<<"\t"<<"voxel_y [mm]"<<"\t"<<"voxel_z [mm]\n";
-
-  for (int i=0;i<tr->GetEntries();i++){
-    // loop over the tree
-    tr->GetEntry(i);
-
-//    if (sumo==7 && module<=10 && wire==16 && strip==1)
-
-  	myfile<<PowtexDetectorIds::DetectorName(ndetector)<<"\t"<<nid<<"\t"<<ntof<<"\t"<<lambda<<"\t"<<ntype<<"\t"<<nsector<<"\t"<<ncassette<<"\t"<<nplane<<"\t"<<nstrip<<"\t"<<nwire<<"\t"<<nposx<<"\t"<<nposy<<"\t"<<nposz<<"\t"<<nvoxel_x<<"\t"<<nvoxel_y<<"\t"<<nvoxel_z<<"\n";
-
-  }
-  
-
-  myfile.close();
-}
-
-// Entry point matching filename for ROOT macro execution
 void Extract_branches()
 {
-  DumpTreeToTXT();
+  using namespace PowtexDetectorIds;
+
+  TTree* tree =
+      OpenTreeOrExit(kEventsRootFile, "powtex_new", "READ", "analysis/analysis_powtex.C");
+  tree->AddFriend(OpenTreeOrExit(kCalibrationRootFile, "powtex_new_cal", "READ",
+                                 "analysis/analysis_powtex.C"));
+
+  Int_t detector, type, sector, cassette, plane, strip, wire;
+  Double_t hitX, hitY, hitZ, voxelX, voxelY, voxelZ, lambda;
+  ULong64_t tofNs;
+  Long64_t voxelId;
+  tree->SetBranchAddress("nid", &voxelId);
+  tree->SetBranchAddress("ndetector", &detector);
+  tree->SetBranchAddress("ntype", &type);
+  tree->SetBranchAddress("nsector", &sector);
+  tree->SetBranchAddress("ncassette", &cassette);
+  tree->SetBranchAddress("nplane", &plane);
+  tree->SetBranchAddress("nstrip", &strip);
+  tree->SetBranchAddress("nwire", &wire);
+  tree->SetBranchAddress("ntof", &tofNs);
+  tree->SetBranchAddress("lambda", &lambda);
+  tree->SetBranchAddress("nposx", &hitX);
+  tree->SetBranchAddress("nposy", &hitY);
+  tree->SetBranchAddress("nposz", &hitZ);
+  tree->SetBranchAddress("nvoxel_x", &voxelX);
+  tree->SetBranchAddress("nvoxel_y", &voxelY);
+  tree->SetBranchAddress("nvoxel_z", &voxelZ);
+
+  std::ofstream csv(kDetectionsCsvFile);
+  csv << "detector\tvoxel_id\ttof [ns]\tlambda [A]\ttype\tsector\tcassette\tplane\tstrip\twire\t"
+         "x_pos [mm]\ty_pos [mm]\tz_pos [mm]\tvoxel_x [mm]\tvoxel_y [mm]\tvoxel_z [mm]\n";
+  const Long64_t nEntries = tree->GetEntries();
+  for (Long64_t i = 0; i < nEntries; i++) {
+    tree->GetEntry(i);
+    csv << DetectorName(detector) << "\t" << voxelId << "\t" << tofNs << "\t" << lambda << "\t"
+        << type << "\t" << sector << "\t" << cassette << "\t" << plane << "\t" << strip << "\t"
+        << wire << "\t" << hitX << "\t" << hitY << "\t" << hitZ << "\t" << voxelX << "\t"
+        << voxelY << "\t" << voxelZ << "\n";
+  }
+  std::cout << nEntries << " detections written to " << kDetectionsCsvFile << std::endl;
 }

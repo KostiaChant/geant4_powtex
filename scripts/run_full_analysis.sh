@@ -9,6 +9,12 @@ INTERMEDIATE_DIR="data/intermediate_files"
 HITS_FILE="$INTERMEDIATE_DIR/myfile_info.txt"
 MANTEL_LOOKUP_FILE="$INTERMEDIATE_DIR/MantelLookupTablePowtex.txt"
 SUMO_LOOKUP_FILE="$INTERMEDIATE_DIR/SumoLookupTablePowtex.txt"
+# Output files of the ROOT macros in analysis/; same paths as analysis/AnalysisHelpers.h
+OUTPUT_DIR="data/output"
+EVENTS_ROOT_FILE="$OUTPUT_DIR/powtex.root"
+LOOKUP_ROOT_FILE="$OUTPUT_DIR/powtex_lookup.root"
+CALIBRATION_ROOT_FILE="$OUTPUT_DIR/powtex_new_cal.root"
+DETECTIONS_CSV_FILE="$OUTPUT_DIR/detections.csv"
 
 echo "========================================"
 echo "POWTEX Full Analysis Pipeline"
@@ -64,6 +70,9 @@ if [ ! -f "$MACRO_FILE" ]; then
     exit 1
 fi
 
+# Remove the outputs of an earlier run, so that every check below sees only this run's files
+rm -f "$EVENTS_ROOT_FILE" "$LOOKUP_ROOT_FILE" "$CALIBRATION_ROOT_FILE" "$DETECTIONS_CSV_FILE"
+
 # Step 1: Run Geant4 simulation
 echo "Step 1/5: Running Geant4 simulation..."
 ./build/Powtex "$MACRO_FILE"
@@ -82,8 +91,8 @@ if [ ! -f "$HITS_FILE" ]; then
     exit 1
 fi
 root -l -b -q 'analysis/CreatePowtexTree.C()'
-if [ $? -eq 0 ] && [ -f "powtex.root" ]; then
-    echo "  ✓ ROOT tree created successfully (powtex.root)"
+if [ $? -eq 0 ] && [ -f "$EVENTS_ROOT_FILE" ]; then
+    echo "  ✓ ROOT tree created successfully ($EVENTS_ROOT_FILE)"
 else
     echo "  ✗ Failed to create ROOT tree"
     exit 1
@@ -94,8 +103,8 @@ echo ""
 echo "Step 3/5: Building voxel lookup table..."
 if [ -f "$MANTEL_LOOKUP_FILE" ] || [ -f "$SUMO_LOOKUP_FILE" ]; then
     root -l -b -q 'analysis/ReadLookupTables.C()'
-    if [ $? -eq 0 ] && [ -f "powtex_lookup.root" ]; then
-        echo "  ✓ Lookup table created successfully (powtex_lookup.root)"
+    if [ $? -eq 0 ] && [ -f "$LOOKUP_ROOT_FILE" ]; then
+        echo "  ✓ Lookup table created successfully ($LOOKUP_ROOT_FILE)"
     else
         echo "  ✗ Failed to create lookup table"
         exit 1
@@ -108,33 +117,23 @@ echo ""
 # Step 4: Run physics analysis
 echo "Step 4/5: Running physics analysis..."
 root -l -b -q 'analysis/analysis_powtex.C()'
-if [ $? -eq 0 ] && [ -f "powtex_new_cal.root" ]; then
+if [ $? -eq 0 ] && [ -f "$CALIBRATION_ROOT_FILE" ]; then
     echo "  ✓ Physics analysis completed successfully"
     echo "  ✓ Output files:"
-    echo "     - powtex.root (updated with powtex_new tree)"
-    echo "     - powtex_new_cal.root (calibration data)"
+    echo "     - $EVENTS_ROOT_FILE (updated with powtex_new tree)"
+    echo "     - $CALIBRATION_ROOT_FILE (calibration data)"
 else
     echo "  ✗ Physics analysis failed"
     exit 1
 fi
 echo ""
 
-# Move output files to data/output directory
-echo "Moving output files to data/output/..."
-mkdir -p data/output
-mv -f powtex.root data/output/ 2>/dev/null || true
-mv -f powtex_lookup.root data/output/ 2>/dev/null || true
-mv -f powtex_new_cal.root data/output/ 2>/dev/null || true
-echo "  ✓ Output files moved to data/output/"
-echo ""
-
 # Step 5: Export detections to CSV
 echo "Step 5/5: Exporting detections CSV..."
 root -l -b -q 'analysis/Extract_branches.C()'
-if [ $? -eq 0 ] && [ -f "detections.csv" ]; then
-    mv -f detections.csv data/output/
+if [ $? -eq 0 ] && [ -f "$DETECTIONS_CSV_FILE" ]; then
     echo "  ✓ CSV export completed successfully"
-    echo "  ✓ CSV file: data/output/detections.csv"
+    echo "  ✓ CSV file: $DETECTIONS_CSV_FILE"
 else
     echo "  ✗ Failed to export CSV detections"
     exit 1
@@ -145,6 +144,6 @@ echo "========================================"
 echo "Analysis pipeline completed successfully!"
 echo "========================================"
 echo ""
-echo "Results are in: data/output/"
+echo "Results are in: $OUTPUT_DIR/"
 echo ""
-echo "CSV detections file: data/output/detections.csv"
+echo "CSV detections file: $DETECTIONS_CSV_FILE"
