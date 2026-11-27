@@ -18,8 +18,8 @@
 #include <cmath>
 #include <iostream>
 
-#include "../include/const_for_POWTEX.h"
 #include "AnalysisHelpers.h"
+#include "const_for_POWTEX.h"
 
 namespace
 {
@@ -38,7 +38,8 @@ struct Scattering
 };
 
 // Scattering quantities of a neutron detected at (x, y, z) in mm, at time of flight tofNs
-// in ns counted from the VITESS time zero (flight path L0 to the sample, then distance).
+// in ns counted from the VITESS time zero (flight path kSourceToSampleDistance to the sample,
+// then distance).
 Scattering ComputeScattering(double x, double y, double z, ULong64_t tofNs)
 {
   Scattering s;
@@ -46,7 +47,8 @@ Scattering ComputeScattering(double x, double y, double z, ULong64_t tofNs)
   s.twotheta = 180. - std::acos(-z / s.distance) * TMath::RadToDeg();
   s.phi = 2. * std::atan(x / s.distance) * TMath::RadToDeg();
   // de Broglie: lambda = h t / (m_n L); t in ns and L in mm give the factor 1e-6
-  s.lambda = TMath::H() * tofNs / 1e+6 / mn / (L0 + s.distance) * m2a;
+  s.lambda = TMath::H() * tofNs / 1e+6 / kNeutronMass / (kSourceToSampleDistance + s.distance)
+             * kMetreToAngstrom;
   s.dSpacing = s.lambda / 2. / std::sin(s.twotheta / 2. * TMath::DegToRad());
   return s;
 }

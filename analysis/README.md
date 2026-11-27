@@ -302,7 +302,7 @@ lambda = (h/m_n) * tof / (L_0 + rad)
 Where:
 - h = Planck constant (`TMath::H()`)
 - m_n = neutron mass
-- L_0 = 41410 mm (sample-to-source distance; `L0` in `include/const_for_POWTEX.h`)
+- L_0 = 41410 mm (source-to-sample distance; `kSourceToSampleDistance` in `analysis/const_for_POWTEX.h`)
 - rad = sample-to-detector distance
 
 ### d-spacing
@@ -344,11 +344,12 @@ d_spacing = λ / (2 * sin(θ))
 - ROOT (to be tested with ROOT 6+!)
 - Geant4 output files
 - Header files in `../include/`:
-  - `const_for_POWTEX.h` - Neutron mass, the metre-to-angstrom factor and the source-to-sample
-    distance `L0`; Planck's constant and pi come from `TMath`
   - `PowtexShared.hh` - Detector IDs, detector names, the voxel ID and the paths of Geant4's
     output files (`data/intermediate_files/...`); the same header the Geant4 code includes. The
     paths are repeated at the top of `scripts/run_full_analysis.sh`
+- `analysis/const_for_POWTEX.h` - the neutron mass `kNeutronMass`, the metre-to-angstrom factor
+  `kMetreToAngstrom` and the source-to-sample distance `kSourceToSampleDistance`; Planck's
+  constant and pi come from `TMath`
 - `analysis/AnalysisHelpers.h` - the paths of the analysis outputs (`data/output/...`, repeated
   at the top of `scripts/run_full_analysis.sh`) and `OpenTreeOrExit()`, which opens an input tree
   or stops the macro with a message naming the macro to run first (ROOT-only, not used by Geant4)
