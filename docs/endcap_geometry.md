@@ -3,9 +3,8 @@
 The POWTEX endcaps are two rings of detectors, one at each end of the Mantel cylinder, along
 the cylinder axis. Each ring has 24 identical sectors, 12° apart, around the beam axis; they
 span 288° centre to centre, and the remaining 84° (behind the instrument housing) are left
-empty. One sector holds
-five SUMO types, SUMO1 to SUMO5, with 2, 3, 4, 6 and 8 cassettes. The smallest SUMO type sits
-nearest to the axis, the biggest farthest from it.
+empty. One sector holds five SUMO types, SUMO1 to SUMO5, with 2, 3, 4, 6 and 8 cassettes. 
+SUMO1 is the smallest and is placed nearest to the axis, SUMO5 is the largest and is placed farthest from the axis.
 
 A SUMO cassette works like a Mantel segment: an aluminium housing ("Haube") with an aluminium
 middle cathode, every inner wall coated with the same B₄C converter, and anode wires dividing
@@ -69,7 +68,7 @@ SumoLookupTablePowtex.txt, SumoSolidDump.txt                compared with the Py
 > the "source of truth", but on any machine without it the **header itself is the
 > source**. Do not edit it by hand anyway: it is meant to be regenerated.
 
-**The SUMO type rotation is made orthonormal in C++.** The workbook gives each SUMO type frame
+**The rotation of each SUMO type is made orthonormal in C++.** The workbook gives each SUMO type frame
 as an origin and three points on its axes, all typed with 3 decimals. The unit vectors
 from the origin to those points are therefore not exactly perpendicular (`|MᵀM − I|` up to
 1·10⁻³ for SUMO3, ~5·10⁻⁵ for the others). `SumoWorldCorners.cc` makes that matrix a true
