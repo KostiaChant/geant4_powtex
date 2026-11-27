@@ -188,8 +188,8 @@ The three cathode parts use these offsets:
 | Volume | t_near | t_far | intended thickness Δt = t_far − t_near |
 |---|---|---|---|
 | `Cathode Substrate_…` | −Althick/2 | +Althick/2 | **Althick** |
-| `Converter Cathode_…_C1` | +Althick/2 | +Althick/2 + Bthick | **Bthick** |
-| `Converter Cathode_…_C0` | −Althick/2 − Bthick | −Althick/2 | **Bthick** |
+| `Converter Cathode_…_P1` | +Althick/2 | +Althick/2 + Bthick | **Bthick** |
+| `Converter Cathode_…_P0` | −Althick/2 − Bthick | −Althick/2 | **Bthick** |
 
 In the resulting `G4GenericTrap`:
 

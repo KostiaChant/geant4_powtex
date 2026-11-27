@@ -201,21 +201,21 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   G4VSolid* Trd1 = new G4Trd("Al Box", Alx1, Alx2, Aly1, Aly2, Alz);
   G4VSolid* Trd2 = new G4Trd("B Box", Bx1, Bx2, By1, By2, Bz);
   G4VSolid* Trd3 = new G4Trd("Gas Box", Gx1, Gx2, Gy1, Gy2, Gz);
-  // Volume names: <part>_MA[_C<c>], as on the endcaps. C1 is the cathode coat on the +y
-  // side of the cathode (facing the top gas bank), C0 the one on -y (bottom bank).
+  // Volume names: <part>_MA[_P<p>], as on the endcaps. P1 is the cathode coat on the +y
+  // side of the cathode (facing the top gas bank), P0 the one on -y (bottom bank).
   const G4String tag = G4String("_") + PowtexDetectorIds::kMantelTag;
   const G4String nameHaube = "Haube" + tag;
   const G4String nameHaubeConverter = "Converter Haube" + tag;
   const G4String nameCathodeSubstrate = "Cathode Substrate" + tag;
-  const G4String nameCathodeConverterC1 = "Converter Cathode" + tag + "_C1";
-  const G4String nameCathodeConverterC0 = "Converter Cathode" + tag + "_C0";
+  const G4String nameCathodeConverterP1 = "Converter Cathode" + tag + "_P1";
+  const G4String nameCathodeConverterP0 = "Converter Cathode" + tag + "_P0";
   const G4String nameShielding = "Shielding" + tag;
 
   G4VSolid* Trd4 = new G4Trd(nameCathodeSubstrate, CathSubstrX1, CathSubstrX2,
                              CathSubstrY1, CathSubstrY2, CathSubstrZ);
-  G4VSolid* Trd5 = new G4Trd(nameCathodeConverterC1, CathConvX1, CathConvX2,
+  G4VSolid* Trd5 = new G4Trd(nameCathodeConverterP1, CathConvX1, CathConvX2,
                              CathConvY1, CathConvY2, CathConvZ);
-  G4VSolid* Trd6 = new G4Trd(nameCathodeConverterC0, CathConvX1, CathConvX2,
+  G4VSolid* Trd6 = new G4Trd(nameCathodeConverterP0, CathConvX1, CathConvX2,
                              CathConvY1, CathConvY2, CathConvZ);
 
   G4VSolid* Bshield = new G4Trd(nameShielding, Alx2, Alx2, Aly2, Aly2, config_.shieldz);
@@ -229,9 +229,9 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
       new G4LogicalVolume(Trd23, materials_.Converter(), nameHaubeConverter);
 
   G4LogicalVolume* logicTrdCathodeC1 =
-      new G4LogicalVolume(Trd5, materials_.Converter(), nameCathodeConverterC1);
+      new G4LogicalVolume(Trd5, materials_.Converter(), nameCathodeConverterP1);
   G4LogicalVolume* logicTrdCathodeC2 =
-      new G4LogicalVolume(Trd6, materials_.Converter(), nameCathodeConverterC0);
+      new G4LogicalVolume(Trd6, materials_.Converter(), nameCathodeConverterP0);
 
   G4LogicalVolume* logicTrdCathodeS =
       new G4LogicalVolume(Trd4, materials_.Haube(), nameCathodeSubstrate);
@@ -300,7 +300,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   // placed instead of recomputing the placement from a second copy of the maths.
   struct LocalVoxel
   {
-    G4int side;   // gas bank: 1 top (TL/TR), 0 bottom (BL/BR), as _C in the volume name
+    G4int side;   // gas bank: 1 top (TL/TR), 0 bottom (BL/BR), as _P in the volume name
     G4int strip;  // segment strip, 0-based
     G4int wire;   // wire, 0-based
     G4Transform3D transform;
