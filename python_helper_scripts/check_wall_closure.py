@@ -182,11 +182,11 @@ def reconstruct(mod: SumoType, cfg: Cfg, gap: float, typeN: int, tag: str):
                         [mod.at(sB, cw[i], cp[i]) + sh(sB, i) for i in range(4)])
 
     for K in range(n_planes // 2):  # cassette K holds gas planes 2K and 2K+1
-        sfx = f"_{tag}_T{typeN}_K{K:02d}"
+        sfx = f"_{tag}_T{typeN}_C{K:02d}"
         p_lo, p_hi, P_lo, P_hi = 2 * K / n_planes, (2 * K + 2) / n_planes, 2 * K, 2 * K + 2
         cP, sg, cpn = [P_lo, P_lo, P_hi, P_hi], [1., 1., -1., -1.], [p_lo, p_lo, p_hi, p_hi]
 
-        # Gas voxels: 16 strips x 16 wires, on both sides (C0/C1) of the central cathode.
+        # Gas voxels: 16 strips x 16 wires, on both sides (P0/P1) of the central cathode.
         for S in range(16):
             for W in range(16):
                 for side in (0, 1):
@@ -195,7 +195,7 @@ def reconstruct(mod: SumoType, cfg: Cfg, gap: float, typeN: int, tag: str):
                     s0, s1 = S / 16 + ds, (S + 1) / 16 - ds
                     w0, w1 = W / 16 + dw, (W + 1) / 16 - dw
                     cw, cp = [w0, w1, w1, w0], [P / n_planes, P / n_planes, (P + 1) / n_planes, (P + 1) / n_planes]
-                    out[f"GasLayer_{tag}_T{typeN}_K{K:02d}_S{S:02d}_W{W:02d}_C{side}"] = cell(
+                    out[f"GasLayer_{tag}_T{typeN}_C{K:02d}_S{S:02d}_W{W:02d}_P{side}"] = cell(
                         s0, s1, cw, cp,
                         lambda s, i, cw=cw, P=P, t_lo=t_lo, t_hi=t_hi:
                         mod.plane_node_shift(P if i < 2 else P + 1, t_lo if i < 2 else -t_hi, s, cw[i]))
@@ -208,8 +208,8 @@ def reconstruct(mod: SumoType, cfg: Cfg, gap: float, typeN: int, tag: str):
             return cell(0., 1., cw, [pc] * 4,
                         lambda s, i: mod.plane_node_shift(Pc, tt[i], s, cw[i]))
         out[f"Cathode_Substrate{sfx}"] = node_slab(-Al / 2, Al / 2)
-        out[f"Converter_Cathode{sfx}_C1"] = node_slab(Al / 2, Al / 2 + B)
-        out[f"Converter_Cathode{sfx}_C0"] = node_slab(-Al / 2 - B, -Al / 2)
+        out[f"Converter_Cathode{sfx}_P1"] = node_slab(Al / 2, Al / 2 + B)
+        out[f"Converter_Cathode{sfx}_P0"] = node_slab(-Al / 2 - B, -Al / 2)
 
         # Housing. cap_slab: a cap at cassette boundary P, from t0 to t1 inside it, reaching
         # sideways to the side walls' outer surface. z_slab: the front or back wall.
@@ -439,7 +439,7 @@ def seams(mod: SumoType, built: dict, rebuilt: dict, typeN: int, tag: str):
 
     for K in range(mod.n_planes // 2):
         for pre in ("Haube", "Converter_Haube"):  # aluminium, then B4C lining
-            base = f"{pre}_{tag}_T{typeN}_K{K:02d}"
+            base = f"{pre}_{tag}_T{typeN}_C{K:02d}"
             walls = {wall: measurable(base + wall) for wall in WALLS}
             for cap, dP, sgn in CAPS:
                 C = measurable(base + cap)
@@ -508,7 +508,7 @@ def main():
 
     # Endcap sides found in the dump: frontal "EF" and/or rear "ER". In the SUMO type frame
     # both sides have identical solids; they differ only in the name and the placement.
-    tags = sorted({re.search(r"_([A-Z]+)_T\d+_K", name).group(1) for name in built})
+    tags = sorted({re.search(r"_([A-Z]+)_T\d+_C", name).group(1) for name in built})
     failed, compared, unmatched, not_measured = False, 0, [], []
     for m in range(5):
         mod = SumoType(corners[m], n_planes[m])

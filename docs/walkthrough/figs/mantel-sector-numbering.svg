@@ -108,5 +108,5 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M784.7,435 H555.3" class="dir" marker-end="url(#ah-num)"/>
 <text x="690.0" y="455" text-anchor="middle" class="small">counter-clockwise seen from +z: next cassette, then sector 1</text>
 <text x="450" y="490" class="small" text-anchor="middle">seen from +z, schematic; sector 0 and cassette 0 filled; 78° measured between the centres of sectors 0 and 28;</text>
-<text x="450" y="508" class="small" text-anchor="middle">the 10° tilt of the segments and their wedge shape are not drawn; plane 1 = top gas bank (C1), plane 0 = bottom (C0)</text>
+<text x="450" y="508" class="small" text-anchor="middle">the 10° tilt of the segments and their wedge shape are not drawn; plane 1 = top gas bank (P1), plane 0 = bottom (P0)</text>
 </svg>

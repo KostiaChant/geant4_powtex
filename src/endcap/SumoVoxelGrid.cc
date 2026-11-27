@@ -225,7 +225,7 @@ void SumoVoxelGrid::Build(G4Material* gas_mat, const G4Colour& side0_vis,
           const Cell cell = CellAbout(pn, pf, Center(K, S, W, side));
 
           const G4String name = "GasLayer_" + tag_ + "_T" + std::to_string(sumoT_) +
-                                "_K" + Pad2(K) + "_S" + Pad2(S) + "_W" + Pad2(W) + "_C" +
+                                "_C" + Pad2(K) + "_S" + Pad2(S) + "_W" + Pad2(W) + "_P" +
                                 std::to_string(side);
           G4GenericTrap* solid = new G4GenericTrap(name, cell.halfz, cell.xy);
           G4LogicalVolume* lv = new G4LogicalVolume(solid, gas_mat, name);

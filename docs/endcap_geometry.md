@@ -121,7 +121,7 @@ parameters `(s, w, p) ∈ [0,1]³` (strip, wire, plane).
 - **Cassette** `K` occupies planes `P ∈ {2K, 2K+1}` (two anode planes per physical
   cassette).
   The voxel ID's `plane` field (0/1, [voxel_numbering.md](voxel_numbering.md)) is the anode plane
-  within the cassette, the cathode side `_C` of the volume name: `P = 2K + plane`.
+  within the cassette, the cathode side `_P` of the volume name: `P = 2K + plane`.
 
 The recipe needs **no per-SUMO-type fit parameters** and **no per-cassette placement
 transform**: all 23 cassettes' voxels follow from one set of 8 corners per SUMO type, already in

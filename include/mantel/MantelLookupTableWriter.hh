@@ -22,7 +22,7 @@ struct MantelVoxelRecord
   G4int sector;    ///< ABSOLUTE ring module 0..no_modulesM-1, independent of the build's
                    ///< MantelConfig module window
   G4int cassette;  ///< segment within the module, 0..nM-1
-  G4int plane;     ///< gas bank (cathode side) 0/1, as _C in the volume name
+  G4int plane;     ///< gas bank (cathode side) 0/1, as _P in the volume name
   G4int strip;     ///< segment strip, 0..n_stripsM-1
   G4int wire;      ///< wire, 0..n_wiresM-1 (0 closest to the sample)
   G4double x;     ///< world x [mm]
