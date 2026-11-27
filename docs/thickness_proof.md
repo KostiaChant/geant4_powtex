@@ -12,8 +12,7 @@ aluminium shell around each cassette (the *haube*).
 
 All figures refer to the corner table generated from the revised CDT workbook
 `POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods` (see `docs/endcap_geometry.md`).
-That revision made the SUMO type faces that should be flat actually flat, to the rounding of
-the workbook's values (1 µm).
+The faces of each SUMO type have to be flat. That revision made them actually flat, to the rounding of the workbook's values (1 µm).
 
 | Part | Proven limit on the deviation | Measured worst deviation |
 |---|---|---|
@@ -188,8 +187,8 @@ The three cathode parts use these offsets:
 | Volume | t_near | t_far | intended thickness Δt = t_far − t_near |
 |---|---|---|---|
 | `Cathode Substrate_…` | −Althick/2 | +Althick/2 | **Althick** |
-| `Converter Cathode_…_C1` | +Althick/2 | +Althick/2 + Bthick | **Bthick** |
-| `Converter Cathode_…_C0` | −Althick/2 − Bthick | −Althick/2 | **Bthick** |
+| `Converter Cathode_…_P1` | +Althick/2 | +Althick/2 + Bthick | **Bthick** |
+| `Converter Cathode_…_P0` | −Althick/2 − Bthick | −Althick/2 | **Bthick** |
 
 In the resulting `G4GenericTrap`:
 

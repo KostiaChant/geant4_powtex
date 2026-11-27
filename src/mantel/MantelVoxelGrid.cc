@@ -21,12 +21,12 @@
 
 namespace
 {
-// Gas voxel name GasLayer_MA_S<sss>_W<ww>_C<c>: segment strip and wire (both 0-based) and
-// the gas bank: C1 on the +y side of the cathode in the segment frame (top), C0 on -y (bottom).
+// Gas voxel name GasLayer_MA_S<sss>_W<ww>_P<p>: segment strip and wire (both 0-based) and
+// the gas bank: P1 on the +y side of the cathode in the segment frame (top), P0 on -y (bottom).
 G4String GasVoxelName(G4int strip, G4int wire, G4int side)
 {
   char name[48];
-  std::snprintf(name, sizeof(name), "GasLayer_%s_S%03d_W%02d_C%d",
+  std::snprintf(name, sizeof(name), "GasLayer_%s_S%03d_W%02d_P%d",
                 PowtexDetectorIds::kMantelTag, strip, wire, side);
   return name;
 }

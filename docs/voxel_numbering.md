@@ -1,6 +1,6 @@
 # Voxel numbering and the voxel ID
 
-Every gas voxel of the Mantel and of the two endcaps has one 11-digit **voxel ID**. The
+Every gas voxel of the Mantel and of the two endcaps has a unique 11-digit **voxel ID**. The
 simulation writes it in `myfile_info.txt` (one line per detected neutron) and in both lookup
 tables; the ROOT analysis finds a voxel's centre by it, and `detections.csv` lists it (column `voxel_id`). This
 page defines the ID and where each of its numberings starts.
@@ -16,10 +16,12 @@ cassette 4, plane 1, strip 003, wire 12.
 | D — detector | 1 | 7 | 8 | 9 |
 | T — type | 1 | 0 | SUMO type 1–5 | SUMO type 1–5 |
 | SE — sector | 2 | 00–28 | 00–23 | 00–23 |
-| C — cassette | 1 | 0–7 | 0 … cassettes − 1 (SUMO types 1–5: 2, 3, 4, 6, 8 cassettes) | same |
+| C — cassette | 1 | 0–7 | 0 … cassettes − 1 [^cassettes] | 0 … cassettes − 1 [^cassettes] |
 | P — plane | 1 | 0–1 | 0–1 | 0–1 |
 | STR — strip | 3 | 000–191 | 000–015 | 000–015 |
 | WI — wire | 2 | 00–15 | 00–15 | 00–15 |
+
+[^cassettes]: SUMO types 1–5 have 2, 3, 4, 6 and 8 cassettes.
 
 Every field starts at 0, except the type: 0 marks the Mantel, and the SUMO types keep the
 numbers 1–5 of the CDT design documents. The ID is computed by
@@ -29,7 +31,7 @@ and the ROOT macros share. The ranges above are for the full detector (`no_modul
 
 Older names of the same quantities: the Mantel **sector** is the *module*, the Mantel
 **cassette** the *segment*, and the **plane** of both detectors the *counter* (cathode side,
-the `_C` field of the volume name).
+the `_P` field of the volume name).
 
 ## Coordinates and viewpoint
 
@@ -52,8 +54,8 @@ full-ring build.
 - **Cassette** (segment): 8 per sector, numbered 0–7 counter-clockwise seen from +z, like the
   sectors: cassette 7 of sector *i* is next to cassette 0 of sector *i* + 1.
 - **Plane** (counter): the two gas banks on either side of the cathode. Plane 1 is the top
-  bank (volume name `_C1`), on the counter-clockwise side, towards the next cassette; plane 0
-  is the bottom bank (`_C0`).
+  bank (volume name `_P1`), on the counter-clockwise side, towards the next cassette; plane 0
+  is the bottom bank (`_P0`).
 - **Strip**: 192 strips along the beam, each covering the same angle seen from the sample.
   Strip 0 is at the backward end (z < 0, 2θ = 135°), strip 191 at the forward end (z > 0,
   2θ = 45°); strips 95 and 96 meet at z = 0 (2θ = 90°).
@@ -99,8 +101,8 @@ detectors.
 | detector | `_MA_` in the volume name | `_EF_` / `_ER_` in the volume name |
 | type | always 0 | `_T<N>` |
 | sector | (`YY` − 1) / (`nM` + 1) + window start, integer division | `YY` − 1 + window start |
-| cassette | (`YY` − 1) mod (`nM` + 1) − 1 | `_K<kk>` |
-| plane, strip, wire | `_C<c>`, `_S<s>`, `_W<w>` | `_C<c>`, `_S<s>`, `_W<w>` |
+| cassette | (`YY` − 1) mod (`nM` + 1) − 1 | `_C<cc>` |
+| plane, strip, wire | `_P<p>`, `_S<s>`, `_W<w>` | `_P<p>`, `_S<s>`, `_W<w>` |
 
 `YY` is the imprint number in the physical volume name `av_XX_impr_YY_<logical name>_pv_ZZ`
 that `G4AssemblyVolume::MakeImprint()` gives every placed voxel; it starts at 1. On the
