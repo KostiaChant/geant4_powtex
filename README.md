@@ -61,13 +61,18 @@ The *PowtexConstruction.cc* file contains the PowtexConstruction() class which i
 
 The old inline implementation files (PowtexMantelConstruct.icc, PowtexMaterials.icc, and associated .ihh files) have been moved to the `archive/` subdirectories for reference.
 
-In the real detector the common cathode separating the two wire counters in the detector  segment is segmented into strips that cover the same solid angle with respect to the sample position. The gas voxels are being built taking into account the geometry of the real detector voxels (determined by the wire pitch and strip size) and the symmetry of the system. The strips have trapezoidal shapes and their size increases from the center of the segment to the edges (as their location from the sample increases). Also, the strips belonging to the same wire counter (same side of the cathode) are  mirrored with respect to the line that defines the cathode center. The voxels in the second counter (the other side of the cathode) are also a mirrored copy with respect to the cathode plane of the voxels in the first counter. Therefore, out of the 6144 voxels of a detector segment one has to create only 192/2 x 16 = 1536 individual voxels volumes. The sensitive area of the segment will be filled with gas voxels belonging to 4 groups. Thus, in the geometry construction class  the naming 'top left' and  'top right' refer to the voxels filling the upper counter, left and right of the cathode center, respectively, (just remember that in the POWTEX Mantle detector the segments are mounted in horizontal position). The naming  'bottom left' and 'bottom right' refers to the bottom counter (located below the cathode), left and right of the cathode center, respectively. Each gas voxel is named `GasLayer_MA_S<sss>_W<ww>_C<c>` (see section 4): the strip number S runs from 0 to 191 across the segment (95 down to 0 from the centre to the edge in the right half, 96 to 191 in the left half), the wire number W from 0 (closest to the sample) to 15, and the counter C is 1 for the top counter and 0 for the bottom one.
+In the real detector the common cathode separating the two wire counters in the detector  segment is segmented into strips that cover the same solid angle with respect to the sample position. The gas voxels are being built taking into account the geometry of the real detector voxels (determined by the wire pitch and strip size) and the symmetry of the system. The strips have trapezoidal shapes and their size increases from the center of the segment to the edges (as their location from the sample increases). Also, the strips belonging to the same wire counter (same side of the cathode) are  mirrored with respect to the line that defines the cathode center. The voxels in the second counter (the other side of the cathode) are also a mirrored copy with respect to the cathode plane of the voxels in the first counter. Therefore, out of the 6144 voxels of a detector segment one has to create only 192/2 x 16 = 1536 individual voxels volumes. The sensitive area of the segment will be filled with gas voxels belonging to 4 groups. Thus, in the geometry construction class  the naming 'top left' and  'top right' refer to the voxels filling the upper counter, left and right of the cathode center, respectively, (just remember that in the POWTEX Mantle detector the segments are mounted in horizontal position). The naming  'bottom left' and 'bottom right' refers to the bottom counter (located below the cathode), left and right of the cathode center, respectively. Each gas voxel is named `GasLayer_MA_S<sss>_W<ww>_P<p>` (see section 4): the strip number S runs from 0 to 191 across the segment (95 down to 0 from the centre to the edge in the right half, 96 to 191 in the left half), the wire number W from 0 (closest to the sample) to 15, and the plane (counter) P is 1 for the top counter and 0 for the bottom one.
 
 	The number of detector modules in the frame can be modified by changing the value of the variable `no_modulesM` in the `MantelConfig` struct in `DetectorConfig.hh`.
 
 **Generation of the voxel lookup table**
 
-In order to convert the data from the TOF space to the wavelength space one needs to know the precise location in the coordinate space of the voxel in which the neutron was detected. The WriteLookupTable function generates the table with the x-, y- and z- coordinates of the centers of the gas voxels with respect to the origin of the reference system (i.e., the sample position). The table is created and saved in the *MantelLookupTablePowtex.txt* ascii file each time the code is executed. The format of the table is as following:
+In order to convert the data from the TOF space to the wavelength space one needs to know the precise location in the coordinate space of the voxel in which the neutron was detected. Each time the code is executed, it writes two lookup tables with the x-, y- and z- coordinates of the centers of the gas voxels with respect to the origin of the reference system (i.e., the sample position) into `data/intermediate_files/`:
+
+- *MantelLookupTablePowtex.txt*: the Mantel voxels;
+- *SumoLookupTablePowtex.txt*: the voxels of both endcaps in one file.
+
+Both tables have the same columns. The beginning of the Mantel table:
 
  |     id      | detector | type | sector | cassette | plane | strip | wire |  x-voxel  |  y-voxel  |  z-voxel  |
  |-------------|----------|------|--------|----------|-------|-------|------|-----------|-----------|-----------|
@@ -80,21 +85,32 @@ In order to convert the data from the TOF space to the wavelength space one need
 
  and so on .......
 
+The beginning of the endcap table:
+
+ |     id      | detector | type | sector | cassette | plane | strip | wire |  x-voxel  |  y-voxel  |  z-voxel  |
+ |-------------|----------|------|--------|----------|-------|-------|------|-----------|-----------|-----------|
+ | 81000000000 |    8     |  1   |   0    |    0     |   0   |   0   |  0   |  -92.794  |  -98.817  |  868.709  |
+ | 81000100000 |    8     |  1   |   0    |    0     |   1   |   0   |  0   |  -88.599  | -102.195  |  869.653  |
+ | 81000000001 |    8     |  1   |   0    |    0     |   0   |   0   |  1   |  -96.857  | -103.165  |  868.389  |
+ | 81000100001 |    8     |  1   |   0    |    0     |   1   |   0   |  1   |  -92.432  | -106.750  |  869.386  |
+
+ and so on ....... (the rear endcap, detector 9, follows the frontal one in the same file)
+
 where:
 
-	id = voxel ID, 11 digits D T SE C P STR WI made of the next seven columns; see docs/voxel_numbering.md.
+	id = voxel ID, 11 digits: D T SE C P STR WI, made of the next seven columns; see docs/voxel_numbering.md.
 
-	detector = detector system ID, = 7 for the Mantle.
+	detector = detector system ID, = 7 for the Mantle, 8 for the frontal endcap and 9 for the rear endcap.
 
-	type = 0 for the Mantle (SUMO type 1 to 5 in the endcap table SumoLookupTablePowtex.txt, which has the same columns).
+	type = 0 for the Mantle; the SUMO type, 1 to 5, for the endcaps.
 
-	sector = module position around the beam, from 0 to no_modulesM - 1.
+	sector = position around the beam, from 0: on the Mantle the module, up to no_modulesM - 1 (`MantelConfig`), i.e. 28 for the full Mantle (29 modules); on the endcaps the azimuthal (phi) sector, up to n_sectors - 1 (`SumoConfig`), i.e. 23 for a full endcap (24 sectors).
 
-	cassette = segment in the module, from 0 to 7.
+	cassette = on the Mantle the segment in the module, from 0 to 7; on the endcaps the cassette in the SUMO type, from 0 to cassettes - 1 (SUMO types 1 to 5 have 2, 3, 4, 6 and 8 cassettes).
 
-	plane = counter (cathode side): 1 for the top counter, 0 for the bottom one.
+	plane = counter (cathode side), 0 or 1. On the Mantle 1 is the top counter and 0 the bottom one; on the endcaps plane 1 is on the side of the next cassette.
 
-	strip = strip number. It takes values from 0 to 191 (see above).
+	strip = strip number: 0 to 191 on the Mantle (see above), 0 to 15 on the endcaps.
 
 	wire = wire number. It takes values from 0 to 15.
 
@@ -220,8 +236,8 @@ Tracking is performed by the SteppingAction() class. The only tracks interesting
 
 The MakeImprint() method of the AssemblyVolume() class used to place the various volumes in the world volume generates automatically the physical volume name. For the gas voxels, the name looks like this:
 
-		av_XX_impr_YY_GasLayer_MA_S096_W03_C1_pv_ZZ          (Mantel)
-		av_XX_impr_YY_GasLayer_EF_T3_K02_S07_W11_C1_pv_ZZ    (endcap)
+		av_XX_impr_YY_GasLayer_MA_S096_W03_P1_pv_ZZ          (Mantel)
+		av_XX_impr_YY_GasLayer_EF_T3_C02_S07_W11_P1_pv_ZZ    (endcap)
 
 where:
 
@@ -229,18 +245,18 @@ where:
 	YY - assembly volume imprint number
 	ZZ - index of the associated logical volume (not used)
 
-	GasLayer_..._C1   -  name of the placed logical volume in the assembly
+	GasLayer_..._P1   -  name of the placed logical volume in the assembly
 
 			where:
 					GasLayer - name of the gas voxel logical volume
 					MA, EF, ER - detector: Mantel, frontal endcap, rear endcap
 					T - SUMO type 1 to 5 (endcap only)
-					K - cassette, from 0 (endcap only)
+					C - cassette, from 0 (endcap only)
 					S - strip, from 0
 					W - wire, from 0
-					C - counter (cathode side), 0 or 1
+					P - plane: counter (cathode side), 0 or 1
 
-The other volumes follow the same scheme, `<part>_<MA|EF|ER>[_T<N>_K<kk>][_C<c>]`, with the parts `Haube`, `Converter Haube`, `Cathode Substrate`, `Converter Cathode` and `Shielding`; the endcap housing walls add `_plo/_phi` (caps), `_wlo/_whi` (side walls) or `_slo/_shi` (front and back walls).
+The other volumes follow the same scheme, `<part>_<MA|EF|ER>[_T<N>_C<cc>][_P<p>]`, with the parts `Haube`, `Converter Haube`, `Cathode Substrate`, `Converter Cathode` and `Shielding`; the endcap housing walls add `_plo/_phi` (caps), `_wlo/_whi` (side walls) or `_slo/_shi` (front and back walls).
 
 On the Mantel, the imprint number gives the sector (module) and cassette (segment) number of the gas voxel that is entered by the charged particle escaping the Boron layer; on the endcaps it gives the sector. The strip, wire and counter (plane) come from the logical volume name. Together they are part of the information on the detected neutron that is saved in the output ascii file *(myfile_info.txt)* and it will be further processed offline with the help of ROOT scripts.
 

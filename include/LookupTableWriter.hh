@@ -25,7 +25,7 @@ struct VoxelRecord
   G4int sector;    ///< absolute sector, independent of the build window: Mantel module
                    ///< 0..no_modulesM-1, endcap phi sector 0..n_sectors-1
   G4int cassette;  ///< Mantel segment 0..nM-1, endcap cassette within the SUMO type
-  G4int plane;     ///< cathode side 0/1, as _C in the volume name
+  G4int plane;     ///< cathode side 0/1, as _P in the volume name
   G4int strip;     ///< strip, as _S in the volume name
   G4int wire;      ///< wire, as _W in the volume name
   G4double x;      ///< world x [mm]
