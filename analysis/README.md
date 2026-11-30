@@ -52,10 +52,12 @@ root -l -q 'analysis/CreatePowtexTree.C'
 - `id`: voxel ID (11 digits, [docs/voxel_numbering.md](../docs/voxel_numbering.md))
 - `detector`: 7=Mantel, 8=frontal endcap, 9=rear endcap
 - `type`: 0 for the Mantel, SUMO type 1-5 on the endcaps
-- `sector`: position around the beam, from 0 (Mantel module, endcap phi sector)
-- `cassette`: from 0 (Mantel segment, endcap cassette)
-- `plane`: cathode side 0/1
-- `strip`, `wire`: from 0
+- `sector`: position around the beam (Mantel module 0-28, endcap phi sector 0-23)
+- `cassette`: Mantel segment 0-7; endcap cassette 0 … (cassettes − 1), where SUMO types 1-5
+  have 2, 3, 4, 6, 8 cassettes
+- `plane`: cathode side 0/1 (both detectors)
+- `strip`: Mantel 0-191 (along the beam, scattering angle 2θ), endcaps 0-15 (depth)
+- `wire`: Mantel 0-15 (depth), endcaps 0-15 (across the SUMO type, scattering angle 2θ)
 - `energy`: Energy deposited by the alpha and 7Li in the detection voxel (MeV)
 - `weight`: Neutron weight (probability)
 - `posx, posy, posz`: End point of the reaction product's first step in the detection voxel (mm)
@@ -157,7 +159,8 @@ root -l -q 'analysis/Extract_branches.C'
 - voxel_id (voxel ID)
 - tof [ns]
 - lambda [Å]
-- type, sector, cassette, plane, strip, wire (the fields of the voxel ID)
+- type, sector, cassette, plane, strip, wire (the fields of the voxel ID; ranges as in
+  `CreatePowtexTree.C` above)
 - x_pos, y_pos, z_pos [mm]
 - voxel_x, voxel_y, voxel_z [mm]
 
