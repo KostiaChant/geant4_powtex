@@ -36,7 +36,7 @@ namespace PowtexDetectorIds
   /// The type field of a Mantel voxel; endcap voxels carry their SUMO type 1..5.
   constexpr int kMantelType = 0;
 
-  /// 11-digit voxel: ID D T SE C P STR WI (digits per field: 1 1 2 1 1 3 2):
+  /// 11-digit voxel ID: D T SE C P STR WI (digits per field: 1 1 2 1 1 3 2):
   /// detector, type, sector, cassette, plane (cathode side), strip, wire.
   constexpr long long VoxelId(int detector, int type, int sector, int cassette, int plane,
                               int strip, int wire)
