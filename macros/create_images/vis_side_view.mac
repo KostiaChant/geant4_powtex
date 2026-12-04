@@ -31,6 +31,8 @@
 
 # ---- Neutron trajectories ------------------------------------------------------
 # Tracks of the detected neutrons, shared with the other vis macros; runs 50 neutrons.
+# The argument N in /run/beamOn N in trajectories_detected.mac sets the number of
+# trajectories that are simulated, whereas only detected neutrons are drawn.
 /control/execute macros/trajectories_detected.mac
 
 /control/execute macros/create_images/shared_export.mac
