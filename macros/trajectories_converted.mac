@@ -1,7 +1,9 @@
-# Draw the tracks of the DETECTED neutrons — those that converted in the detector.
+# Draw the tracks of the CONVERTED neutrons — those absorbed by 10B(n,alpha)7Li in the detector.
+# Whether the alpha or 7Li then deposited energy in the gas is not checked, so a drawn
+# neutron need not appear in myfile_info.txt.
 #
 # Shared by every macros/create_images/vis_*.mac camera macro
-# with   /control/execute macros/trajectories_detected.mac
+# with   /control/execute macros/trajectories_converted.mac
 # so the camera macros cannot drift apart. Include it AFTER /vis/drawVolume (the filters
 # need a scene) and after the camera is set, then flush and export.
 #
@@ -27,7 +29,7 @@
 /vis/filtering/trajectories/attributeFilter-0/addValue 0
 /vis/filtering/trajectories/attributeFilter-0/active true
 
-# Filter 2 — DETECTED neutrons only. EPN is the ending process name, so this keeps the
+# Filter 2 — CONVERTED neutrons only. EPN is the ending process name, so this keeps the
 # neutrons that were absorbed in the detector and drops the ones that flew straight
 # through (those end in Transportation at the world boundary).
 #
