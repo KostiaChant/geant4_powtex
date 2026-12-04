@@ -60,7 +60,7 @@ void analysis_powtex()
   // neutron, described in CreatePowtexTree.C) are read straight into them, and the two
   // output trees write them under their own branch names.
   ULong64_t tofNs;
-  Long64_t neutronNumber, voxelId;
+  Long64_t neutronIndex, voxelId;
   Int_t coat, stepNumber, detector, type, sector, cassette, plane, strip, wire;
   Double_t energy, smearedEnergy, weight, hitX, hitY, hitZ;
   Double_t voxelCentre[3];
@@ -85,12 +85,12 @@ void analysis_powtex()
   inputTree->SetBranchAddress("posx", &hitX);
   inputTree->SetBranchAddress("posy", &hitY);
   inputTree->SetBranchAddress("posz", &hitZ);
-  inputTree->SetBranchAddress("neutron", &neutronNumber);
+  inputTree->SetBranchAddress("neutron", &neutronIndex);
 
   eventsFile->cd();
   TTree* hitTree = new TTree("powtex_new", "powtex_new");
   hitTree->Branch("ntof", &tofNs, "ntof/l");               // time of flight, ns
-  hitTree->Branch("nneutron", &neutronNumber, "nneutron/L"); // number in the input file
+  hitTree->Branch("nneutron", &neutronIndex, "nneutron/L");  // 1-based index in input file
   hitTree->Branch("ncoat", &coat, "ncoat/I");              // 10 cathode, 20 housing coating
   hitTree->Branch("nstep", &stepNumber, "nstep/I");        // number of the first step in the voxel
   hitTree->Branch("nid", &voxelId, "nid/L");               // voxel ID, docs/voxel_numbering.md

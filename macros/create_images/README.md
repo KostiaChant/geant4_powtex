@@ -22,7 +22,7 @@ Shared files, each run with `/control/execute`:
 | File | Used for |
 |---|---|
 | `shared_setup.mac` | Opens the viewer, draws the geometry, sets culling, background, style, up vector and frame size. Runs first. |
-| `../trajectories_detected.mac` | Fires one event and draws the detected neutron tracks. Runs after the camera is set. |
+| `../trajectories_converted.mac` | Fires one event and draws the converted neutron tracks. Runs after the camera is set. |
 | `shared_export.mac` | Flushes and writes `data/images/{image_name}.png/.pdf`. The macro sets the name first with `/control/alias image_name <name>`. |
 
 A new view is a copy of one `vis_*.mac` with its own projection, dolly, light, viewpoint and
@@ -38,7 +38,7 @@ trajectories.
   The camera of each macro is framed for the window in the table above, so another window
   may need a new projection angle or dolly distance.
 - Each macro runs the first 50 neutrons of `isotrop_reduced.dat` through
-  `macros/trajectories_detected.mac` to draw the detected neutron tracks. This overwrites `data/intermediate_files/myfile_info.txt`,
+  `macros/trajectories_converted.mac` to draw the converted neutron tracks. This overwrites `data/intermediate_files/myfile_info.txt`,
   `MantelLookupTablePowtex.txt` and `SumoLookupTablePowtex.txt` (same folder).
 - Images are written to `data/images/` (gitignored except its `.gitkeep`).
 
