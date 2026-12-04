@@ -252,7 +252,7 @@ void PrimaryGenerator::GeneratePrimaryVertex(G4Event* event){
     // Set statistical weight for this event
     vertex->SetWeight(data[2]);
 
-    // Add vertex to current event and attach neutron number information
+    // Add vertex to current event and attach neutron index information
     event->AddPrimaryVertex(vertex);
     event->SetUserInformation(new NeutronEventInformation(fNeutronsRead));
 

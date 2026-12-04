@@ -18,11 +18,13 @@
 #include <cstdlib>
 #include <fstream>
 
+using Side = EndcapDetectorBuilder::Side;
+
 EventAction::EventAction(const PowtexConstruction& construction)
     : fno_segments(construction.GetNoSegments()),
       fmodule_first(construction.GetMantelModuleFirst()),
-      fsector_first_frontal(construction.GetEndcapSectorFirst(false)),
-      fsector_first_rear(construction.GetEndcapSectorFirst(true))
+      fsector_first_frontal(construction.GetEndcapSectorFirst(Side::kFrontal)),
+      fsector_first_rear(construction.GetEndcapSectorFirst(Side::kRear))
 {}
 
 void EventAction::BeginOfEventAction(const G4Event*)
@@ -65,17 +67,17 @@ void EventAction::EndOfEventAction(const G4Event* event)
   }
   if (detection->second.energyDeposit <= 0.) return;
 
-  G4cout << "Neutron " << info->GetNeutronNumber() << " detected: "
+  G4cout << "Neutron " << info->GetNeutronIndex() << " detected: "
          << fVoxelVisits.size() << " gas voxel(s), deposit in detection voxel "
          << detection->second.energyDeposit / MeV << " MeV, total gas deposit "
          << totalDeposit / MeV << " MeV" << G4endl;
 
-  WriteDetection(detection->first, detection->second, info->GetNeutronNumber());
+  WriteDetection(detection->first, detection->second, info->GetNeutronIndex());
 }
 
 void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
                                  const VoxelVisit& visit,
-                                 G4long neutronNumber) const
+                                 G4long neutronIndex) const
 {
   const G4String str_vol = volume->GetName();
   const G4String vname = volume->GetLogicalVolume()->GetName();
@@ -138,11 +140,11 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
   std::ofstream myfile(PowtexDetectorIds::kHitsFile, std::ios::out | std::ios::app);
   // Output columns:
   // tof, stepNo, dd, id, detector, type, sector, cassette, plane, strip, wire, weight,
-  // energyDeposit, posX, posY, posZ, neutronNumber
+  // energyDeposit, posX, posY, posZ, neutronIndex
   myfile << tof << "\t" << visit.firstStepNumber << "\t" << visit.converterTag << "\t"
          << id << "\t" << detector << "\t" << type << "\t" << sector << "\t"
          << cassette << "\t" << plane << "\t" << strip << "\t" << wire << "\t"
          << visit.weight << "\t" << visit.energyDeposit << "\t"
          << visit.firstStepEndPosition.x() << "\t" << visit.firstStepEndPosition.y() << "\t"
-         << visit.firstStepEndPosition.z() << "\t" << neutronNumber << std::endl;
+         << visit.firstStepEndPosition.z() << "\t" << neutronIndex << std::endl;
 }
