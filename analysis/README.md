@@ -54,7 +54,7 @@ root -l -q 'analysis/CreatePowtexTree.C'
 - `energy`: Energy deposited by the alpha and 7Li in the detection voxel (MeV)
 - `weight`: Neutron weight (probability)
 - `posx, posy, posz`: End point of the reaction product's first step in the detection voxel (mm)
-- `neutron`: The neutron's number in the input file (1-based)
+- `neutron`: 1-based index of the neutron in the input file
 
 ---
 

@@ -423,7 +423,7 @@ where:
 	
 	x-pos, y-pos, z-pos = spatial coordinates (mm) of the end point of the reaction product's first step in the detection voxel (Geant4 post-step point), i.e. just inside the voxel, at most one step length from where it entered. Coordinates measured with respect to the sample position, which is located at (0,0,0).
 	
-	neutron# = number of the neutron in the input file (1-based, counting the valid data lines). Neutrons that are not detected write no line, so the numbers have gaps.
+	neutron# = index of the neutron in the input file (1-based, counting the valid data lines). Neutrons that are not detected write no line, so the indices have gaps.
 	
 The data included in the ascii file is first sorted into the root file *powtex.root* with the help of the script *CreatePowtexTree.C*. With the help of this script each line in the file (i.e., each neutron event) is converted into an entry of the 'powtex_ev' root tree. 
 The script contains the function CreatePowtexTree() that is loaded into ROOT and executed: 

@@ -104,7 +104,7 @@ flowchart LR
 
   EVT --> SA
   SA -->|alpha/7Li gas steps| EA
-  PG -.neutron number via G4VUserEventInformation.-> EA
+  PG -.neutron index via G4VUserEventInformation.-> EA
   PG -.neutrons read.-> RA
   EA --> OUT1
   MLTW --> OUT2
