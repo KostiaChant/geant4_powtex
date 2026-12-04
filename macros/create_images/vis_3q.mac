@@ -25,7 +25,9 @@
 /vis/viewer/set/viewpointThetaPhi 115 -58 deg
 
 # ---- neutron trajectories -------------------------------------------------------
-# Tracks of the detected neutrons, shared with the other vis macros; runs 50 neutrons.
-/control/execute macros/trajectories_detected.mac
+# Tracks of the converted neutrons, shared with the other vis macros; runs 50 neutrons.
+# The argument N in /run/beamOn N in trajectories_converted.mac sets the number of
+# trajectories that are simulated, whereas only neutrons converted in the detector are drawn.
+/control/execute macros/trajectories_converted.mac
 
 /control/execute macros/create_images/shared_export.mac

@@ -178,7 +178,7 @@ The earlier version proposed grouping per Geant4 **event**, on the grounds that 
 captured at most once. That assumption is wrong for this code: `PrimaryGenerator::GeneratePrimaryVertex`
 (`src/PrimaryGenerator.cc:98-225`, loop at `:131`) reads the **entire input file** and adds every neutron as a
 separate primary vertex to a single event, and `macros/run.mac` runs `/run/beamOn 1`
-(`macros/trajectories_detected.mac:10-15` documents this). A per-event grouping would merge all
+(`macros/trajectories_converted.mac:10-15` documents this). A per-event grouping would merge all
 neutrons of the run into one.
 
 Two ways to group correctly, both exact and free of the ±10 ns guess:
@@ -333,10 +333,10 @@ vertex of one event. Change it as follows (choices marked *decided* were made on
 - *Decided:* the vis macros draw a chosen number of neutrons from a standard file, e.g.
   `isotrop_reduced.dat` with `/run/beamOn 50`, instead of a special small file. Set
   `/vis/scene/endOfEventAction accumulate -1` (keep every event of the run) in
-  `trajectories_detected.mac:59` and `vis_qt_single.mac:28`. With their current limits of
+  `trajectories_converted.mac:59` and `vis_qt_single.mac:28`. With their current limits of
   20 / 25, Geant4 keeps only the **first** 20–25 events of the run (`G4Scene.hh`: events are kept
   "up to this maximum number"), so a redraw or export after the run shows only those. Rewrite the comment at
-  `trajectories_detected.mac:10-15`. `isotrop_some.dat` is then unused by the vis macros.
+  `trajectories_converted.mac:10-15`. `isotrop_some.dat` is then unused by the vis macros.
 
 **Checks:**
 

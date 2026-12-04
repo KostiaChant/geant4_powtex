@@ -1,9 +1,5 @@
 # x-axis: red, y-axis: green, z-axis:blue
 
-# Primary input file (used for visualization). One event is one neutron and runs continue
-# through the file, so the file is set again before each viewer's /run/beamOn: every viewer
-# then draws the same neutrons. accumulate -1 keeps all events of a run for redraw.
-
 # Show only neutron trajectories in all viewers
 # /vis/filtering/trajectories/create/particleFilter
 # /vis/filtering/trajectories/particleFilter-0/reset true
@@ -48,6 +44,9 @@
 
 /process/eLoss/StepFunction 0.1 0.01 um
 
+# Primary input file (used for visualization). One event is one neutron and runs continue
+# through the file, so the file is set again before each viewer's /run/beamOn: every viewer
+# then draws the same neutrons. accumulate -1 keeps all events of a run for redraw.
 /powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
 /run/beamOn
 
