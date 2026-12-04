@@ -65,17 +65,17 @@ void EventAction::EndOfEventAction(const G4Event* event)
   }
   if (detection->second.energyDeposit <= 0.) return;
 
-  G4cout << "Neutron " << info->GetNeutronNumber() << " detected: "
+  G4cout << "Neutron " << info->GetNeutronIndex() << " detected: "
          << fVoxelVisits.size() << " gas voxel(s), deposit in detection voxel "
          << detection->second.energyDeposit / MeV << " MeV, total gas deposit "
          << totalDeposit / MeV << " MeV" << G4endl;
 
-  WriteDetection(detection->first, detection->second, info->GetNeutronNumber());
+  WriteDetection(detection->first, detection->second, info->GetNeutronIndex());
 }
 
 void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
                                  const VoxelVisit& visit,
-                                 G4long neutronNumber) const
+                                 G4long neutronIndex) const
 {
   const G4String str_vol = volume->GetName();
   const G4String vname = volume->GetLogicalVolume()->GetName();
@@ -154,11 +154,11 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
   std::ofstream myfile(PowtexDetectorIds::kHitsFile, std::ios::out | std::ios::app);
   // Output columns:
   // tof, stepNo, dd, detType, sector, module, segment, voxel, copyS,
-  // weight, energyDeposit, posX, posY, posZ, neutronNumber
+  // weight, energyDeposit, posX, posY, posZ, neutronIndex
   myfile << tof << "\t" << visit.firstStepNumber << "\t" << visit.converterTag << "\t"
          << ss_no << "\t" << sec_no << "\t" << mod_no << "\t" << seg_no << "\t"
          << vox_no << "\t" << copyS << "\t" << visit.weight << "\t"
          << visit.energyDeposit << "\t" << visit.firstStepEndPosition.x() << "\t"
          << visit.firstStepEndPosition.y() << "\t" << visit.firstStepEndPosition.z() << "\t"
-         << neutronNumber << std::endl;
+         << neutronIndex << std::endl;
 }

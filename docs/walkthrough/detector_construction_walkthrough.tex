@@ -208,7 +208,7 @@ Figure~\ref{fig:classes} shows the classes and how they relate.
     and \code{SumoLookupTableWriter} (formats \code{SumoVoxelRecord} rows).
   \item \code{PrimaryGeneratorAction}, \code{PrimaryGenerator} and
     \code{PrimaryGeneratorMessenger} read the VITESS neutron file, one neutron per event,
-    and attach a \code{NeutronEventInformation} with the neutron's number to each event.
+    and attach a \code{NeutronEventInformation} with the neutron's index to each event.
   \item \code{SteppingAction} passes every step of an alpha or $^7$Li inside a gas voxel to
     \code{EventAction}.
   \item \code{EventAction} sums the energy deposit per gas voxel and, at the end of the
@@ -904,7 +904,7 @@ write every endcap solid it creates to that file;
 \label{sec:hits}
 
 Each event is one neutron of the input file. \code{PrimaryGenerator} reads one data line
-per event and attaches a \code{NeutronEventInformation} that holds the neutron's number in
+per event and attaches a \code{NeutronEventInformation} that holds the neutron's index in
 the file (1-based). Figure~\ref{fig:hits} shows how the steps of one event become at most
 one output line.
 
@@ -939,7 +939,7 @@ At the end of the event, \code{EventAction::EndOfEventAction} takes the gas voxe
 largest summed deposit of the alpha and the $^7$Li as the detection voxel. If no fragment
 deposited energy in the gas, the neutron writes no line. Otherwise
 \code{EventAction::WriteDetection} decodes the detection voxel's name and appends one line,
-and the event prints the neutron number, the number of gas voxels hit and the deposits.
+and the event prints the neutron index, the number of gas voxels hit and the deposits.
 
 \subsection{Decoding the volume name}
 
@@ -1039,7 +1039,7 @@ Edep & energy deposited in the detection voxel by the alpha and the $^7$Li toget
 x, y, z & position of the reaction product at the end of the step, in mm, sample at the
   origin; the step is 1.2\,mm long on average and at most about 2.3\,mm, so the point
   lies inside the voxel, not on its boundary \\
-neutron & number of the neutron in the input file (1-based, counting the valid data
+neutron & index of the neutron in the input file (1-based, counting the valid data
   lines) \\
 \bottomrule
 \end{tabularx}
