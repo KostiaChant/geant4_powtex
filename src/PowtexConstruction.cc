@@ -158,9 +158,10 @@ int PowtexConstruction::GetMantelModuleFirst() const
   return config_.mantel.module_first;
 }
 
-int PowtexConstruction::GetEndcapSectorFirst(G4bool rear) const
+int PowtexConstruction::GetEndcapSectorFirst(EndcapDetectorBuilder::Side side) const
 {
-  return rear ? config_.sumo.sector_first_rear : config_.sumo.sector_first_frontal;
+  return side == EndcapDetectorBuilder::Side::kRear ? config_.sumo.sector_first_rear
+                                                    : config_.sumo.sector_first_frontal;
 }
 
 void PowtexConstruction::SetEndcapsEnabled(G4bool frontal, G4bool rear)

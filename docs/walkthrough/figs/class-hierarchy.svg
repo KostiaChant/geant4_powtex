@@ -118,9 +118,9 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="646" y="789" class="base">+ PrimaryGeneratorMessenger</text>
 <path d="M585,773 H630" marker-start="url(#dia-ch)"/>
 
-<!-- EventAction reads the neutron number -->
+<!-- EventAction reads the neutron index -->
 <path d="M140,706 V725 H680 V709" class="dash" marker-end="url(#ah-open-ch)"/>
-<text x="420" y="740" class="base" text-anchor="middle">reads the neutron number</text>
+<text x="420" y="740" class="base" text-anchor="middle">reads the neutron index</text>
 <!-- PrimaryGenerator attaches one per event -->
 <path d="M800,745 V709" class="dash" marker-end="url(#ah-open-ch)"/>
 <text x="808" y="732" class="base">attaches</text>
