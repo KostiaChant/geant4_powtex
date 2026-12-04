@@ -39,7 +39,8 @@ public:
   // Delegates to PrimaryGenerator::GeneratePrimaryVertex()
   void GeneratePrimaries(G4Event*);
 
-  // RunAction reports which neutrons a run simulated
+  // Gives RunAction the generator, so that at the end of each run it can report which 
+  // neutrons of the input file the run simulated, and reset the default of /run/beamOn
   const PrimaryGenerator& GetPrimaryGenerator() const { return *fPrimaryGenerator; }
   
 private:

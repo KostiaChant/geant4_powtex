@@ -68,7 +68,7 @@ tree->SetBranchAddress("posx",&posx);   // x-pos of the detected neutron
 tree->SetBranchAddress("posy",&posy);   // y-pos of the detected neutron
 tree->SetBranchAddress("posz",&posz);   // z-pos of the detected neutron
 tree->SetBranchAddress("weight",&weight);   // weight neutron
-tree->SetBranchAddress("neutron",&neutron);   // the neutron's number in the input file
+tree->SetBranchAddress("neutron",&neutron);   // 1-based index of the neutron in the input file
 
 if ((TTree*) file->Get("powtex_new"))
 	{cout<<"Found an old tree, I am going to delete it!"<<endl; 
@@ -91,7 +91,7 @@ float d_spacing;
 //Branches in the new data tree
      
 newt->Branch("ntof",&ntof,"ntof/l");  // tof is in ms
-newt->Branch("nneutron",&nneutron,"nneutron/L");  // the neutron's number in the input file
+newt->Branch("nneutron",&nneutron,"nneutron/L");  // 1-based index of the neutron in the input file
 newt->Branch("ncoat",&ncoat,"ncoat/I");  // event origin housing coating or cathode coating
 newt->Branch("nstep",&nstep,"nstep/I");  // the step number of the neutron detection in B4C
 newt->Branch("nid",&nid,"nid/L");    // voxel ID, docs/voxel_numbering.md

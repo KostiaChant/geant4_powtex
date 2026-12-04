@@ -8,7 +8,7 @@ class PowtexConstruction {
   +Construct() G4VPhysicalVolume*
   +GetNoSegments() int
   +GetMantelModuleFirst() int
-  +GetEndcapSectorFirst(G4bool rear) int
+  +GetEndcapSectorFirst(Side side) int
   +SetEndcapsEnabled(G4bool frontal, G4bool rear) void
   -config_ : PowtexDetectorConfig
   -fMaterial : G4Material*
@@ -176,8 +176,8 @@ class RunAction {
   -fNeutronsReadBeforeRun : G4long
 }
 class NeutronEventInformation {
-  +GetNeutronNumber() G4long
-  -fNeutronNumber : G4long
+  +GetNeutronIndex() G4long
+  -fNeutronIndex : G4long
 }
 class DefineUserGas {
   +GetUserGasDensity(...)
@@ -343,7 +343,7 @@ PrimaryGenerator ..> NeutronEventInformation : attaches to the event
 SteppingAction ..> G4Step : inspects step state
 SteppingAction ..> EventAction : AddGasStep() for alpha/7Li gas steps
 EventAction ..> PowtexConstruction : reads segment count and window starts at construction
-EventAction ..> NeutronEventInformation : reads neutron number
+EventAction ..> NeutronEventInformation : reads neutron index
 RunAction ..> PrimaryGenerator : reads neutrons read, UpdateBeamOnDefault()
 
 G4RunManager --> PowtexConstruction : SetUserInitialization()
@@ -362,5 +362,5 @@ Legend:
 - `PowtexConstruction::Construct()` creates the builders as local objects: a MantelDetectorBuilder if `enable_mantel`, and one EndcapDetectorBuilder per enabled endcap side (frontal, rear). Both implement DetectorComponent.
 - `/powtex/detector/enableEndcap frontal|rear|both|none` switches the endcaps from a macro; PowtexConstruction then rebuilds the geometry at the next `/run/beamOn`.
 - Primary input file can be set from macro command /powtex/source/inputFile or from command line --input-file/-f. The command-line path has precedence and locks out later macro overrides; the macro command then only rewinds to the first neutron.
-- One event is one neutron; NeutronEventInformation carries the neutron's number in the input file to EventAction.
+- One event is one neutron; NeutronEventInformation carries the neutron's index in the input file to EventAction.
 - EventAction reads the Mantel segment count, the first built Mantel module and the first built sector of each endcap once, at construction, to turn imprint numbers into absolute module and sector numbers.
