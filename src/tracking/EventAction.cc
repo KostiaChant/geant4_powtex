@@ -18,11 +18,13 @@
 #include <cstdlib>
 #include <fstream>
 
+using Side = EndcapDetectorBuilder::Side;
+
 EventAction::EventAction(const PowtexConstruction& construction)
     : fno_segments(construction.GetNoSegments()),
       fmodule_first(construction.GetMantelModuleFirst()),
-      fsector_first_frontal(construction.GetEndcapSectorFirst(false)),
-      fsector_first_rear(construction.GetEndcapSectorFirst(true))
+      fsector_first_frontal(construction.GetEndcapSectorFirst(Side::kFrontal)),
+      fsector_first_rear(construction.GetEndcapSectorFirst(Side::kRear))
 {}
 
 void EventAction::BeginOfEventAction(const G4Event*)

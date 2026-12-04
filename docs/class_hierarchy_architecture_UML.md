@@ -8,7 +8,7 @@ class PowtexConstruction {
   +Construct() G4VPhysicalVolume*
   +GetNoSegments() int
   +GetMantelModuleFirst() int
-  +GetEndcapSectorFirst(G4bool rear) int
+  +GetEndcapSectorFirst(Side side) int
   +SetEndcapsEnabled(G4bool frontal, G4bool rear) void
   -config_ : PowtexDetectorConfig
   -fMaterial : G4Material*
