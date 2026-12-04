@@ -1025,9 +1025,13 @@ tof  stepNo  dd  detID  sector  module  segment  voxel  counter  weight  Edep  x
 \toprule
 \normalfont\bfseries Column & \bfseries Meaning \\
 \midrule
-tof & global time of the reaction product at the end of the step, in ns, cut to an
-  integer: the VITESS time of flight of the neutron (set as the time of the primary vertex)
-  plus the time inside Geant4 \\
+tof & global time, in ns cut to an integer, at the end of the first step that a reaction
+  product (alpha or $^7$Li) makes inside the detection voxel. It is the sum of two times.
+  The VITESS time of flight is the time the neutron needs from the moderator to the point
+  where it leaves the sample; Geant4 sets it as the time of the primary vertex. The time
+  inside Geant4 is the flight time of the neutron from the surface of the sample to the point 
+  where it is converted in the B$_4$C layer, plus the flight time of the reaction product 
+  from the conversion to the end of its first step in the detection voxel \\
 stepNo & number of that step on the reaction product's track \\
 dd & converter layer: 10 cathode, 20 haube lining \\
 detID & 7 Mantel, 8 frontal endcap, 9 rear endcap \\
