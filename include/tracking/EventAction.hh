@@ -45,7 +45,7 @@ private:
 
   // Writes the line for the detection voxel
   void WriteDetection(const G4VPhysicalVolume* volume, const VoxelVisit& visit,
-                      G4long neutronNumber) const;
+                      G4long neutronIndex) const;
 
   // Keyed by physical volume: MakeImprint creates one per placed voxel, so the
   // pointer identifies the voxel.
