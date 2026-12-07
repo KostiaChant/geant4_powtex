@@ -24,9 +24,9 @@
 namespace
 {
 // Relative energy resolution (FWHM / energy) of the deposited-energy smearing, and the ratio
-// FWHM / sigma of a Gaussian (2.3548, rounded).
+// FWHM / sigma of a Gaussian.
 constexpr double kEnergyResolutionFwhm = 0.10;
-constexpr double kFwhmOverSigma = 2.35;
+const double kFwhmOverSigma = 2. * std::sqrt(2. * std::log(2.));
 
 struct Scattering
 {
