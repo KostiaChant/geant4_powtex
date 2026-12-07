@@ -25,9 +25,9 @@ data/intermediate_files/myfile_info.txt                     →  [1]  CreatePowt
 data/intermediate_files/MantelLookupTablePowtex.txt
 data/intermediate_files/SumoLookupTablePowtex.txt           →  [2]  ReadLookupTables.C     →  data/output/powtex_lookup.root
          ↓
-data/output/powtex.root + data/output/powtex_lookup.root    →  [3]  analysis_powtex.C      →  data/output/powtex.root (adds tree powtex_new) + data/output/powtex_new_cal.root
+data/output/powtex.root + data/output/powtex_lookup.root    →  [3]  ComputeScattering.C    →  data/output/powtex.root (adds tree powtex_new) + data/output/powtex_new_cal.root
          ↓
-data/output/powtex.root + data/output/powtex_new_cal.root   →  [4]  Extract_branches.C     →  data/output/detections.csv
+data/output/powtex.root + data/output/powtex_new_cal.root   →  [4]  ExportDetections.C     →  data/output/detections.csv
 ```
 
 ## Scripts
@@ -87,7 +87,7 @@ centre in mm); the tree has one branch per column.
 
 ---
 
-### 3. analysis_powtex.C
+### 3. ComputeScattering.C
 
 **Purpose**: Main physics analysis pipeline - processes raw events (Mantel and/or endcap) and
 calculates scattering observables.
@@ -102,7 +102,7 @@ calculates scattering observables.
 
 **Usage**:
 ```bash
-root -l -q 'analysis/analysis_powtex.C()'
+root -l -q 'analysis/ComputeScattering.C()'
 ```
 
 **Processing steps**:
@@ -138,7 +138,7 @@ root -l -q 'analysis/analysis_powtex.C()'
 
 ---
 
-### 4. Extract_branches.C
+### 4. ExportDetections.C
 
 **Purpose**: Exports processed ROOT data to CSV format for external analysis. No detector-specific
 logic — it dumps whatever combination of Mantel/endcap events is in `powtex_new`.
@@ -151,7 +151,7 @@ logic — it dumps whatever combination of Mantel/endcap events is in `powtex_ne
 
 **Usage**:
 ```bash
-root -l -q 'analysis/Extract_branches.C()'
+root -l -q 'analysis/ExportDetections.C()'
 ```
 
 **CSV columns**:
@@ -201,10 +201,10 @@ root -l -q 'analysis/CreatePowtexTree.C()'
 root -l -q 'analysis/ReadLookupTables.C()'
 
 # 4. Run physics analysis
-root -l -q 'analysis/analysis_powtex.C()'
+root -l -q 'analysis/ComputeScattering.C()'
 
 # 5. Export to CSV
-root -l -q 'analysis/Extract_branches.C()'
+root -l -q 'analysis/ExportDetections.C()'
 ```
 
 Every macro writes its output straight into `data/output/`.
@@ -277,8 +277,8 @@ fit function is not drawn.
 |------|-------------|--------|--------------|---------|
 | 1 | data/intermediate_files/myfile_info.txt | CreatePowtexTree.C | powtex.root | Raw data → ROOT |
 | 2 | data/intermediate_files/MantelLookupTablePowtex.txt, SumoLookupTablePowtex.txt | ReadLookupTables.C | powtex_lookup.root | Voxel centre coordinates, by voxel ID |
-| 3 | data/output/powtex.root, powtex_lookup.root | analysis_powtex.C | powtex.root (tree powtex_new), powtex_new_cal.root | Physics analysis |
-| 4 | data/output/powtex.root (tree powtex_new), powtex_new_cal.root | Extract_branches.C | detections.csv | Export to text |
+| 3 | data/output/powtex.root, powtex_lookup.root | ComputeScattering.C | powtex.root (tree powtex_new), powtex_new_cal.root | Physics analysis |
+| 4 | data/output/powtex.root (tree powtex_new), powtex_new_cal.root | ExportDetections.C | detections.csv | Export to text |
 
 ---
 
@@ -304,7 +304,7 @@ lambda = (h/m_n) * tof / (L_0 + rad)
 Where:
 - h = Planck constant (`TMath::H()`)
 - m_n = neutron mass
-- L_0 = 41410 mm (source-to-sample distance; `kSourceToSampleDistance` in `analysis/const_for_POWTEX.h`)
+- L_0 = 41410 mm (source-to-sample distance; `kSourceToSampleDistance` in `analysis/AnalysisConstants.h`)
 - rad = sample-to-detector distance
 
 ### d-spacing
@@ -341,7 +341,7 @@ d_spacing = λ / (2 * sin(twotheta/2))
   - `PowtexShared.hh` - Detector IDs, detector names, the voxel ID and the paths of Geant4's
     output files (`data/intermediate_files/...`); the same header the Geant4 code includes. The
     paths are repeated at the top of `scripts/run_full_analysis.sh`
-- `analysis/const_for_POWTEX.h` - the neutron mass `kNeutronMass`, the metre-to-angstrom factor
+- `analysis/AnalysisConstants.h` - the neutron mass `kNeutronMass`, the metre-to-angstrom factor
   `kMetreToAngstrom` and the source-to-sample distance `kSourceToSampleDistance`; Planck's
   constant and pi come from `TMath`
 - `analysis/AnalysisHelpers.h` - the paths of the analysis outputs (`data/output/...`, repeated

@@ -1,11 +1,11 @@
 //******************************************************************************
-// Extract_branches.C
+// ExportDetections.C
 //
 // Writes every detection of powtex_new (data/output/powtex.root) with the voxel
 // centre from its friend tree powtex_new_cal to data/output/detections.csv
 // (tab-separated, one line per detection). Columns of the voxel ID:
 // docs/voxel_numbering.md.
-// Usage, from the project root: root -l -q 'analysis/Extract_branches.C()'
+// Usage, from the project root: root -l -q 'analysis/ExportDetections.C()'
 //******************************************************************************
 #include "TTree.h"
 
@@ -15,14 +15,14 @@
 #include "../include/PowtexShared.hh"
 #include "AnalysisHelpers.h"
 
-void Extract_branches()
+void ExportDetections()
 {
   using namespace PowtexDetectorIds;
 
   TTree* tree =
-      OpenTreeOrExit(kEventsRootFile, "powtex_new", "READ", "analysis/analysis_powtex.C");
+      OpenTreeOrExit(kEventsRootFile, "powtex_new", "READ", "analysis/ComputeScattering.C");
   tree->AddFriend(OpenTreeOrExit(kCalibrationRootFile, "powtex_new_cal", "READ",
-                                 "analysis/analysis_powtex.C"));
+                                 "analysis/ComputeScattering.C"));
 
   Int_t detector, type, sector, cassette, plane, strip, wire;
   Double_t hitX, hitY, hitZ, voxelX, voxelY, voxelZ, lambda;

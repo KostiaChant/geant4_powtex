@@ -490,7 +490,7 @@ If you want to check the content of the *powtex.root* file:
 
 The script *ReadLookupTables.C* reads in the voxel lookup tables (Mantel and endcaps) generated during the execution of the code and creates the rootfile powtex_lookup that contains one root tree in which the entries are the individual detector voxels, found by their voxel ID. This script is executed in the same way as the previous one.
 
-The script *analysis_powtex.C* reads in the powtex.root and powtex_lookup.root files. This script does several things:
+The script *ComputeScattering.C* reads in the powtex.root and powtex_lookup.root files. This script does several things:
 	- it uses the position and TOF information for each detected neutron to calculate the distance from the sample (variable *rad*), the 2theta and phi angles, the wavelength lambda and the d_spacing.
 	- it creates a new root tree *powtex_new* which contains the same branches as the old data tree *powtex_ev* plus a few new branches storing the wavelength, 2theta, phi, d_spacing, etc.
 	- it loops over all neutron events stored in the *powtex_new* tree and for each neutron event it finds the center of the voxel by its voxel ID in the powtex_lookup.root file. The voxel centers are saved in the powtex_new_cal.root file as the branches *nvoxel_x, nvoxel_y* and  *nvoxel_z* of the powtex_new_cal *tree friend* (read here the concept of *tree friend*: https://root.cern/root/htmldoc/guides/users-guide/Trees.html#example-3-adding-friends-to-trees). The tree friend *powtex_new_cal* will have the same number of entries as the event data tree *powtex_new*. The branches of the tree friend can be easily accessed like any other branch of the *powtex_new* event tree after being opened with the help of the 'AddFriend' method:

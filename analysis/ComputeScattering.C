@@ -1,5 +1,5 @@
 //******************************************************************************
-// analysis_powtex.C
+// ComputeScattering.C
 //
 // Computes the scattering quantities of every detected neutron in powtex_ev
 // (data/output/powtex.root, from CreatePowtexTree.C) and writes two trees with
@@ -7,7 +7,7 @@
 //   powtex_new      (into powtex.root)          from the simulated hit position
 //   powtex_new_cal  (data/output/powtex_new_cal.root)  from the centre of the hit voxel,
 //                   found by its voxel ID in powtex_lookup.root (ReadLookupTables.C)
-// Usage, from the project root: root -l -q 'analysis/analysis_powtex.C()'
+// Usage, from the project root: root -l -q 'analysis/ComputeScattering.C()'
 //******************************************************************************
 #include "TFile.h"
 #include "TMath.h"
@@ -19,7 +19,7 @@
 #include <iostream>
 
 #include "AnalysisHelpers.h"
-#include "const_for_POWTEX.h"
+#include "AnalysisConstants.h"
 
 namespace
 {
@@ -41,7 +41,7 @@ struct Scattering
 // Scattering quantities of a neutron detected at (x, y, z) in mm, at time of flight tofNs
 // in ns counted from the VITESS time zero (flight path kSourceToSampleDistance to the sample,
 // then distance).
-Scattering ComputeScattering(double x, double y, double z, ULong64_t tofNs)
+Scattering ScatteringAt(double x, double y, double z, ULong64_t tofNs)
 {
   Scattering s;
   s.distance = std::sqrt(x * x + y * y + z * z);
@@ -55,7 +55,7 @@ Scattering ComputeScattering(double x, double y, double z, ULong64_t tofNs)
 }
 }
 
-void analysis_powtex()
+void ComputeScattering()
 {
   // Values of the current detection. The branches of powtex_ev (one entry per detected
   // neutron, described in CreatePowtexTree.C) are read straight into them, and the two
@@ -147,7 +147,7 @@ void analysis_powtex()
   for (Long64_t i = 0; i < nDetections; i++) {
     inputTree->GetEntry(i);
     smearedEnergy = gRandom->Gaus(energy, energy * kEnergyResolutionFwhm / kFwhmOverSigma);
-    atHit = ComputeScattering(hitX, hitY, hitZ, tofNs);
+    atHit = ScatteringAt(hitX, hitY, hitZ, tofNs);
 
     // A detection without a lookup-table match is still written, with NaN coordinates,
     // so that both trees keep one entry per detection.
@@ -158,7 +158,7 @@ void analysis_powtex()
       nLookupMisses++;
       voxelCentre[0] = voxelCentre[1] = voxelCentre[2] = TMath::QuietNaN();
     }
-    atVoxelCentre = ComputeScattering(voxelCentre[0], voxelCentre[1], voxelCentre[2], tofNs);
+    atVoxelCentre = ScatteringAt(voxelCentre[0], voxelCentre[1], voxelCentre[2], tofNs);
 
     hitTree->Fill();
     voxelTree->Fill();

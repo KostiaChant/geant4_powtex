@@ -34,8 +34,8 @@ flowchart TB
   subgraph ROOT_PIPE["ROOT analysis scripts (project code)"]
     S1["analysis/CreatePowtexTree.C"]
     S2["analysis/ReadLookupTables.C"]
-    S3["analysis/analysis_powtex.C"]
-    S4["analysis/Extract_branches.C"]
+    S3["analysis/ComputeScattering.C"]
+    S4["analysis/ExportDetections.C"]
   end
 
   subgraph PRODUCTS["Analysis outputs (data/output/)"]
@@ -119,5 +119,5 @@ Legend:
 - Interactive session selection: --gui forces Qt UI, --cli forces terminal UI, -i enables interactive mode.
 - Purple nodes: optional Jupyter notebook tools for data visualization and analysis.
 - Precedence rule: command-line --input-file/-f value is locked and cannot be overridden later by macro commands.
-- Step ordering in scripts/run_full_analysis.sh: steps 1-4 create/update ROOT files, then files are moved to data/output/, then Extract_branches.C reads from data/output and exports detections.csv.
+- Step ordering in scripts/run_full_analysis.sh: the simulation, then the ROOT macros in order; each macro writes its output directly into data/output/, where the next one reads it, and ExportDetections.C exports detections.csv last.
 - The plot_detections.ipynb notebook is optional and can be used for interactive 3D visualization of detection events.

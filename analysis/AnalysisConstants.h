@@ -1,11 +1,11 @@
 //******************************************************************************
-// const_for_POWTEX.h
+// AnalysisConstants.h
 //
-// Constants of the ROOT analysis (analysis/analysis_powtex.C). Planck's constant
+// Constants of the ROOT analysis (analysis/ComputeScattering.C). Planck's constant
 // and pi come from TMath.
 //******************************************************************************
-#ifndef const_for_POWTEX_h
-#define const_for_POWTEX_h 1
+#ifndef AnalysisConstants_h
+#define AnalysisConstants_h 1
 
 constexpr double kNeutronMass = 1.674927471e-27;  // kg
 constexpr double kMetreToAngstrom = 1e+10;        // angstroms per metre

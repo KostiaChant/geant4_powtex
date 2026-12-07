@@ -116,7 +116,7 @@ echo ""
 
 # Step 4: Run physics analysis
 echo "Step 4/5: Running physics analysis..."
-root -l -b -q 'analysis/analysis_powtex.C()'
+root -l -b -q 'analysis/ComputeScattering.C()'
 if [ $? -eq 0 ] && [ -f "$CALIBRATION_ROOT_FILE" ]; then
     echo "  ✓ Physics analysis completed successfully"
     echo "  ✓ Output files:"
@@ -130,7 +130,7 @@ echo ""
 
 # Step 5: Export detections to CSV
 echo "Step 5/5: Exporting detections CSV..."
-root -l -b -q 'analysis/Extract_branches.C()'
+root -l -b -q 'analysis/ExportDetections.C()'
 if [ $? -eq 0 ] && [ -f "$DETECTIONS_CSV_FILE" ]; then
     echo "  ✓ CSV export completed successfully"
     echo "  ✓ CSV file: $DETECTIONS_CSV_FILE"

@@ -6,7 +6,7 @@
 // data/output/powtex_lookup.root. Both files have the same columns:
 //   id detector type sector cassette plane strip wire x y z
 // (x y z = voxel centre in mm). A file is absent when its detector is disabled;
-// it is then skipped. analysis_powtex.C finds a voxel by its id
+// it is then skipped. ComputeScattering.C finds a voxel by its id
 // (docs/voxel_numbering.md).
 // Usage, from the project root: root -l -q 'analysis/ReadLookupTables.C()'
 //******************************************************************************
