@@ -287,7 +287,7 @@ fit function is not drawn.
 ### Scattering Angle (2θ)
 ```cpp
 rad = sqrt(x² + y² + z²)
-twotheta = 180 - acos(-z/rad) * 180/π
+twotheta = acos(z/rad) * 180/π
 ```
 
 ### φ (not the azimuthal angle, see Known Issues)
@@ -317,8 +317,6 @@ d_spacing = λ / (2 * sin(twotheta/2))
 
 - `phi = 2 * atan(x/rad)` is not the azimuthal angle about the beam axis (z); that would be
   `atan2(y, x)`. `phi` and `phi_c` should not be read as azimuthal angles until this is decided.
-- `twotheta = 180 - acos(-z/rad)` gives the right angle, but is simply `acos(z/rad)` written
-  in a roundabout way.
 
 ---
 
