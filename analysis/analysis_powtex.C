@@ -32,7 +32,8 @@ struct Scattering
 {
   double distance;  // distance from the sample (origin) to the point, mm
   double twotheta;  // angle between the beam axis (+z) and the sample-to-point line, degrees
-  double phi;       // 2 atan(x / distance), degrees; not the azimuthal angle about the beam
+  double phi;       // azimuthal angle about the beam axis, degrees, -180..180: 0 along +x,
+                    // 90 along +y, i.e. counter-clockwise seen looking back along the beam (-z)
   double lambda;    // wavelength from the time of flight over source-sample-point, angstrom
   float dSpacing;   // Bragg's law: lambda / (2 sin(twotheta / 2)), angstrom
 };
@@ -45,7 +46,7 @@ Scattering ComputeScattering(double x, double y, double z, ULong64_t tofNs)
   Scattering s;
   s.distance = std::sqrt(x * x + y * y + z * z);
   s.twotheta = std::acos(z / s.distance) * TMath::RadToDeg();
-  s.phi = 2. * std::atan(x / s.distance) * TMath::RadToDeg();
+  s.phi = std::atan2(y, x) * TMath::RadToDeg();
   // de Broglie: lambda = h t / (m_n L); t in ns and L in mm give the factor 1e-6
   s.lambda = TMath::H() * tofNs / 1e+6 / kNeutronMass / (kSourceToSampleDistance + s.distance)
              * kMetreToAngstrom;

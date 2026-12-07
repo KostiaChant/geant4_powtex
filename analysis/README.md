@@ -112,7 +112,7 @@ root -l -q 'analysis/analysis_powtex.C()'
 3. Applies energy resolution smearing (10% FWHM Gaussian)
 4. Calculates physics quantities:
    - `twotheta`: Scattering angle 2θ (degrees)
-   - `phi`: 2·atan(x/rad) (degrees); not the azimuthal angle about the beam, see Known Issues
+   - `phi`: Azimuthal angle φ about the beam axis (degrees, −180…180)
    - `lambda`: Neutron wavelength (Å)
    - `d_spacing`: Crystal d-spacing (Å)
 5. Creates calibration tree with voxel center coordinates, found in `powtex_lookup.root` by the
@@ -233,7 +233,7 @@ tree->Draw("d_spacing_c>>h(3500,0,7)", "cweight", "hist");
 tree->Draw("twotheta_c:lambda_c>>h(1000,0,10,200,0,200)", "cweight", "colz");
 
 // Angular distribution
-tree->Draw("phi_c:twotheta_c>>h(180,0,180,180,-90,90)", "cweight", "colz");
+tree->Draw("phi_c:twotheta_c>>h(180,0,180,360,-180,180)", "cweight", "colz");
 
 // Time-of-flight spectrum (ntof in ns, typically a few ms to tens of ms)
 tree->Draw("ntof>>h(1000,0,5e7)", "cweight", "hist");
@@ -290,10 +290,12 @@ rad = sqrt(x² + y² + z²)
 twotheta = acos(z/rad) * 180/π
 ```
 
-### φ (not the azimuthal angle, see Known Issues)
+### Azimuthal Angle (φ)
 ```cpp
-phi = 2 * atan(x/rad) * 180/π
+phi = atan2(y, x) * 180/π
 ```
+φ is the angle about the beam axis (z), from −180° to 180°: 0° along +x, 90° along +y, so it
+increases counter-clockwise when seen looking back along the beam (toward −z).
 
 ### Neutron Wavelength (λ)
 ```cpp
@@ -310,13 +312,6 @@ Where:
 d_spacing = λ / (2 * sin(twotheta/2))
 ```
 (Bragg's law, with θ = twotheta/2)
-
----
-
-## Known Issues
-
-- `phi = 2 * atan(x/rad)` is not the azimuthal angle about the beam axis (z); that would be
-  `atan2(y, x)`. `phi` and `phi_c` should not be read as azimuthal angles until this is decided.
 
 ---
 
