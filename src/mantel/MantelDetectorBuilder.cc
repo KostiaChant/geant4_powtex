@@ -4,7 +4,7 @@
 #include "mantel/MantelDetectorBuilder.hh"
 
 #include "mantel/MantelVoxelGrid.hh"
-#include "mantel/MantelLookupTableWriter.hh"
+#include "LookupTableWriter.hh"
 
 #include "G4AssemblyVolume.hh"
 #include "G4Box.hh"
@@ -429,7 +429,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   // World centre = module transform * segment transform * voxel transform, the same
   // composition G4AssemblyVolume::MakeImprint performs on the same objects, so the
   // table cannot describe a voxel anywhere other than where one was placed.
-  std::vector<MantelVoxelRecord> records;
+  std::vector<VoxelRecord> records;
   records.reserve(moduleTransforms.size() * segmentTransforms.size() * localVoxels.size());
 
   for (std::size_t m = 0; m < moduleTransforms.size(); ++m) {
@@ -438,6 +438,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
       for (const LocalVoxel& v : localVoxels) {
         const G4ThreeVector centre = (moduleSegment * v.transform).getTranslation();
         records.push_back({PowtexDetectorIds::kMantel,
+                           PowtexDetectorIds::kMantelType,
                            module_first_ + static_cast<G4int>(m),
                            static_cast<G4int>(s),
                            v.side,
@@ -453,10 +454,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   // These centres equal the placed gas volumes exactly (compared through
   // G4AssemblyVolume::GetVolumesIterator(): same count, 0 mm difference). Repeat that
   // comparison after changing this loop.
-  const char* outform2 =
-      "%11lld  %1d  %1d  %2d  %1d  %1d  %3d  %2d   %9.3f  %9.3f  %9.3f\n";
-  MantelLookupTableWriter writer(outform2);
-  writer.Write(PowtexDetectorIds::kMantelLookupTableFile, records);
+  WriteLookupTable(PowtexDetectorIds::kMantelLookupTableFile, records, "Mantel");
 
   // Visualization attributes for quick geometry debugging.
   // Using raw new (not deleted) because they have to outlive the logical volumes.

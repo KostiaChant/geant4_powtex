@@ -3,7 +3,7 @@
 //******************************************************************************
 #include "endcap/EndcapDetectorBuilder.hh"
 
-#include "endcap/SumoLookupTableWriter.hh"
+#include "LookupTableWriter.hh"
 #include "endcap/SumoVoxelGrid.hh"
 #include "endcap/SumoWorldCorners.hh"
 
@@ -74,7 +74,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     n_records += static_cast<std::size_t>(typeConfig.cassettes) * sector_count_ *
                  config_.n_strips * config_.n_wires * 2;
   }
-  std::vector<SumoVoxelRecord> records;
+  std::vector<VoxelRecord> records;
   records.reserve(n_records);
 
   const G4RotationMatrix identity;
@@ -317,8 +317,5 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
   }
 
   // Write the SUMO lookup table (appended; both endcaps share the file).
-  const char* outform =
-      "%11lld  %1d  %1d  %2d  %1d  %1d  %3d  %2d   %9.3f  %9.3f  %9.3f\n";
-  SumoLookupTableWriter writer(outform);
-  writer.Write(PowtexDetectorIds::kSumoLookupTableFile, records);
+  WriteLookupTable(PowtexDetectorIds::kSumoLookupTableFile, records, "SUMO");
 }

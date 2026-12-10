@@ -63,26 +63,27 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="680" y="372" class="name" text-anchor="middle">EndcapDetectorBuilder</text>
 
 <!-- Mantel helpers -->
-<path d="M70,387 V490" class="dash"/>
+<path d="M70,387 V430" class="dash"/>
 <path d="M70,430 H97" class="dash" marker-end="url(#ah-open-ch)"/>
-<path d="M70,490 H97" class="dash" marker-end="url(#ah-open-ch)"/>
 <rect x="100" y="410" width="300" height="40" rx="6" class="mantel-f mantel"/>
 <text x="116" y="435" class="name">MantelVoxelGrid</text>
-<rect x="100" y="470" width="300" height="40" rx="6" class="mantel-f mantel"/>
-<text x="116" y="495" class="name">MantelLookupTableWriter</text>
 
 <!-- Endcap helpers -->
-<path d="M530,387 V565" class="dash"/>
+<path d="M530,387 V505" class="dash"/>
 <path d="M530,435 H557" class="dash" marker-end="url(#ah-open-ch)"/>
 <path d="M530,505 H557" class="dash" marker-end="url(#ah-open-ch)"/>
-<path d="M530,565 H557" class="dash" marker-end="url(#ah-open-ch)"/>
 <rect x="560" y="410" width="300" height="50" rx="6" class="endcap-f endcap"/>
 <text x="576" y="431" class="name">SumoWorldCorners()</text>
 <text x="576" y="450" class="base">function; reads SumoWorkbookData.hh</text>
 <rect x="560" y="485" width="300" height="40" rx="6" class="endcap-f endcap"/>
 <text x="576" y="510" class="name">SumoVoxelGrid</text>
-<rect x="560" y="545" width="300" height="40" rx="6" class="endcap-f endcap"/>
-<text x="576" y="570" class="name">SumoLookupTableWriter</text>
+
+<!-- helper shared by both builders -->
+<path d="M70,430 V570 H207" class="dash" marker-end="url(#ah-open-ch)"/>
+<path d="M530,505 V570 H513" class="dash" marker-end="url(#ah-open-ch)"/>
+<rect x="210" y="545" width="300" height="50" rx="6" class="box"/>
+<text x="360" y="566" class="name" text-anchor="middle">WriteLookupTable()</text>
+<text x="360" y="585" class="base" text-anchor="middle">function; used by both builders</text>
 
 <!-- run-time -->
 <path d="M20,610 H880" class="sep dash"/>
