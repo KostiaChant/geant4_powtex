@@ -43,6 +43,13 @@ class MantelVoxelGrid
     G4int StripCountHalf() const;
     G4int WireCount() const;
 
+    /// Segment strip number (0-based, 0..2*strip_count_half-1) of half-strip index i
+    /// (1 at the segment centre, strip_count_half at its edge): the left voxels (TL/BL)
+    /// count up from the centre, the right voxels (TR/BR) count down, so the two strips
+    /// at the centre are strip_count_half - 1 (right) and strip_count_half (left).
+    G4int LeftStrip(G4int i) const { return strip_count_half_ + i - 1; }
+    G4int RightStrip(G4int i) const { return strip_count_half_ - i; }
+
     std::vector<std::vector<G4LogicalVolume*>> logicTrdGLtopleft;
     std::vector<std::vector<G4LogicalVolume*>> logicTrdGLbottomleft;
     std::vector<std::vector<G4LogicalVolume*>> logicTrdGLbottomright;

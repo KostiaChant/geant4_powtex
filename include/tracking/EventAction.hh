@@ -55,11 +55,11 @@ private:
   int fno_segments;
   // First ring module the Mantel builds (MantelConfig::module_first). The imprint
   // counter is local to the build, running from 1 however narrow the window is, so the
-  // absolute module number is the decoded index plus this.
+  // absolute 0-based Mantel sector is the decoded module index plus this.
   int fmodule_first;
   // First ring slot each endcap builds (SumoConfig::sector_first_frontal / _rear).
   // G4AssemblyVolume's imprint counter is per-assembly and therefore local to one side,
-  // running 1..sector_count_, so the absolute sector number is imprint + first.
+  // running 1..sector_count_, so the absolute 0-based sector is imprint - 1 + first.
   int fsector_first_frontal;
   int fsector_first_rear;
 };

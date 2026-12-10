@@ -19,6 +19,7 @@
 #include "G4ios.hh"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iomanip>
@@ -69,8 +70,8 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
   // World voxel-centre records for the lookup table; the final size is known
   // from the config, so reserve once.
   std::size_t n_records = 0;
-  for (const SumoModuleConfig& module : config_.modules) {
-    n_records += static_cast<std::size_t>(module.cassettes) * sector_count_ *
+  for (const SumoTypeConfig& typeConfig : config_.types) {
+    n_records += static_cast<std::size_t>(typeConfig.cassettes) * sector_count_ *
                  config_.n_strips * config_.n_wires * 2;
   }
   std::vector<SumoVoxelRecord> records;
@@ -78,7 +79,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
   const G4RotationMatrix identity;
 
-  // Optional solid dump, module-local frame, one line per placed volume: the exact
+  // Optional solid dump, SUMO type frame, one line per placed volume: the exact
   // G4GenericTrap input this builder produced. python_helper_scripts/check_wall_closure.py
   // measures THIS instead of re-deriving the construction, so it cannot drift from the
   // builder. Enable with POWTEX_DUMP_SOLIDS=<path>; off (and free) otherwise.
@@ -92,14 +93,14 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     dump << std::setprecision(17);
   }
 
-  G4int sumoT = 0;  // SUMO module type 1..5 (= array index + 1)
-  for (const SumoModuleConfig& module : config_.modules) {
+  G4int sumoT = 0;  // SUMO type 1..5 (= array index + 1)
+  for (const SumoTypeConfig& typeConfig : config_.types) {
     ++sumoT;
-    const G4int n_cassettes = module.cassettes;
-    const G4int n_planes = module.n_planes;
+    const G4int n_cassettes = typeConfig.cassettes;
+    const G4int n_planes = typeConfig.n_planes;
 
-    // Trilinear gas voxel grid for this module type (all cassettes, module-local frame).
-    SumoVoxelGrid grid(module, SumoWorldCorners(sumoT - 1), sumoT, tag_, Althick,
+    // Trilinear gas voxel grid for this SUMO type (all cassettes, SUMO type frame).
+    SumoVoxelGrid grid(typeConfig, SumoWorldCorners(sumoT - 1), sumoT, tag_, Althick,
                        Bthick, config_.n_strips, config_.n_wires, config_.cassette_gap[sumoT - 1],
                        config_.gas_side_margin_inner, config_.gas_conv_gap,
                        config_.gas_wire_margin, config_.gas_strip_margin);
@@ -107,8 +108,8 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
     const G4int nS = grid.NStrips();
     const G4int nW = grid.NWires();
-    const G4RotationMatrix R_mod = grid.ModuleRotation();  // module-local -> phi=0 world
-    const G4ThreeVector origin = grid.ModuleOrigin();
+    const G4RotationMatrix R_sumo_type = grid.SumoTypeRotation();  // SUMO type frame -> phi=0 world
+    const G4ThreeVector origin = grid.SumoTypeOrigin();
 
     // Strip-direction (s) growth of the haube shells beyond the envelope [0,1] — exact,
     // since local z is uniform in s. Every OTHER wall face — the two THIN-direction faces,
@@ -134,15 +135,16 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
     for (G4int K = 0; K < n_cassettes; ++K) {
       G4AssemblyVolume* cassette = new G4AssemblyVolume();
-      const G4String sfx = "_" + tag_ + "_M" + std::to_string(sumoT) + "_K" +
-                           std::to_string(K);
+      char sfx_buf[32];
+      std::snprintf(sfx_buf, sizeof(sfx_buf), "_%s_T%d_C%02d", tag_.c_str(), sumoT, K);
+      const G4String sfx = sfx_buf;
 
       // AddPlacedVolume/MakeImprint take a non-const G4Transform3D&, so bind an lvalue.
       auto place = [&](G4LogicalVolume* lv, const G4ThreeVector& c) {
         G4Transform3D t(identity, c);
         cassette->AddPlacedVolume(lv, t);
         if (!dump.is_open()) return;
-        // module cassette name  cx cy cz halfz  x0 y0 .. x7 y7   (mm, module-local).
+        // type cassette name  cx cy cz halfz  x0 y0 .. x7 y7   (mm, SUMO type frame).
         // Spaces in the volume name become '_' so the record stays column-parseable.
         G4String nm = lv->GetName();
         std::replace(nm.begin(), nm.end(), ' ', '_');
@@ -179,15 +181,16 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       const SumoVoxelGrid::Cell cvM = nodeSlab(-Althick / 2 - Bthick, -Althick / 2);
 
       G4LogicalVolume* lvSub =
-          new G4LogicalVolume(trap("Cathode Substrate E" + sfx, subC), materials_.Haube(),
-                              "Cathode Substrate E" + sfx);
+          new G4LogicalVolume(trap("Cathode Substrate" + sfx, subC), materials_.Haube(),
+                              "Cathode Substrate" + sfx);
       // "Converter Cathode" prefix required: EventAction sets dd=10 from it.
+      // _P1: the coat facing anode plane 2K+1 (+p side of the cathode); _P0: plane 2K (-p).
       G4LogicalVolume* lvCvP =
-          new G4LogicalVolume(trap("Converter Cathode E" + sfx + "_P", cvP),
-                              materials_.Converter(), "Converter Cathode E" + sfx + "_P");
+          new G4LogicalVolume(trap("Converter Cathode" + sfx + "_P1", cvP),
+                              materials_.Converter(), "Converter Cathode" + sfx + "_P1");
       G4LogicalVolume* lvCvM =
-          new G4LogicalVolume(trap("Converter Cathode E" + sfx + "_M", cvM),
-                              materials_.Converter(), "Converter Cathode E" + sfx + "_M");
+          new G4LogicalVolume(trap("Converter Cathode" + sfx + "_P0", cvM),
+                              materials_.Converter(), "Converter Cathode" + sfx + "_P0");
       lvSub->SetVisAttributes(new G4VisAttributes(vis_.cathode));
       lvCvP->SetVisAttributes(new G4VisAttributes(vis_.converter));
       lvCvM->SetVisAttributes(new G4VisAttributes(vis_.converter));
@@ -216,11 +219,11 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       };
       // Al shell. Plain "Haube" (no "Converter") → EventAction dd = 20 default.
       auto wall = [&](const G4String& part, const SumoVoxelGrid::Cell& c) {
-        slab("Haube E" + sfx + part, materials_.Haube(), vis_.haube, c);
+        slab("Haube" + sfx + part, materials_.Haube(), vis_.haube, c);
       };
       // B4C lining, one shell further in. "Converter Haube" (not "Cathode") → dd = 20.
       auto coat = [&](const G4String& part, const SumoVoxelGrid::Cell& c) {
-        slab("Converter Haube E" + sfx + part, materials_.Converter(), vis_.converter, c);
+        slab("Converter Haube" + sfx + part, materials_.Converter(), vis_.converter, c);
       };
 
       // p-caps: slab between the node plane's offsets at t0 (outer) and t1 (inner);
@@ -237,13 +240,13 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
                  grid.WireSideShift(G4int(cw[i]), p_lo, p_hi, tw, s, p_node);
         });
       };
-      wall("_wlo",
+      wall("_plo",
            capSlab(P_lo, p_lo, +1., gap2, gap2 + Althick, ds_wall, Bthick + Althick));
-      wall("_whi",
+      wall("_phi",
            capSlab(P_hi, p_hi, -1., gap2, gap2 + Althick, ds_wall, Bthick + Althick));
-      coat("_wlo", capSlab(P_lo, p_lo, +1., gap2 + Althick, gap2 + Althick + Bthick,
+      coat("_plo", capSlab(P_lo, p_lo, +1., gap2 + Althick, gap2 + Althick + Bthick,
                            ds_conv, Bthick));
-      coat("_whi", capSlab(P_hi, p_hi, -1., gap2 + Althick, gap2 + Althick + Bthick,
+      coat("_phi", capSlab(P_hi, p_hi, -1., gap2 + Althick, gap2 + Althick + Bthick,
                            ds_conv, Bthick));
 
       // The two slab families that span the cassette in p and butt into both caps: their
@@ -262,10 +265,10 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
                  grid.PlaneNodeShift(cP[i], sg[i] * tp, s, cw[i]);
         });
       };
-      wall("_ulo", zSlab(-ds_wall, -ds_conv, Bthick + Althick, tp_wall));
-      wall("_uhi", zSlab(1. + ds_conv, 1. + ds_wall, Bthick + Althick, tp_wall));
-      coat("_ulo", zSlab(-ds_conv, 0., Bthick, tp_coat));
-      coat("_uhi", zSlab(1., 1. + ds_conv, Bthick, tp_coat));
+      wall("_slo", zSlab(-ds_wall, -ds_conv, Bthick + Althick, tp_wall));
+      wall("_shi", zSlab(1. + ds_conv, 1. + ds_wall, Bthick + Althick, tp_wall));
+      coat("_slo", zSlab(-ds_conv, 0., Bthick, tp_coat));
+      coat("_shi", zSlab(1., 1. + ds_conv, Bthick, tp_coat));
 
       // Wire-side walls: slab between the side band face's outward offsets at t0 and t1.
       auto sideSlab = [&](G4int side, G4double t0, G4double t1, G4double sA, G4double sB,
@@ -277,19 +280,19 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
                  grid.PlaneNodeShift(cP[i], sg[i] * tp, s, cw[i]);
         });
       };
-      wall("_vlo", sideSlab(0, Bthick, Bthick + Althick, -ds_conv, 1. + ds_conv, tp_wall));
-      wall("_vhi", sideSlab(1, Bthick, Bthick + Althick, -ds_conv, 1. + ds_conv, tp_wall));
-      coat("_vlo", sideSlab(0, 0., Bthick, 0., 1., tp_coat));
-      coat("_vhi", sideSlab(1, 0., Bthick, 0., 1., tp_coat));
+      wall("_wlo", sideSlab(0, Bthick, Bthick + Althick, -ds_conv, 1. + ds_conv, tp_wall));
+      wall("_whi", sideSlab(1, Bthick, Bthick + Althick, -ds_conv, 1. + ds_conv, tp_wall));
+      coat("_wlo", sideSlab(0, 0., Bthick, 0., 1., tp_coat));
+      coat("_whi", sideSlab(1, 0., Bthick, 0., 1., tp_coat));
 
       // ── Imprint this cassette assembly once per phi sector (+ rear flip) ────────────
       // One assembly per cassette, imprinted once per slot in this endcap's window; the
-      // cassette index travels in the volume name (_K), decoded by EventAction.
+      // cassette index travels in the volume name (_C), decoded by EventAction.
       //
       // j is the LOCAL imprint ordinal — G4AssemblyVolume::fImprintsCounter is a per-assembly
       // member, so it restarts at 1 for every cassette and knows nothing about the window.
-      // i is the ABSOLUTE ring slot, and i+1 is the sector number recorded; EventAction
-      // recovers it as imprint + sector_first.
+      // i is the ABSOLUTE ring slot and the sector number recorded; EventAction
+      // recovers it as imprint - 1 + sector_first.
       for (G4int j = 0; j < sector_count_; ++j) {
         const G4int i = sector_first_ + j;
         const G4double phi_i = config_.phi_start + i * config_.phi_step;
@@ -297,7 +300,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
         Rsec.rotateZ(-phi_i);
         if (side_ == Side::kRear) Rsec.rotateY(180. * deg);
 
-        const G4RotationMatrix Rfull = Rsec * R_mod;
+        const G4RotationMatrix Rfull = Rsec * R_sumo_type;
         const G4ThreeVector trans = Rsec * origin;
         G4Transform3D t3(Rfull, trans);
         cassette->MakeImprint(world, t3, 0, false);
@@ -306,7 +309,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
           for (G4int W = 0; W < nW; ++W)
             for (G4int side = 0; side < 2; ++side) {
               const G4ThreeVector pos = Rfull * grid.Center(K, S, W, side) + trans;
-              records.push_back({det_id_, i + 1, sumoT, K, W, S, side,
+              records.push_back({det_id_, sumoT, i, K, side, S, W,
                                  pos.x() / mm, pos.y() / mm, pos.z() / mm});
             }
       }
@@ -315,7 +318,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
   // Write the SUMO lookup table (appended; both endcaps share the file).
   const char* outform =
-      "%4d  %4d  %4d  %4d  %4d  %4d  %4d   %9.3f  %9.3f  %9.3f\n";
+      "%11lld  %1d  %1d  %2d  %1d  %1d  %3d  %2d   %9.3f  %9.3f  %9.3f\n";
   SumoLookupTableWriter writer(outform);
   writer.Write(PowtexDetectorIds::kSumoLookupTableFile, records);
 }

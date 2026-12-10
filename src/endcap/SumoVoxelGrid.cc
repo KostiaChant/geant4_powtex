@@ -13,7 +13,7 @@
 #include <sstream>
 
 namespace {
-// Zero-padded two-digit index for stable volume-name parsing in EventAction.
+// Zero-padded two-digit index, so the volume names sort in numeric order.
 G4String Pad2(G4int v)
 {
   std::ostringstream os;
@@ -22,13 +22,13 @@ G4String Pad2(G4int v)
 }
 }  // namespace
 
-SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module,
+SumoVoxelGrid::SumoVoxelGrid(const SumoTypeConfig& typeConfig,
                              const std::array<G4ThreeVector, 8>& corners, G4int sumoT,
                              const G4String& tag, G4double Althick, G4double Bthick,
                              G4int nStrips, G4int nWires,
                              G4double cassette_gap, G4double gas_side_margin_inner, G4double gas_conv_gap,
                              G4double gas_wire_margin, G4double gas_strip_margin)
-    : module_(module), corners_(corners), sumoT_(sumoT), tag_(tag),
+    : type_config_(typeConfig), corners_(corners), sumoT_(sumoT), tag_(tag),
       n_strips_(nStrips), n_wires_(nWires),
       strip_margin_(gas_strip_margin), wire_margin_(gas_wire_margin)
 {
@@ -39,7 +39,7 @@ SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module,
   t_gas_cathode_  = Althick / 2 + Bthick + gas_side_margin_inner;
   t_gas_boundary_ = cassette_gap / 2 + Althick + Bthick + gas_conv_gap;
 
-  // ── Module-local frame from the 8 world corners ────────────────────────────────────
+  // ── SUMO type frame from the 8 world corners ───────────────────────────────────────
   // Corner index c = is*4 + iw*2 + ip for (is,iw,ip) = (strip V/H, wire I/A, plane L/R).
   const G4ThreeVector V = (WorldCorner(0) + WorldCorner(1) + WorldCorner(2) + WorldCorner(3)) / 4.;  // strip 0
   const G4ThreeVector H = (WorldCorner(4) + WorldCorner(5) + WorldCorner(6) + WorldCorner(7)) / 4.;  // strip 15
@@ -60,8 +60,8 @@ SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module,
   const G4ThreeVector y_hat = (w_dir - w_dir.dot(z_hat) * z_hat).unit();
   const G4ThreeVector x_hat = y_hat.cross(z_hat).unit();
 
-  R_mod_ = G4RotationMatrix(x_hat, y_hat, z_hat);  // columns = local axes in world
-  R_inv_ = R_mod_.inverse();
+  R_sumo_type_ = G4RotationMatrix(x_hat, y_hat, z_hat);  // columns = local axes in world
+  R_inv_ = R_sumo_type_.inverse();
 
   d_strip_ = (H - V).dot(z_hat);   // strip span along the normal (plane separation)
   d_wire_  = (A - I).mag();        // wire span (chord)
@@ -71,9 +71,9 @@ SumoVoxelGrid::SumoVoxelGrid(const SumoModuleConfig& module,
   // fourth corner lies up to ~12 µm off the plane through the other three). All wall
   // faces and gas p-faces are lattice-line offsets off these quads.
   const G4ThreeVector toward_p = LocalCorner(0.5, 0.5, 1.) - LocalCorner(0.5, 0.5, 0.);
-  plane_node_normal_.reserve(module_.n_planes + 1);
-  for (G4int P = 0; P <= module_.n_planes; ++P) {
-    const G4double p = double(P) / module_.n_planes;
+  plane_node_normal_.reserve(type_config_.n_planes + 1);
+  for (G4int P = 0; P <= type_config_.n_planes; ++P) {
+    const G4double p = double(P) / type_config_.n_planes;
     const G4ThreeVector q[4] = {LocalCorner(0, 0, p), LocalCorner(1, 0, p),
                                 LocalCorner(1, 1, p), LocalCorner(0, 1, p)};
     plane_node_normal_.push_back(FaceNormal(q, toward_p));
@@ -88,7 +88,7 @@ G4double SumoVoxelGrid::DParam(G4int axis, G4double dist) const
 
 G4ThreeVector SumoVoxelGrid::LocalCorner(G4double s, G4double w, G4double p) const
 {
-  // Trilinear interpolation of the 8 world corners, then map into the module-local frame.
+  // Trilinear interpolation of the 8 world corners, then map into the SUMO type frame.
   // f_s, f_w, f_p are the interpolation weights of the corner (is, iw, ip).
   G4ThreeVector world;
   for (G4int is = 0; is < 2; ++is) {
@@ -108,7 +108,7 @@ G4ThreeVector SumoVoxelGrid::Center(G4int K, G4int S, G4int W, G4int side) const
 {
   const G4int P = 2 * K + side;
   return LocalCorner((S + 0.5) / n_strips_, (W + 0.5) / n_wires_,
-                     (P + 0.5) / module_.n_planes);
+                     (P + 0.5) / type_config_.n_planes);
 }
 
 G4ThreeVector SumoVoxelGrid::FaceNormal(const G4ThreeVector (&q)[4],
@@ -186,14 +186,14 @@ void SumoVoxelGrid::Build(G4Material* gas_mat, const G4Colour& side0_vis,
   const G4VisAttributes* vis0 = new G4VisAttributes(side0_vis);
   const G4VisAttributes* vis1 = new G4VisAttributes(side1_vis);
 
-  const G4int n_cassettes = module_.cassettes;
+  const G4int n_cassettes = type_config_.cassettes;
   logical_.assign(n_cassettes, std::vector<std::vector<std::vector<G4LogicalVolume*>>>(
                                    n_strips_, std::vector<std::vector<G4LogicalVolume*>>(
                                                   n_wires_, std::vector<G4LogicalVolume*>(2, nullptr))));
 
   const G4double ds = DParam(0, strip_margin_);
   const G4double dw = DParam(1, wire_margin_);
-  const G4int n_planes = module_.n_planes;
+  const G4int n_planes = type_config_.n_planes;
 
   for (G4int K = 0; K < n_cassettes; ++K) {
     for (G4int S = 0; S < n_strips_; ++S) {
@@ -224,8 +224,8 @@ void SumoVoxelGrid::Build(G4Material* gas_mat, const G4Colour& side0_vis,
           }
           const Cell cell = CellAbout(pn, pf, Center(K, S, W, side));
 
-          const G4String name = "GasLayer_" + tag_ + "_M" + std::to_string(sumoT_) +
-                                "_K" + Pad2(K) + "_S" + Pad2(S) + "_W" + Pad2(W) + "_C" +
+          const G4String name = "GasLayer_" + tag_ + "_T" + std::to_string(sumoT_) +
+                                "_C" + Pad2(K) + "_S" + Pad2(S) + "_W" + Pad2(W) + "_P" +
                                 std::to_string(side);
           G4GenericTrap* solid = new G4GenericTrap(name, cell.halfz, cell.xy);
           G4LogicalVolume* lv = new G4LogicalVolume(solid, gas_mat, name);

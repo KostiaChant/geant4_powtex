@@ -1,6 +1,6 @@
 """Independent numerical audit of the constant-thickness endcap construction.
 
-Re-implements, in the module-local frame, the per-corner offset recipe that SumoVoxelGrid
+Re-implements, in the SUMO type frame, the per-corner offset recipe that SumoVoxelGrid
 (PlaneNodeShift / WireSideShift) and EndcapDetectorBuilder (p inset gap/2 + Althick + wall_seam)
 use to grow the Al cathode, the B4C coats and the haube (Al shell + B4C lining) from the
 trilinear gas envelope. For every SUMO type and cassette it samples each wall, measures
@@ -12,7 +12,7 @@ Offset: d(t) = (t / (n̂·D)) · D, with D = r(s,w,1) - r(s,w,0) the per-corner 
 and n̂ the node-quad normal, so each corner lands at normal distance t.
 
 Geometry values are parsed from DetectorConfig.hh (read_headers.read_config). Prints a
-per-module worst-deviation table and exits nonzero if any wall, clearance or gap is out
+per-type worst-deviation table and exits nonzero if any wall, clearance or gap is out
 of tolerance.
 """
 import sys
@@ -41,7 +41,7 @@ def pair_gap(face_a, face_b, fpa=UNIT, fpb=UNIT, nsamp=7):
 
     Sampled at matched trilinear (s,w). Pass the faces' (s,w) footprints as fpa/fpb when they
     differ -- a gas voxel face spans one cell while the wall face it looks at spans the whole
-    module -- so the two faces are always evaluated at the same physical (s,w).
+    SUMO type -- so the two faces are always evaluated at the same physical (s,w).
     """
     (sa, sa1), (wa, wa1) = fpa
     (sb, sb1), (wb, wb1) = fpb
@@ -282,7 +282,7 @@ def row_tolerance(lab: str, nom: float) -> float:
     relative gate (1%) holds at any clearance.
 
     The "eps" rows (gas <-> cathode coat, gas <-> haube lining) compare faces that span
-    different areas (one voxel cell vs. the whole module), so between their corners they
+    different areas (one voxel cell vs. the whole SUMO type), so between their corners they
     cut across the slightly curved surface differently; this ~0.9 nm difference does not
     scale with the clearance. They are gated on a fixed 10 nm absolute budget, expressed
     relative to the nominal for the table; the absolute check below uses the same budget.
@@ -314,7 +314,7 @@ for i, (lab, fmt) in enumerate([("node delta [mm]", "8.4f"), ("node alpha [deg]"
                                 ("band BOUND [%]", "8.4f"), ("Fact A z-slip [mm]", "8.2e")]):
     print(f"{lab:22s}" + "".join(f" {t[i]:{fmt}}" for t in theo.values()))
 
-# Every measured wall deviation must sit under its own module's analytic bound, and the
+# Every measured wall deviation must sit under its own type's analytic bound, and the
 # Fact A residual (silently absorbed by CellAbout) must stay far below any wall thickness.
 for m, w in results.items():
     nb, bb, fl = theo[m][4]/100, theo[m][8]/100, theo[m][9]

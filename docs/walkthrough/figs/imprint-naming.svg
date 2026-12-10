@@ -14,38 +14,46 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <!-- Mantel -->
 <text x="20" y="30" class="head">Mantel gas voxel (physical volume name written by MakeImprint)</text>
 <!-- characters are 13.2 px wide at 22 px Source Code Pro; string starts at x=40 -->
-<text x="40" y="78" class="name"><tspan class="fixed">av_</tspan><tspan class="f4">3</tspan><tspan class="fixed">_impr_</tspan><tspan class="f1">11</tspan><tspan class="fixed">_</tspan><tspan class="f3">GasLayer_BR_M</tspan><tspan class="fixed">_pv_</tspan><tspan class="f2">1537</tspan></text>
+<text x="40" y="78" class="name"><tspan class="fixed">av_</tspan><tspan class="f4">3</tspan><tspan class="fixed">_impr_</tspan><tspan class="f1">11</tspan><tspan class="fixed">_GasLayer_</tspan><tspan class="f3">MA</tspan><tspan class="fixed">_S</tspan><tspan class="f3">096</tspan><tspan class="fixed">_W</tspan><tspan class="f3">03</tspan><tspan class="fixed">_P</tspan><tspan class="f3">1</tspan><tspan class="fixed">_pv_</tspan><tspan class="f2">1537</tspan></text>
 
 <path d="M79.6,90 v8 h13.2 v-8" class="b4"/>
-<path d="M171.9,90 v8 h26.4 v-8" class="b1"/>
-<path d="M211.5,90 v8 h171.6 v-8" class="b3"/>
-<path d="M435.9,90 v8 h52.8 v-8" class="b2"/>
+<path d="M172.0,90 v8 h26.4 v-8" class="b1"/>
+<path d="M330.4,90 v8 h26.4 v-8" class="b3"/>
+<path d="M383.2,90 v8 h39.6 v-8" class="b3"/>
+<path d="M449.2,90 v8 h26.4 v-8" class="b3"/>
+<path d="M502.0,90 v8 h13.2 v-8" class="b3"/>
+<path d="M568.0,90 v8 h52.8 v-8" class="b2"/>
 
 <path d="M86.2,98 V130" class="b4"/>
 <text x="40" y="148" class="f4">XX: assembly</text>
 <text x="40" y="166" class="small">not used</text>
 
-<path d="M185.1,98 V130" class="b1"/>
+<path d="M185.2,98 V130" class="b1"/>
 <text x="160" y="148" class="f1">YY: imprint counter</text>
 <text x="160" y="168" class="mono">module = (YY−1)/(nM+1) + 1 + module_first</text>
 <text x="160" y="188" class="mono">segment = (YY−1) mod (nM+1)</text>
 <text x="160" y="208" class="small">nM = 8, YY = 11  →  module 2, segment 1</text>
 
-<path d="M297.3,98 V118 H560 V130" class="b3"/>
-<text x="560" y="148" class="f3">logical volume name</text>
-<text x="560" y="168" class="small"><tspan class="mono">_M_</tspan> → Mantel, detector ID 7</text>
-<text x="560" y="188" class="small"><tspan class="mono">TL TR BL BR</tspan> → counter 1 2 3 4</text>
+<path d="M343.6,98 V124 H580 V134" class="b3"/>
+<path d="M403.0,98 V118 H630 V134" class="b3"/>
+<path d="M462.4,98 V112 H680 V134" class="b3"/>
+<path d="M508.6,98 V106 H730 V134" class="b3"/>
+<text x="580" y="148" class="f3" text-anchor="middle">MA</text>
+<text x="630" y="148" class="f3" text-anchor="middle">S</text>
+<text x="680" y="148" class="f3" text-anchor="middle">W</text>
+<text x="730" y="148" class="f3" text-anchor="middle">P</text>
+<text x="560" y="178" class="small">MA → Mantel, detector ID 7</text>
+<text x="560" y="196" class="small">S, W → voxel = 100·S + W  (here 9603)</text>
+<text x="560" y="214" class="small">P → plane: counter (side 0/1)</text>
 
-<path d="M462.3,98 V104 H800 V130" class="b2"/>
-<text x="770" y="148" class="f2">ZZ: index</text>
-<text x="770" y="168" class="small">of the LV in the</text>
-<text x="770" y="186" class="small">segment assembly</text>
-<text x="770" y="204" class="small">→ voxel column</text>
+<path d="M620.8,94 H820 V130" class="b2"/>
+<text x="820" y="148" class="f2" text-anchor="middle">ZZ</text>
+<text x="820" y="166" class="small" text-anchor="middle">not used</text>
 
 <!-- Endcap -->
 <path d="M20,240 H880" stroke="#ccc" stroke-dasharray="5 4"/>
 <text x="20" y="272" class="head">Endcap gas voxel</text>
-<text x="40" y="320" class="name"><tspan class="fixed">av_</tspan><tspan class="f4">1</tspan><tspan class="fixed">_impr_</tspan><tspan class="f1">5</tspan><tspan class="fixed">_GasLayer_</tspan><tspan class="f3">EF</tspan><tspan class="fixed">_M</tspan><tspan class="f3">3</tspan><tspan class="fixed">_K</tspan><tspan class="f3">02</tspan><tspan class="fixed">_S</tspan><tspan class="f3">07</tspan><tspan class="fixed">_W</tspan><tspan class="f3">11</tspan><tspan class="fixed">_C</tspan><tspan class="f3">1</tspan><tspan class="fixed">_pv_…</tspan></text>
+<text x="40" y="320" class="name"><tspan class="fixed">av_</tspan><tspan class="f4">1</tspan><tspan class="fixed">_impr_</tspan><tspan class="f1">5</tspan><tspan class="fixed">_GasLayer_</tspan><tspan class="f3">EF</tspan><tspan class="fixed">_T</tspan><tspan class="f3">3</tspan><tspan class="fixed">_C</tspan><tspan class="f3">02</tspan><tspan class="fixed">_S</tspan><tspan class="f3">07</tspan><tspan class="fixed">_W</tspan><tspan class="f3">11</tspan><tspan class="fixed">_P</tspan><tspan class="f3">1</tspan><tspan class="fixed">_pv_…</tspan></text>
 
 <path d="M171.9,332 v8 h13.2 v-8" class="b1"/>
 <path d="M317.2,332 v8 h26.4 v-8" class="b3"/>
@@ -67,12 +75,12 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M528.4,340 V356 H550 V372" class="b3"/>
 <path d="M574.6,340 V356 H600 V372" class="b3"/>
 <text x="330.4" y="390" class="f3" text-anchor="middle">EF</text>
-<text x="400" y="390" class="f3" text-anchor="middle">M</text>
-<text x="450" y="390" class="f3" text-anchor="middle">K</text>
+<text x="400" y="390" class="f3" text-anchor="middle">T</text>
+<text x="450" y="390" class="f3" text-anchor="middle">C</text>
 <text x="500" y="390" class="f3" text-anchor="middle">S</text>
 <text x="550" y="390" class="f3" text-anchor="middle">W</text>
-<text x="600" y="390" class="f3" text-anchor="middle">C</text>
-<text x="420" y="412" class="small">EF → detector 8, ER → 9;  M → module (SUMO type 1–5)</text>
-<text x="420" y="430" class="small">K → segment (cassette, 0-based);  C → counter (side 0/1)</text>
+<text x="600" y="390" class="f3" text-anchor="middle">P</text>
+<text x="420" y="412" class="small">EF → detector 8, ER → 9;  T → SUMO type 1–5 (module column)</text>
+<text x="420" y="430" class="small">C → cassette (0-based);  P → plane: counter (side 0/1)</text>
 <text x="420" y="448" class="small">S, W → voxel = 100·S + W  (here 711)</text>
 </svg>

@@ -64,6 +64,8 @@ class MantelVoxelGrid {
   +Build(...) void
   +StripCountHalf() G4int
   +WireCount() G4int
+  +LeftStrip(i) G4int
+  +RightStrip(i) G4int
   +logicTrdGLtopleft : vector~vector~G4LogicalVolume*~~
   +logicTrdGLbottomleft : vector~vector~G4LogicalVolume*~~
   +logicTrdGLbottomright : vector~vector~G4LogicalVolume*~~
@@ -71,7 +73,7 @@ class MantelVoxelGrid {
   +GLx1, GLx2, GLy1, GLy2, GLz : vector~vector~G4double~~
 }
 class SumoVoxelGrid {
-  +SumoVoxelGrid(SumoModuleConfig, corners[8], sumoT, tag, ...)
+  +SumoVoxelGrid(SumoTypeConfig, corners[8], sumoT, tag, ...)
   +Build(G4Material* gas, G4Colour side0, G4Colour side1) void
   +NStrips() G4int
   +NWires() G4int
@@ -82,8 +84,8 @@ class SumoVoxelGrid {
   +PlaneNodeShift(P, t, s, w) G4ThreeVector
   +WireSideShift(side, p0, p1, t, s, p) G4ThreeVector
   +MakeCell(pn[4], pf[4]) Cell
-  +ModuleRotation() G4RotationMatrix
-  +ModuleOrigin() G4ThreeVector
+  +SumoTypeRotation() G4RotationMatrix
+  +SumoTypeOrigin() G4ThreeVector
   -WorldCorner(c) G4ThreeVector
   -FaceNormal(q[4], toward) G4ThreeVector
   -CellAbout(pn[4], pf[4], center) Cell
@@ -212,10 +214,10 @@ class SumoConfig {
   +phi_start, phi_step : G4double
   +sector_first_frontal, sector_count_frontal : G4int
   +sector_first_rear, sector_count_rear : G4int
-  +modules[5] : SumoModuleConfig
+  +types[5] : SumoTypeConfig
   +cassette_gap[5] : G4double
 }
-class SumoModuleConfig {
+class SumoTypeConfig {
   +N : G4int
   +cassettes : G4int
   +n_planes : G4int
@@ -292,7 +294,7 @@ PowtexConstruction *-- PowtexDetectorConfig : owns
 PowtexConstruction *-- PowtexDetectorMessenger : owns
 PowtexDetectorConfig *-- MantelConfig
 PowtexDetectorConfig *-- SumoConfig
-SumoConfig *-- SumoModuleConfig : modules[5]
+SumoConfig *-- SumoTypeConfig : types[5]
 SumoConfig ..> SumoWorkbookData : cassette and plane counts
 PowtexDetectorMessenger ..> PowtexConstruction : SetEndcapsEnabled()
 PowtexDetectorMessenger ..> G4UIcmdWithAString : defines /powtex/detector/enableEndcap
@@ -353,7 +355,7 @@ G4RunManager --> RunAction : SetUserAction()
 ```
 
 Legend:
-- Project classes: PowtexConstruction, PowtexDetectorMessenger, DetectorComponent, MantelDetectorBuilder, EndcapDetectorBuilder, PowtexMaterialsCatalog, MantelVoxelGrid, SumoVoxelGrid, MantelLookupTableWriter, SumoLookupTableWriter, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, EventAction, RunAction, NeutronEventInformation, DefineUserGas, and the configuration structs PowtexDetectorConfig, MantelConfig, SumoConfig, SumoModuleConfig (all in `DetectorConfig.hh`).
+- Project classes: PowtexConstruction, PowtexDetectorMessenger, DetectorComponent, MantelDetectorBuilder, EndcapDetectorBuilder, PowtexMaterialsCatalog, MantelVoxelGrid, SumoVoxelGrid, MantelLookupTableWriter, SumoLookupTableWriter, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, EventAction, RunAction, NeutronEventInformation, DefineUserGas, and the configuration structs PowtexDetectorConfig, MantelConfig, SumoConfig, SumoTypeConfig (all in `DetectorConfig.hh`).
 - `Cell`, `MantelVoxelRecord` and `SumoVoxelRecord` are plain data structs: `Cell` (nested in `SumoVoxelGrid`) is the `G4GenericTrap` input: `SumoVoxelGrid` uses it for the gas voxels, `EndcapDetectorBuilder` for the walls and cathodes; the builders fill one record per voxel from the same transforms they place, and the writers only format them.
 - `SumoWorldCorners` is a free function, not a class; it turns the workbook's module matrix into a true rotation (CLHEP `rectify()`) before placing the corners; `SumoWorkbookData` is a namespace of constants in a header generated from the CDT workbook (`python_helper_scripts/ods_to_workbook_header.py`).
 - Geant4 classes: G4VUserDetectorConstruction, G4VUserPrimaryGeneratorAction, G4VPrimaryGenerator, G4UImessenger, G4UserSteppingAction, G4UserEventAction, G4UserRunAction, G4VUserEventInformation, G4RunManager, QGSP_BERT_HP, G4Event, G4Step, G4Material, G4LogicalVolume, G4AssemblyVolume, G4GenericTrap, G4UIcmdWithAString, G4UIdirectory.

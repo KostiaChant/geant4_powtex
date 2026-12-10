@@ -4,6 +4,7 @@ const double pi = 3.14159265;
 const double mn = 1.674927471e-27;  // in kg
 const double hp = 6.62607004e-34;   // in kg * m2/s
 const double m2a = 1e+10;    // unit to convert m in A
+const double L0 = 41410.;     // source-to-sample distance of the VITESS instrument, in mm
 
 Int_t n_wires = 16;  //EndCap
 Int_t n_strips = 16;    //EndCap

@@ -30,6 +30,7 @@ flowchart TB
   subgraph SIMOUT["Simulation outputs (data/intermediate_files/)"]
     HITTXT["myfile_info.txt"]
     LOOKUPTXT["MantelLookupTablePowtex.txt"]
+    SUMOLOOKUPTXT["SumoLookupTablePowtex.txt"]
   end
 
   subgraph RAW["Runtime artifacts (workspace root)"]
@@ -41,7 +42,7 @@ flowchart TB
 
   subgraph ROOT_PIPE["ROOT analysis scripts (project code)"]
     S1["analysis/CreatePowtexTree.C"]
-    S2["analysis/ReadLookupTable.C"]
+    S2["analysis/ReadLookupTables.C"]
     S3["analysis/analysis_powtex.C"]
     S4["analysis/Extract_branches.C"]
   end
@@ -81,9 +82,11 @@ flowchart TB
   STEP --> EVA
   EVA --> HITTXT
   DET --> LOOKUPTXT
+  DET --> SUMOLOOKUPTXT
 
   HITTXT --> S1
   LOOKUPTXT --> S2
+  SUMOLOOKUPTXT --> S2
   S1 --> ROOT1_TMP
   S2 --> ROOT2_TMP
   ROOT1_TMP --> S3
@@ -124,7 +127,7 @@ flowchart TB
 
   class MAIN,DET,STEP,EVA,PGA,PG,PGM,SRC,S1,S2,S3,S4,BATCH,MOVE14,MOVE5 user;
   class RM,PHYS,KERNEL g4;
-  class HITTXT,LOOKUPTXT,ROOT1_TMP,ROOT2_TMP,ROOT3_TMP,CSV_TMP,ROOT1_OUT,ROOT2_OUT,ROOT3_OUT,CSV_OUT data;
+  class HITTXT,LOOKUPTXT,SUMOLOOKUPTXT,ROOT1_TMP,ROOT2_TMP,ROOT3_TMP,CSV_TMP,ROOT1_OUT,ROOT2_OUT,ROOT3_OUT,CSV_OUT data;
   class CLI,MODE,MAC cfg;
   class S5 jupyter;
 ```

@@ -14,13 +14,13 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <marker id="ah-sec" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#555" stroke="none"/></marker>
 </defs>
 <text x="225" y="30" class="head" text-anchor="middle">Frontal endcap (EF, z &gt; 0)</text>
-<text x="225" y="50" class="small" text-anchor="middle">sector i at 228.7° − 12°·(i−1)</text>
+<text x="225" y="50" class="small" text-anchor="middle">sector i at 228.7° − 12°·i</text>
 <path d="M25,262 H425" class="ax" marker-end="url(#ah-sec)"/>
 <path d="M225,457 V74" class="ax" marker-end="url(#ah-sec)"/>
 <text x="430" y="267" class="small">x</text>
 <text x="233" y="84" class="small">y</text>
 <path d="M148.3,333.7 L97.2,381.6 A175,175 0 0 0 122.9,404.1 L163.7,347.3 A105,105 0 0 1 148.3,333.7 Z" class="first"/>
-<text x="132.6" y="372.2" text-anchor="middle" font-size="13">1</text>
+<text x="132.6" y="372.2" text-anchor="middle" font-size="13">0</text>
 <path d="M135.1,316.2 L75.1,352.4 A175,175 0 0 0 95.5,379.8 L147.3,332.7 A105,105 0 0 1 135.1,316.2 Z" class="sec"/>
 <path d="M125.8,296.3 L59.6,319.2 A175,175 0 0 0 73.9,350.3 L134.3,315.0 A105,105 0 0 1 125.8,296.3 Z" class="sec"/>
 <path d="M120.8,275.0 L51.3,283.6 A175,175 0 0 0 58.8,316.9 L125.3,295.0 A105,105 0 0 1 120.8,275.0 Z" class="sec"/>
@@ -32,9 +32,9 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M180.5,166.9 L150.8,103.5 A175,175 0 0 0 121.4,120.9 L162.9,177.4 A105,105 0 0 1 180.5,166.9 Z" class="sec"/>
 <path d="M201.2,159.7 L185.4,91.5 A175,175 0 0 0 153.0,102.5 L181.8,166.3 A105,105 0 0 1 201.2,159.7 Z" class="sec"/>
 <path d="M223.0,157.0 L221.7,87.0 A175,175 0 0 0 187.7,91.0 L202.6,159.4 A105,105 0 0 1 223.0,157.0 Z" class="sec"/>
-<text x="208.7" y="128.0" text-anchor="middle" font-size="13">12</text>
+<text x="208.7" y="128.0" text-anchor="middle" font-size="13">11</text>
 <path d="M244.9,158.9 L258.1,90.2 A175,175 0 0 0 224.1,87.0 L224.5,157.0 A105,105 0 0 1 244.9,158.9 Z" class="sec"/>
-<text x="238.0" y="127.6" text-anchor="middle" font-size="13">13</text>
+<text x="238.0" y="127.6" text-anchor="middle" font-size="13">12</text>
 <path d="M265.9,165.3 L293.1,100.8 A175,175 0 0 0 260.5,90.6 L246.3,159.2 A105,105 0 0 1 265.9,165.3 Z" class="sec"/>
 <path d="M285.1,175.9 L325.2,118.5 A175,175 0 0 0 295.4,101.8 L267.2,165.9 A105,105 0 0 1 285.1,175.9 Z" class="sec"/>
 <path d="M301.7,190.3 L352.8,142.4 A175,175 0 0 0 327.1,119.9 L286.3,176.7 A105,105 0 0 1 301.7,190.3 Z" class="sec"/>
@@ -46,18 +46,18 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M316.9,312.8 L378.2,346.6 A175,175 0 0 0 391.7,315.2 L325.0,293.9 A105,105 0 0 1 316.9,312.8 Z" class="sec"/>
 <path d="M304.4,330.8 L357.3,376.6 A175,175 0 0 0 377.0,348.7 L316.2,314.0 A105,105 0 0 1 304.4,330.8 Z" class="sec"/>
 <path d="M288.3,345.8 L330.5,401.6 A175,175 0 0 0 355.6,378.4 L303.4,331.9 A105,105 0 0 1 288.3,345.8 Z" class="sec"/>
-<text x="319.9" y="369.9" text-anchor="middle" font-size="13">24</text>
+<text x="319.9" y="369.9" text-anchor="middle" font-size="13">23</text>
 <path d="M70.2,377.3 A193,193 0 0 1 35.7,224.1" stroke="#555" stroke-width="1.3" marker-end="url(#ah-sec)"/>
 <path d="M100.3,404.0 A189,189 0 0 0 353.2,400.9" class="arc"/>
 <text x="225.9" y="337.0" text-anchor="middle" class="arct">84° open</text>
 <text x="675" y="30" class="head" text-anchor="middle">Rear endcap (ER, z &lt; 0)</text>
-<text x="675" y="50" class="small" text-anchor="middle">sector i at −48.7° + 12°·(i−1)</text>
+<text x="675" y="50" class="small" text-anchor="middle">sector i at −48.7° + 12°·i</text>
 <path d="M475,262 H875" class="ax" marker-end="url(#ah-sec)"/>
 <path d="M675,457 V74" class="ax" marker-end="url(#ah-sec)"/>
 <text x="880" y="267" class="small">x</text>
 <text x="683" y="84" class="small">y</text>
 <path d="M736.3,347.3 L777.1,404.1 A175,175 0 0 0 802.8,381.6 L751.7,333.7 A105,105 0 0 1 736.3,347.3 Z" class="first"/>
-<text x="767.4" y="372.2" text-anchor="middle" font-size="13">1</text>
+<text x="767.4" y="372.2" text-anchor="middle" font-size="13">0</text>
 <path d="M752.7,332.7 L804.5,379.8 A175,175 0 0 0 824.9,352.4 L764.9,316.2 A105,105 0 0 1 752.7,332.7 Z" class="sec"/>
 <path d="M765.7,315.0 L826.1,350.3 A175,175 0 0 0 840.4,319.2 L774.2,296.3 A105,105 0 0 1 765.7,315.0 Z" class="sec"/>
 <path d="M774.7,295.0 L841.2,316.9 A175,175 0 0 0 848.7,283.6 L779.2,275.0 A105,105 0 0 1 774.7,295.0 Z" class="sec"/>
@@ -69,9 +69,9 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M737.1,177.4 L778.6,120.9 A175,175 0 0 0 749.2,103.5 L719.5,166.9 A105,105 0 0 1 737.1,177.4 Z" class="sec"/>
 <path d="M718.2,166.3 L747.0,102.5 A175,175 0 0 0 714.6,91.5 L698.8,159.7 A105,105 0 0 1 718.2,166.3 Z" class="sec"/>
 <path d="M697.4,159.4 L712.3,91.0 A175,175 0 0 0 678.3,87.0 L677.0,157.0 A105,105 0 0 1 697.4,159.4 Z" class="sec"/>
-<text x="691.3" y="128.0" text-anchor="middle" font-size="13">12</text>
+<text x="691.3" y="128.0" text-anchor="middle" font-size="13">11</text>
 <path d="M675.5,157.0 L675.9,87.0 A175,175 0 0 0 641.9,90.2 L655.1,158.9 A105,105 0 0 1 675.5,157.0 Z" class="sec"/>
-<text x="662.0" y="127.6" text-anchor="middle" font-size="13">13</text>
+<text x="662.0" y="127.6" text-anchor="middle" font-size="13">12</text>
 <path d="M653.7,159.2 L639.5,90.6 A175,175 0 0 0 606.9,100.8 L634.1,165.3 A105,105 0 0 1 653.7,159.2 Z" class="sec"/>
 <path d="M632.8,165.9 L604.6,101.8 A175,175 0 0 0 574.8,118.5 L614.9,175.9 A105,105 0 0 1 632.8,165.9 Z" class="sec"/>
 <path d="M613.7,176.7 L572.9,119.9 A175,175 0 0 0 547.2,142.4 L598.3,190.3 A105,105 0 0 1 613.7,176.7 Z" class="sec"/>
@@ -83,9 +83,9 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M575.0,293.9 L508.3,315.2 A175,175 0 0 0 521.8,346.6 L583.1,312.8 A105,105 0 0 1 575.0,293.9 Z" class="sec"/>
 <path d="M583.8,314.0 L523.0,348.7 A175,175 0 0 0 542.7,376.6 L595.6,330.8 A105,105 0 0 1 583.8,314.0 Z" class="sec"/>
 <path d="M596.6,331.9 L544.4,378.4 A175,175 0 0 0 569.5,401.6 L611.7,345.8 A105,105 0 0 1 596.6,331.9 Z" class="sec"/>
-<text x="580.1" y="369.9" text-anchor="middle" font-size="13">24</text>
+<text x="580.1" y="369.9" text-anchor="middle" font-size="13">23</text>
 <path d="M829.8,377.3 A193,193 0 0 0 864.3,224.1" stroke="#555" stroke-width="1.3" marker-end="url(#ah-sec)"/>
 <path d="M546.8,400.9 A189,189 0 0 0 799.7,404.0" class="arc"/>
 <text x="674.1" y="337.0" text-anchor="middle" class="arct">84° open</text>
-<text x="450" y="482" class="small" text-anchor="middle">both seen from +z; sectors drawn as plain ring segments (schematic); sector 1 filled; 84° measured between the centres of sectors 1 and 24</text>
+<text x="450" y="482" class="small" text-anchor="middle">both seen from +z; sectors drawn as plain ring segments (schematic); sector 0 filled; 84° measured between the centres of sectors 0 and 23</text>
 </svg>
