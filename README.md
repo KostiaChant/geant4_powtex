@@ -139,7 +139,7 @@ where:
 3 - PRIMARY GENERATOR
 --------------------------
 
-The primary generator is defined in the *PrimaryGenerator.cc* file.
+The primary generator is defined in the *src/primary/PrimaryGenerator.cc* file.
 The PrimaryGenerator() class reads the primary information from the Vitess ascii file and generates a
 primary vertex for each neutron trajectory in the file. The vertex position is at the sample position, which corresponds to the origin of the center of reference in the GEANT4 simulation. The neutron travels in the direction specified by the SetMomentum() method.
 The starting time of the neutrons from the sample position corresponds to the
@@ -227,12 +227,12 @@ VITESS uses X as the beam axis, while Geant4 uses Z as the beam axis. The simula
 
 This transformation is applied to both position and direction vectors.
 
-The file *PrimaryGeneratorAction.cc.GPS* is also provided for the case the user wishes to
-generate monochromatic neutrons from a source located at the sample position in order to test the detector setup. To use it, replace the *PrimaryGeneratorAction.cc* file, recompile, and run as usual (see section 5):
+The file *src/primary/PrimaryGeneratorAction.cc.GPS* is also provided for the case the user wishes to
+generate monochromatic neutrons from a source located at the sample position in order to test the detector setup. To use it, replace the *src/primary/PrimaryGeneratorAction.cc* file, recompile, and run as usual (see section 5):
 
-% cp src/PrimaryGeneratorAction.cc src/PrimaryGeneratorAction.cc.file
+% cp src/primary/PrimaryGeneratorAction.cc src/primary/PrimaryGeneratorAction.cc.file
 
-% cp src/PrimaryGeneratorAction.cc.GPS src/PrimaryGeneratorAction.cc
+% cp src/primary/PrimaryGeneratorAction.cc.GPS src/primary/PrimaryGeneratorAction.cc
 
 % ./scripts/compile_Powtex_cmake.sh
 

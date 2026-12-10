@@ -1,5 +1,5 @@
 #include "tracking/RunAction.hh"
-#include "PrimaryGenerator.hh"
+#include "primary/PrimaryGenerator.hh"
 
 #include "G4ios.hh"
 
