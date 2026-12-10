@@ -1,18 +1,18 @@
 //******************************************************************************
 // SumoVoxelGrid.hh
 //
-// Builder for the gas voxels of one SUMO endcap module type, driven by the
+// Builder for the gas voxels of one SUMO type, driven by the
 // sensitive-volume ENVELOPE (8 world-frame corners from SumoWorldCorners.hh; see
 // docs/endcap_geometry.md).
 //
-// Every voxel is the exact TRILINEAR cell of the module's 8 corners:
+// Every voxel is the exact TRILINEAR cell of the SUMO type's 8 corners:
 //   voxel (strip S, wire W, plane P) spans nodes (S..S+1, W..W+1, P..P+1)
 //   in parameter space (s=S/n_strips, w=W/n_wires, p=P/n_planes); the trilinear
 //   point r(s,w,p) is evaluated by LocalCorner().
 // cassette K occupies planes {2K, 2K+1} straddling its central cathode.
 //
-// Because the module's front (V) and back (H) corner faces are parallel planes, 
-// choosing the module-local z-axis along
+// Because the SUMO type's front (V) and back (H) corner faces are parallel planes,
+// choosing the SUMO type-local z-axis along
 // their common normal n makes every voxel's two strip-faces lie at constant,
 // parallel local z — exactly G4GenericTrap's requirement — so the trilinear
 // cell is reproduced exactly (no shape approximation).
@@ -29,7 +29,7 @@
 // clearances are uniform; the GAS absorbs the plane fan (its p-faces hug the
 // walls at a constant epsilon).
 //
-// Module-local axes (this class works in this frame; EndcapDetectorBuilder maps
+// SUMO type-local axes (this class works in this frame; EndcapDetectorBuilder maps
 // it to the world per phi-sector / endcap):
 //   z_c  strip normal n (long axis, the parallel-plane normal)
 //   y_c  wire direction (I->A), made ⟂ z
@@ -53,17 +53,17 @@
 class G4LogicalVolume;
 class G4Material;
 
-/// Builds the trilinear gas voxels of one SUMO module type (all cassettes).
+/// Builds the trilinear gas voxels of one SUMO type (all cassettes).
 class SumoVoxelGrid
 {
   public:
-    /// @param module   configuration for this SUMO module type, specifying the number
-    ///                 of cassettes per module and anode planes.
-    /// @param corners  the module's 8 world corners (SumoWorldCorners), units applied
-    /// @param sumoT    human-readable module type 1..5 (used in volume names)
-    /// @param tag      EventAction tag, "EF" (forward) or "ER" (rear)
+    /// @param typeConfig  configuration for this SUMO type, specifying
+    ///                    the number of cassettes and anode planes.
+    /// @param corners     the SUMO type's 8 world corners (SumoWorldCorners), units applied
+    /// @param sumoT       human-readable SUMO type 1..5 (used in volume names)
+    /// @param tag         EventAction tag, "EF" (frontal) or "ER" (rear)
     /// @param cassette_gap  air gap between neighbouring cassettes' Haube walls
-    SumoVoxelGrid(const SumoModuleConfig& module,
+    SumoVoxelGrid(const SumoTypeConfig& typeConfig,
                   const std::array<G4ThreeVector, 8>& corners, G4int sumoT,
                   const G4String& tag,
                   G4double Althick, G4double Bthick, G4int nStrips, G4int nWires,
@@ -76,21 +76,21 @@ class SumoVoxelGrid
     G4int NStrips() const { return n_strips_; }
     G4int NWires() const { return n_wires_; }
 
-    /// Module-local -> world rotation (columns = local x,y,z in world).
-    const G4RotationMatrix& ModuleRotation() const { return R_mod_; }
-    /// Module origin (centroid of the 8 corners) in the world frame.
-    const G4ThreeVector& ModuleOrigin() const { return origin_; }
+    /// SUMO type-local -> world rotation (columns = local x,y,z in world).
+    const G4RotationMatrix& SumoTypeRotation() const { return R_sumo_type_; }
+    /// SUMO type origin (centroid of the 8 corners) in the world frame.
+    const G4ThreeVector& SumoTypeOrigin() const { return origin_; }
 
     /// Gas logical volume of voxel (cassette K, strip S, wire W, plane-local side 0/1).
     G4LogicalVolume* Logical(G4int K, G4int S, G4int W, G4int side) const;
 
-    /// True trilinear CELL centre of voxel (K,S,W,side) in the module-local frame
+    /// True trilinear CELL centre of voxel (K,S,W,side) in the SUMO type-local frame
     /// (un-inset — this is the physics pixel position for the lookup table).
     G4ThreeVector Center(G4int K, G4int S, G4int W, G4int side) const;
 
     // ── Geometry primitives for the builder's cathode / haube construction ──────────
 
-    /// The trilinear point r(s,w,p), (s,w,p) ∈ [0,1]³, in the module-local frame.
+    /// The trilinear point r(s,w,p), (s,w,p) ∈ [0,1]³, in the SUMO type-local frame.
     G4ThreeVector LocalCorner(G4double s, G4double w, G4double p) const;
 
     /// Parameter delta corresponding to a physical distance along an axis
@@ -123,7 +123,8 @@ class SumoVoxelGrid
     Cell MakeCell(const G4ThreeVector (&pn)[4], const G4ThreeVector (&pf)[4]) const;
 
   private:
-    G4ThreeVector WorldCorner(G4int c) const { return corners_[c]; }  ///< world corner c
+    /// Returns the world position of the c-th corner.
+    G4ThreeVector WorldCorner(G4int c) const { return corners_[c]; }
 
     /// Unit normal of the near-planar quad `q` (diagonal cross product), oriented
     /// along `toward`.
@@ -134,7 +135,7 @@ class SumoVoxelGrid
     Cell CellAbout(const G4ThreeVector (&pn)[4], const G4ThreeVector (&pf)[4],
                    const G4ThreeVector& center) const;
 
-    SumoModuleConfig module_;
+    SumoTypeConfig type_config_;
     std::array<G4ThreeVector, 8> corners_;
     G4int sumoT_;
     G4String tag_;
@@ -147,8 +148,8 @@ class SumoVoxelGrid
     G4double strip_margin_;    ///< symmetric strip (s) inset [mm]
     G4double wire_margin_;     ///< symmetric wire (w) inset [mm]
 
-    // Module-local frame and per-module derived scalars (set in the constructor).
-    G4RotationMatrix R_mod_;   ///< local -> world
+    // SUMO type-local frame and per-type derived scalars (set in the constructor).
+    G4RotationMatrix R_sumo_type_;  ///< local -> world
     G4RotationMatrix R_inv_;   ///< world -> local (cached)
     G4ThreeVector    origin_;  ///< world centroid of the 8 corners
     G4double d_strip_ = 0.;    ///< strip span along n (plane separation) [mm]

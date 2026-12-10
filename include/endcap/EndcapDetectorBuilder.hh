@@ -8,10 +8,10 @@
 // imprint time (see docs/endcap_geometry.md, "Frame and world placement").
 //
 // Construction follows the parametric, world-frame-reference-assembly approach:
-//   - each SUMO module type (1..5) is built as an assembly of cassettes,
+//   - each SUMO type (1..5) is built as an assembly of cassettes,
 //     each cassette is built as an assembly of gas voxels, and each voxel is built
-//     as a trilinear cell of the module's 8 world-frame corners (see SumoVoxelGrid).
-//   - the module assembly is imprinted once per phi sector in this endcap's window, with
+//     as a trilinear cell of the SUMO type's 8 world-frame corners (see SumoVoxelGrid).
+//   - the SUMO type assembly is imprinted once per phi sector in this endcap's window, with
 //     Rz(-phi_i) (+Ry(180°) for the rear endcap).  The window is the contiguous run of ring
 //     slots [sector_first_, sector_first_ + sector_count_) and is chosen per side in
 //     SumoConfig, so the two endcaps need not cover the same arc.

@@ -6,8 +6,6 @@
 #include "TRandom.h"
 #include "stdio.h"
 #include "stdlib.h"
-#include "../include/mantel/S_for_Mantel.h"
-#include "../include/mantel/W_for_Mantel.h"
 #include "../include/const_for_POWTEX.h"
 #include <iostream>
 
@@ -33,35 +31,37 @@ unsigned long int* vtof=new unsigned long int[nevents]();
 double* venergy=new double[nevents]();
 double* vweight=new double[nevents]();
 int* vsn=new int[nevents]();
-int* vseg=new int[nevents]();
-int* vsumo=new int[nevents]();
-int* vsec=new int[nevents]();
-int* vvoxel=new int[nevents]();
-int* vscopy=new int[nevents]();
-int* vwire=new int[nevents]();
+Long64_t* vid=new Long64_t[nevents]();
+int* vdetector=new int[nevents]();
+int* vtype=new int[nevents]();
+int* vsector=new int[nevents]();
+int* vcassette=new int[nevents]();
+int* vplane=new int[nevents]();
 int* vstrip=new int[nevents]();
-int* vcounter=new int[nevents]();
-int* vmodule=new int[nevents]();
+int* vwire=new int[nevents]();
 int* vmult=new int[nevents]();
 int* vcoat=new int[nevents]();
 Long64_t* vneutron=new Long64_t[nevents]();
 
 Double_t energy,posx,posy,posz,weight;
-Int_t coat,step_no,ss_no,module,seg,sec_no,voxel,scopy,strip;
+Int_t coat,step_no,detector,type,sector,cassette,plane,strip,wire;
 ULong64_t tof;
-Long64_t neutron;
+Long64_t id,neutron;
 
 //Branches from the powtex.root tree created at the previous step by running CreatePowtexTree.C
 
 tree->SetBranchAddress("tof",&tof);   // time of flight
 tree->SetBranchAddress("coat",&coat);  // identifier for the Boron layer
 tree->SetBranchAddress("step_no",&step_no);    // some GEANT4 variable
-tree->SetBranchAddress("ss_no",&ss_no);     // detector ID. Mantle = 7
-tree->SetBranchAddress("sec_no",&sec_no);  // not used here
-tree->SetBranchAddress("module",&module);   // module number
-tree->SetBranchAddress("seg",&seg);       // segment number
-tree->SetBranchAddress("voxel",&voxel);
-tree->SetBranchAddress("scopy",&scopy);
+// voxel ID and its fields, see docs/voxel_numbering.md
+tree->SetBranchAddress("id",&id);
+tree->SetBranchAddress("detector",&detector);  // 7 Mantel, 8 frontal endcap, 9 rear endcap
+tree->SetBranchAddress("type",&type);          // 0 Mantel, SUMO type 1..5
+tree->SetBranchAddress("sector",&sector);      // position around the beam
+tree->SetBranchAddress("cassette",&cassette);  // Mantel segment or endcap cassette
+tree->SetBranchAddress("plane",&plane);        // cathode side 0/1
+tree->SetBranchAddress("strip",&strip);
+tree->SetBranchAddress("wire",&wire);
 
 tree->SetBranchAddress("energy",&energy);  // energy deposited in gas by the reaction product
 tree->SetBranchAddress("posx",&posx);   // x-pos of the detected neutron
@@ -81,12 +81,10 @@ cout<<"....Done!"<<endl;
 cout<<" "<<endl; 
      
 double nposx,nposy,nposz,nenergy;
-int nsegment,nvoxel,factor,segment,wire,nwire,nstrip,ncounter,nmodule,mult,ncopy;
-//unsigned long nindex;
-UInt_t nindexC,nindexS;
+int ndetector,ntype,nsector,ncassette,nplane,nstrip,nwire;
 ULong64_t ntof;
-Long64_t nneutron;
-int ncoat,nsumo,nstep,nsec;
+Long64_t nid,nneutron;
+int ncoat,nstep;
 double rad,twotheta,phi,lambda,nweight;
 float d_spacing;
 
@@ -95,18 +93,15 @@ float d_spacing;
 newt->Branch("ntof",&ntof,"ntof/l");  // tof is in ms
 newt->Branch("nneutron",&nneutron,"nneutron/L");  // 1-based index of the neutron in the input file
 newt->Branch("ncoat",&ncoat,"ncoat/I");  // event origin housing coating or cathode coating
-newt->Branch("nsumo",&nsumo,"nsumo/I");  // the detector system identifier, Mantle = 7
 newt->Branch("nstep",&nstep,"nstep/I");  // the step number of the neutron detection in B4C
-newt->Branch("nsegment",&nsegment,"nsegment/I");  // segment number
-newt->Branch("nvoxel",&nvoxel,"nvoxel/I");    // gas voxel number
-newt->Branch("nmodule",&nmodule,"nmodule/I");    // module number
-newt->Branch("nsec",&nsec,"nsec/I");    //sector number, applicable only for DREAM HR&SANS
-newt->Branch("nwire",&nwire,"nwire/I");      // wire number
+newt->Branch("nid",&nid,"nid/L");    // voxel ID, docs/voxel_numbering.md
+newt->Branch("ndetector",&ndetector,"ndetector/I");  // 7 Mantel, 8 frontal endcap, 9 rear endcap
+newt->Branch("ntype",&ntype,"ntype/I");    // 0 Mantel, SUMO type 1..5
+newt->Branch("nsector",&nsector,"nsector/I");    // position around the beam
+newt->Branch("ncassette",&ncassette,"ncassette/I");  // Mantel segment or endcap cassette
+newt->Branch("nplane",&nplane,"nplane/I");  // cathode side 0/1
 newt->Branch("nstrip",&nstrip,"nstrip/I");      // strip number
-newt->Branch("ncounter",&ncounter,"ncounter/I");  // counter no in segment 1=top, 2=bottom
-newt->Branch("nindexS",&nindexS,"nindexS/i");    // voxel identifier
-newt->Branch("nindexC",&nindexC,"nindexC/i");    // voxel identifier
-newt->Branch("ncopy",&ncopy,"ncopy/I");       // which side of the cathode 
+newt->Branch("nwire",&nwire,"nwire/I");      // wire number
 newt->Branch("nenergy",&nenergy,"nenergy/D");  //energy deposited in gas by the reaction product 
 newt->Branch("nposx",&nposx,"nposx/D");      // x pos of the detected neutron
 newt->Branch("nposy",&nposy,"nposy/D");     // y pos of the detected neutron
@@ -136,13 +131,9 @@ cout<<" "<<endl;
 double rad_c,lambda_c,twotheta_c,phi_c,cweight;
 ULong64_t ntof_c,ntof_t;
 double nvoxel_x,nvoxel_y,nvoxel_z,nangle;
-int mm,nc;
-UInt_t nikS,nikC;
+int mm;
 float d_spacing_c;
 
-fnewt->Branch("nikS",&nikS,"nikS/i");    //index1 for the mapping
-fnewt->Branch("nikC",&nikC,"nikC/i");    //index2 for the mapping
-fnewt->Branch("nc",&nc,"nc/I");       // counter number (1 for left of common cathode, 2 for right)
 fnewt->Branch("cweight",&cweight,"cweight/D");    // weight neutron
 fnewt->Branch("nvoxel_x",&nvoxel_x,"nvoxel_x/D");  // x position of voxel centre (=wire position in the real detector)
 fnewt->Branch("nvoxel_y",&nvoxel_y,"nvoxel_y/D");   // y position of voxel centre (=wire position in the real detector)
@@ -164,13 +155,15 @@ for (Long64_t i=0; i<nevents; i++){
 		
 	    vtof[i] = tof;
         vcoat[i] = coat;     // event origin, housing or cathode coatings
-        vsumo[i] = ss_no;     // sumo number
         vsn[i] = step_no;
-        vseg[i] = seg;     // segment number
-        vsec[i] = sec_no;     // sector  number HR&SANS
-        vvoxel[i] = voxel;       // gas voxel number. It will be used later to extract the wire and strip IDs
-        vscopy[i] = scopy;   // index for top and bottom counters. Used to extract the counter ID
-        vmodule[i] = module;   // index for the 12-deg sector number
+        vid[i] = id;
+        vdetector[i] = detector;
+        vtype[i] = type;
+        vsector[i] = sector;
+        vcassette[i] = cassette;
+        vplane[i] = plane;
+        vstrip[i] = strip;
+        vwire[i] = wire;
 	
         venergy[i] = energy;
         vweight[i] = weight;
@@ -178,26 +171,6 @@ for (Long64_t i=0; i<nevents; i++){
         vposy[i] = posy;
         vposz[i] = posz;
         vneutron[i] = neutron;
-        
-        if (ss_no == 7){      // Mantle modules
-         	wire = calculateW_for_Mantel(voxel,scopy);
-        	strip = calculateS_for_Mantel(voxel,scopy);
-
- 		    if (scopy==1 || scopy==2) {vcounter[i] = 1;}
-
-   	        if (scopy==3 || scopy==4) {vcounter[i] = 2;}
-
-			}
-
-		else if (ss_no == 8 || ss_no == 9){   // Endcap (frontal / rear SUMO modules)
-			// voxel = strip*100+wire, scopy = cathode side 0/1 (see EventAction.cc)
-			strip = voxel/100;
-			wire  = voxel%100;
-			vcounter[i] = scopy;
-			}
-
-    	vwire[i] = wire;
-		vstrip[i] = strip;
 }
 
 // Each line of myfile_info.txt is one detected neutron (the simulation writes only the
@@ -214,29 +187,19 @@ file->cd();
         ntof = vtof[i];   // tof neutron in ms
 		nneutron = vneutron[i];
 		ncoat = vcoat[i];  // event origin, =10 is cathode, =20 if housing
-		nsumo = vsumo[i];  // detector ID
-		nsegment = vseg[i];       // detector segment
-		nmodule = vmodule[i];    // module number 
-		nsec = vsec[i];    // sector number for HR&SANS
 		nstep = vsn[i];            // step number of the detection in B4C
-		nvoxel = vvoxel[i];     // original voxel number
+		nid = vid[i];
+		ndetector = vdetector[i];
+		ntype = vtype[i];
+		nsector = vsector[i];
+		ncassette = vcassette[i];
+		nplane = vplane[i];
+		nstrip = vstrip[i];
+		nwire = vwire[i];
 		nweight = vweight[i];
 		nposx = vposx[i];
 		nposy = vposy[i];
 		nposz = vposz[i];
-		nwire = vwire[i];     // wire number
-		nstrip = vstrip[i];   // strip number
-		ncounter = vcounter[i];  // counter no in segment: 1 is left, 2 is right
-		ncopy = vscopy[i];  // same as ncounter
-	       
-		if (nsumo == 8 || nsumo == 9) {   // endcap: same packing as ReadSumoLookupTable.C
-			nindexS = nsumo*100000+nsec*1000+nmodule*10+ncounter;
-			nindexC = nsegment*10000+nstrip*100+nwire;
-		} else {                           // Mantel: same packing as ReadLookupTable.C
-			nindexS = nsumo*100000+nsec*10000+nmodule*100+ncounter;
-			nindexC = nsegment*100000+nstrip*100+nwire;
-		}
-		
         		
 		Double_t std_fwhm = venergy[i]*0.10/2.35;
         Double_t rnd = gRandom->Gaus(venergy[i],std_fwhm);
@@ -247,7 +210,7 @@ file->cd();
 		
         twotheta = 180 - acos(-nposz/rad)*180./pi; // 2theta angle
     	phi = 2*atan(nposx/rad)*180/pi; //  phi angle
-	    lambda = hp*ntof/1e+6/mn/(41410+rad)*m2a;  // Vitess file
+	    lambda = hp*ntof/1e+6/mn/(L0+rad)*m2a;  // Vitess file
 	    
 	    d_spacing = lambda/2/sin(twotheta/2*pi/180.);
 		
@@ -268,46 +231,28 @@ file->cd();
 	cout<<"number of entries in the old tree is "<<nevents<<endl; 
 	cout<<" "<<endl; 
 	
-	delete[] vposx;delete[] vposy;delete[] vposz;delete[] vmodule;delete[] vtof;delete[] venergy;delete[] vscopy;
-	delete[] vwire; delete[] vstrip; delete[] vcounter; delete[] vseg; delete[] vweight;delete[] vcoat;delete[] vsumo;delete[] vneutron;
+	delete[] vposx;delete[] vposy;delete[] vposz;delete[] vtof;delete[] venergy;delete[] vsn;
+	delete[] vid; delete[] vdetector; delete[] vtype; delete[] vsector; delete[] vcassette;
+	delete[] vplane; delete[] vwire; delete[] vstrip; delete[] vweight;delete[] vcoat;delete[] vneutron;
 	
 		 
 
-// Mantel lookup table (written by MantelLookupTableWriter). Only present when
-// the Mantel detector is enabled in DetectorConfig.hh, so it is opened
-// conditionally and the pipeline keeps working when it is absent.
+// Lookup table of all voxel centres (Mantel and endcaps), written by ReadLookupTables.C
+// and indexed by the voxel ID.
 TFile* lfile = TFile::Open("powtex_lookup.root","read");
 TTree* ltree = nullptr;
-TLeaf *mx=nullptr,*my=nullptr,*mz=nullptr,*zza=nullptr;
+TLeaf *mx=nullptr,*my=nullptr,*mz=nullptr;
 if (lfile && !lfile->IsZombie()) {
 	ltree = (TTree*)lfile->Get("lookup_tree");
 	if (ltree) {
 		mx = ltree->GetBranch("posx")->GetLeaf("posx");
 		my = ltree->GetBranch("posy")->GetLeaf("posy");
 		mz = ltree->GetBranch("posz")->GetLeaf("posz");
-		zza = ltree->GetBranch("counter")->GetLeaf("counter");
 		//TRandom myrnd(12345); myrnd.Rndm()*0.1 + variable to be randomized
-		ltree->BuildIndex("indexj","indexi");
+		ltree->BuildIndex("id",true);   // 64-bit major index: the ID has 11 digits
 	}
 }
-if (!ltree) cout<<"No Mantel lookup table found (Mantel disabled) -- skipping Mantel calibration."<<endl;
-
-// SUMO endcap lookup table (written by ReadSumoLookupTable.C). Only present
-// when at least one endcap is enabled in DetectorConfig.hh, so it is opened
-// conditionally and the pipeline keeps working when it is absent.
-TFile* sfile = TFile::Open("powtex_sumo_lookup.root","read");
-TTree* stree = nullptr;
-TLeaf *sx=nullptr,*sy=nullptr,*sz=nullptr;
-if (sfile && !sfile->IsZombie()) {
-	stree = (TTree*)sfile->Get("sumo_lookup_tree");
-	if (stree) {
-		sx = stree->GetBranch("posx")->GetLeaf("posx");
-		sy = stree->GetBranch("posy")->GetLeaf("posy");
-		sz = stree->GetBranch("posz")->GetLeaf("posz");
-		stree->BuildIndex("indexjE","indexiE");
-	}
-}
-if (!stree) cout<<"No SUMO endcap lookup table found (endcap disabled) -- skipping endcap calibration."<<endl;
+if (!ltree) cout<<"No lookup table found -- skipping the calibration."<<endl;
 
 int noev = newt->GetEntries();
 int nmiss = 0;
@@ -316,39 +261,20 @@ for (Long64_t k=0; k<noev; k++){
 
         newt->GetEntry(k);
 
-	    nikS = nindexS;  	// packed as above, differently for Mantel and endcap
-	    nikC = nindexC;    // (same packing as ReadLookupTable.C / ReadSumoLookupTable.C)
-
 	    cweight = nweight;
 
 	    // A detection without a lookup-table match still fills the tree, with NaN
 	    // coordinates, so powtex_new_cal stays entry-aligned with powtex_new (the CSV
 	    // export pairs them as friend trees by entry number).
-	    int ev = -1;
-	    if (nsumo == 7 && ltree) {          // Mantel
-	    	ev = ltree->GetEntryNumberWithIndex(nikC,nikS);
-	    	if (ev >= 0) {
-	    		ltree->GetEntry(ev);
-	    		nvoxel_x = mx->GetValue(0);
-	    		nvoxel_y = my->GetValue(0);
-	    		nvoxel_z = mz->GetValue(0);
-	    		nc = zza->GetValue(0);
-	    	}
-	    } else if ((nsumo == 8 || nsumo == 9) && stree) {   // SUMO endcap (frontal/rear)
-	    	// nikS/nikC use the same packing as the write side in ReadSumoLookupTable.C.
-	    	ev = stree->GetEntryNumberWithIndex(nikC,nikS);
-	    	if (ev >= 0) {
-	    		stree->GetEntry(ev);
-	    		nvoxel_x = sx->GetValue(0);
-	    		nvoxel_y = sy->GetValue(0);
-	    		nvoxel_z = sz->GetValue(0);
-	    		nc = ncounter;
-	    	}
-	    }
-	    if (ev < 0) {   // no match, or no lookup table for this event's detector
+	    Long64_t ev = ltree ? ltree->GetEntryNumberWithIndex(nid) : -1;
+	    if (ev >= 0) {
+	    	ltree->GetEntry(ev);
+	    	nvoxel_x = mx->GetValue(0);
+	    	nvoxel_y = my->GetValue(0);
+	    	nvoxel_z = mz->GetValue(0);
+	    } else {   // no match, or no lookup table
 	    	nmiss++;
 	    	nvoxel_x = nvoxel_y = nvoxel_z = TMath::QuietNaN();
-	    	nc = ncounter;
 	    }
 
 //	        cout<<"event number in lookup rootfile = "<<ev<<endl;
@@ -360,7 +286,7 @@ for (Long64_t k=0; k<noev; k++){
 
          twotheta_c = 180 - acos(-nvoxel_z/rad_c)*180./pi; // this one works for EndCap
     	 phi_c = 2*atan(nvoxel_x/rad_c)*180/pi; // EndCap
-	     lambda_c = hp*ntof/1e+6/mn/(41410+rad_c)*m2a; // use this for the Vitess data file
+	     lambda_c = hp*ntof/1e+6/mn/(L0+rad_c)*m2a; // use this for the Vitess data file
 
 	     d_spacing_c = lambda_c/2/sin(twotheta_c/2*pi/180.);
 
@@ -395,7 +321,7 @@ for (Long64_t k=0; k<noev; k++){
 //      powtex_new->Draw("phi_c:twotheta_c>>tt(180,0,180,180,-90,90)","cweight","colz");
 //		biosample:
 //      powtex_new->Draw("twotheta:phi>>tt(720,-180,180,360,0,180)","nweight","colz"); 
-//		powtex_new->Draw("sqrt(lambda*lambda-2*log(cos(twotheta/2*TMath::Pi()/180))):d_spacing>>tt(5000,0,5,5000,0,5)","nsumo==7 && nmodule==3 ","colz")
+//		powtex_new->Draw("sqrt(lambda*lambda-2*log(cos(twotheta/2*TMath::Pi()/180))):d_spacing>>tt(5000,0,5,5000,0,5)","ndetector==7 && nsector==2 ","colz")
 //      powtex_new->Draw("ntof>>test(1000,0,100)","cweight","ehist")
 //      powtex_new->Draw("lambda>>test(1000,0,10)","cweight","ehist")
 //		powtex_new->Draw("nposz:nposx:nposy")

@@ -4,7 +4,7 @@
 
 set -e  # Exit on error
 
-# Output files of Powtex; same paths as include/analysis_paths.h
+# Output files of Powtex; same paths as include/PowtexShared.hh
 INTERMEDIATE_DIR="data/intermediate_files"
 HITS_FILE="$INTERMEDIATE_DIR/myfile_info.txt"
 MANTEL_LOOKUP_FILE="$INTERMEDIATE_DIR/MantelLookupTablePowtex.txt"
@@ -90,10 +90,10 @@ else
 fi
 echo ""
 
-# Step 3: Build Mantel lookup table, if the Mantel detector is enabled
+# Step 3: Build the voxel lookup table (Mantel and endcaps, whichever are enabled)
 echo "Step 3/5: Building voxel lookup table..."
-if [ -f "$MANTEL_LOOKUP_FILE" ]; then
-    root -l -b -q 'analysis/ReadLookupTable.C()'
+if [ -f "$MANTEL_LOOKUP_FILE" ] || [ -f "$SUMO_LOOKUP_FILE" ]; then
+    root -l -b -q 'analysis/ReadLookupTables.C()'
     if [ $? -eq 0 ] && [ -f "powtex_lookup.root" ]; then
         echo "  ✓ Lookup table created successfully (powtex_lookup.root)"
     else
@@ -101,22 +101,7 @@ if [ -f "$MANTEL_LOOKUP_FILE" ]; then
         exit 1
     fi
 else
-    echo "  ⚠ $MANTEL_LOOKUP_FILE not found, skipping (Mantel disabled?)"
-fi
-echo ""
-
-# Step 3b: Build endcap (SUMO) lookup table, if endcaps are enabled
-echo "Step 3b: Building endcap voxel lookup table..."
-if [ -f "$SUMO_LOOKUP_FILE" ]; then
-    root -l -b -q 'analysis/ReadSumoLookupTable.C()'
-    if [ $? -eq 0 ] && [ -f "powtex_sumo_lookup.root" ]; then
-        echo "  ✓ Endcap lookup table created successfully (powtex_sumo_lookup.root)"
-    else
-        echo "  ✗ Failed to create endcap lookup table"
-        exit 1
-    fi
-else
-    echo "  ⚠ $SUMO_LOOKUP_FILE not found, skipping (endcaps disabled?)"
+    echo "  ⚠ No lookup table found, skipping (all detectors disabled?)"
 fi
 echo ""
 
@@ -140,7 +125,6 @@ mkdir -p data/output
 mv -f powtex.root data/output/ 2>/dev/null || true
 mv -f powtex_lookup.root data/output/ 2>/dev/null || true
 mv -f powtex_new_cal.root data/output/ 2>/dev/null || true
-mv -f powtex_sumo_lookup.root data/output/ 2>/dev/null || true
 echo "  ✓ Output files moved to data/output/"
 echo ""
 

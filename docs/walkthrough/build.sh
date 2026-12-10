@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds detector_construction_walkthrough.pdf from the LaTeX source and figs/*.svg.
+# Builds geant4_simulation_walkthrough.pdf from the LaTeX source and figs/*.svg.
 # Needs pdflatex (TeX Live) and rsvg-convert (cxx_geant4 environment) on PATH.
 # Intermediate files go to build/ (gitignored); the PDF is copied to docs/, one level up.
 set -euo pipefail
@@ -14,7 +14,7 @@ for svg in figs/*.svg; do
   rsvg-convert -f pdf -o "build/figs/$(basename "${svg%.svg}").pdf" "$svg"
 done
 
-name=detector_construction_walkthrough
+name=geant4_simulation_walkthrough
 for pass in 1 2 3; do   # later passes resolve the table of contents and references
   pdflatex -interaction=nonstopmode -halt-on-error -output-directory build "$name.tex" >/dev/null \
     || { echo "ERROR: pdflatex failed, see build/$name.log" >&2; exit 1; }

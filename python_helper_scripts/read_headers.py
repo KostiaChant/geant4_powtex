@@ -17,6 +17,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 WORKBOOK_HH = ROOT / "include" / "endcap" / "SumoWorkbookData.hh"
 CONFIG_HH = ROOT / "include" / "DetectorConfig.hh"
+SHARED_HH = ROOT / "include" / "PowtexShared.hh"
 
 UNIT = {"um": 1e-3, "mm": 1.0}
 NUM = r"\d+\.?\d*(?:[eE][+-]?\d+)?"  # C++ literal, incl. scientific notation
@@ -36,7 +37,7 @@ def _array(txt, name, shape):
 
 def read_workbook_corners():
     """World corners (5, 8, 3) mm of the SUMO types from SumoWorkbookData.hh, as
-    (raw, rotated), in the header's VIL..HAR order. `raw` uses the workbook's module
+    (raw, rotated), in the header's VIL..HAR order. `raw` uses the workbook's SUMO type
     matrix as is (not orthonormal: its axis points carry only 3 decimals); `rotated`
     uses the nearest rotation to it (numpy SVD), which agrees with the build's CLHEP
     rectify() to 28 nm at the corners.
@@ -80,7 +81,7 @@ class Cfg(NamedTuple):
     gas_wire_margin: float         # per-voxel half-width, wire direction
     gas_strip_margin: float        # per-voxel half-width, strip direction
     wall_seam: float               # side / front / back wall -> cap
-    cassette_gap: list[float]      # per module type
+    cassette_gap: list[float]      # per SUMO type
 
 
 def read_config() -> Cfg:
@@ -132,7 +133,10 @@ def read_layout() -> Layout:
         return float(number(sumo, rf"{name}\s*=\s*(-?{NUM})\s*\*\s*deg\s*;", f"SumoConfig::{name}"))
 
     def det_id(name):
-        return int(number(txt, rf"{name}\s*=\s*(\d+)\s*;", f"PowtexDetectorIds::{name}"))
+        m = re.search(rf"{name}\s*=\s*(\d+)\s*;", SHARED_HH.read_text())
+        if not m:
+            sys.exit(f"{SHARED_HH}: could not read PowtexDetectorIds::{name}")
+        return int(m.group(1))
 
     return Layout(count("n_strips"), count("n_wires"), degrees("phi_start"),
                   degrees("phi_step"), det_id("kEndcapFrontal"), det_id("kEndcapRear"))

@@ -3,6 +3,8 @@
 //******************************************************************************
 #include "mantel/MantelVoxelGrid.hh"
 
+#include "PowtexShared.hh"
+
 #include "G4Box.hh"
 #include "G4Colour.hh"
 #include "G4LogicalVolume.hh"
@@ -15,6 +17,20 @@
 #include "G4VisAttributes.hh"
 
 #include <cmath>
+#include <cstdio>
+
+namespace
+{
+// Gas voxel name GasLayer_MA_S<sss>_W<ww>_P<p>: segment strip and wire (both 0-based) and
+// the gas bank: P1 on the +y side of the cathode in the segment frame (top), P0 on -y (bottom).
+G4String GasVoxelName(G4int strip, G4int wire, G4int side)
+{
+  char name[48];
+  std::snprintf(name, sizeof(name), "GasLayer_%s_S%03d_W%02d_P%d",
+                PowtexDetectorIds::kMantelTag, strip, wire, side);
+  return name;
+}
+}  // namespace
 
 MantelVoxelGrid::MantelVoxelGrid(G4int strip_count_half, G4int wire_count)
     : strip_count_half_(strip_count_half), wire_count_(wire_count)
@@ -95,19 +111,25 @@ void MantelVoxelGrid::Build(G4double dist_det,
           GLx2[i][j] / 2,
           0.);
 
-      G4VSolid* layerTopLeft =
-          new G4SubtractionSolid("LayerTopLeft", trdGLleft, cutBox, rotTa, cut_top);
-      G4VSolid* layerTopRight =
-          new G4SubtractionSolid("LayerTopRight", trdGLright, cutBox, rotTa, cut_top);
-      G4VSolid* layerBottomLeft =
-          new G4SubtractionSolid("LayerBottomLeft", trdGLleft, cutBox, rotTa, cut_bottom);
-      G4VSolid* layerBottomRight =
-          new G4SubtractionSolid("LayerBottomRight", trdGLright, cutBox, rotTa, cut_bottom);
+      const G4String nameTopLeft = GasVoxelName(LeftStrip(i), j - 1, 1);
+      const G4String nameTopRight = GasVoxelName(RightStrip(i), j - 1, 1);
+      const G4String nameBottomLeft = GasVoxelName(LeftStrip(i), j - 1, 0);
+      const G4String nameBottomRight = GasVoxelName(RightStrip(i), j - 1, 0);
 
-      logicTrdGLtopleft[i][j] = new G4LogicalVolume(layerTopLeft, gas_mat, "GasLayer_TL_M");
-      logicTrdGLbottomleft[i][j] = new G4LogicalVolume(layerBottomLeft, gas_mat, "GasLayer_BL_M");
-      logicTrdGLtopright[i][j] = new G4LogicalVolume(layerTopRight, gas_mat, "GasLayer_TR_M");
-      logicTrdGLbottomright[i][j] = new G4LogicalVolume(layerBottomRight, gas_mat, "GasLayer_BR_M");
+      G4VSolid* layerTopLeft =
+          new G4SubtractionSolid(nameTopLeft, trdGLleft, cutBox, rotTa, cut_top);
+      G4VSolid* layerTopRight =
+          new G4SubtractionSolid(nameTopRight, trdGLright, cutBox, rotTa, cut_top);
+      G4VSolid* layerBottomLeft =
+          new G4SubtractionSolid(nameBottomLeft, trdGLleft, cutBox, rotTa, cut_bottom);
+      G4VSolid* layerBottomRight =
+          new G4SubtractionSolid(nameBottomRight, trdGLright, cutBox, rotTa, cut_bottom);
+
+      logicTrdGLtopleft[i][j] = new G4LogicalVolume(layerTopLeft, gas_mat, nameTopLeft);
+      logicTrdGLbottomleft[i][j] = new G4LogicalVolume(layerBottomLeft, gas_mat, nameBottomLeft);
+      logicTrdGLtopright[i][j] = new G4LogicalVolume(layerTopRight, gas_mat, nameTopRight);
+      logicTrdGLbottomright[i][j] =
+          new G4LogicalVolume(layerBottomRight, gas_mat, nameBottomRight);
 
       // After the 90-deg segment rotation, top maps to "left" and bottom to "right".
       logicTrdGLtopleft[i][j]->SetVisAttributes(top_left_vis);

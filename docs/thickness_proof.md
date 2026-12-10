@@ -12,8 +12,7 @@ aluminium shell around each cassette (the *haube*).
 
 All figures refer to the corner table generated from the revised CDT workbook
 `POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods` (see `docs/endcap_geometry.md`).
-That revision made the module faces that should be flat actually flat, to the rounding of
-the workbook's values (1 µm).
+The faces of each SUMO type have to be flat. That revision made them actually flat, to the rounding of the workbook's values (1 µm).
 
 | Part | Proven limit on the deviation | Measured worst deviation |
 |---|---|---|
@@ -33,7 +32,7 @@ The proof has two steps:
 1. **Theorem 1 (exact).** Take any point on one face of the plate and the matching
    point on the other face. Their height difference along n̂, the normal of the cathode
    surface, is exactly the intended value Δt. This is pure algebra and needs no
-   assumption about the shape of the module.
+   assumption about the shape of the SUMO type.
 2. **Theorem 2 (estimate).** The thickness at a point of a face is the distance from that
    point to the other face, measured along the plate's local normal at that point. The
    cathode surface is not exactly flat, so this local normal tilts slightly away from n̂.
@@ -41,7 +40,7 @@ The proof has two steps:
    three small measured angles and lengths.
 
 It relies on two assumptions, both checked (§2):
-**(A)** the front and back faces of every module are parallel, and
+**(A)** the front and back faces of every SUMO type are parallel, and
 **(B)** Geant4's `G4GenericTrap` (11.3 and later, installed: 11.4.2) builds its side
 faces in a known way.
 
@@ -49,7 +48,7 @@ faces in a known way.
 
 ## 1. Geometry and terms
 
-A SUMO module is a six-sided solid with 8 corners C(i_s, i_w, i_p), computed by
+A SUMO type is a six-sided solid with 8 corners C(i_s, i_w, i_p), computed by
 `SumoWorldCorners` from `SumoWorkbookData.hh`. Its faces are flat, but in general not
 parallel to each other. Every point inside is labelled by three numbers (s, w, p), each
 from 0 to 1, and computed by trilinear interpolation between the corners
@@ -62,18 +61,18 @@ from 0 to 1, and computed by trilinear interpolation between the corners
   Strip S spans s from S/n_strips to (S+1)/n_strips.
 - **w** runs along the wires, from side I (w = 0) to side A (w = 1).
   Wire W spans w from W/n_wires to (W+1)/n_wires.
-- **p** runs across the anode planes. The module has n_planes planes and cassette K
+- **p** runs across the anode planes. The SUMO type has n_planes planes and cassette K
   occupies p from 2K/n_planes to (2K+2)/n_planes. The surfaces p = P/n_planes are numbered
   by P.
 
-All coordinates are in the module's local frame, whose z axis ẑ is perpendicular to the
+All coordinates are in the SUMO type's local frame, whose z axis ẑ is perpendicular to the
 front face.
 
 Terms used below:
 
 - **Cathode surface** of cassette K: the surface p = p_c = (2K+1)/n_planes. Its four corners
   r(s, w, p_c) with s, w ∈ {0, 1} form a quadrilateral that is almost, but not exactly,
-  flat. The module's two outer p faces (p = 0 and p = 1) are flat, but they are not
+  flat. The SUMO type's two outer p faces (p = 0 and p = 1) are flat, but they are not
   parallel and not the same shape, so the surfaces in between, which blend the two, curve
   slightly (§5).
 - **n̂**: the unit normal of that quadrilateral, computed once from the cross product of
@@ -101,8 +100,8 @@ Terms used below:
 four corners at −halfz and four at +halfz. Our slabs have four corners at one strip end
 and four at the other. So all points with the same s must have the same z.
 
-This holds because each module's front face (the four corners with i_s = 0) is flat and
-parallel to its back face (i_s = 1). In the workbook's module frame all four front corners
+This holds because each SUMO type's front face (the four corners with i_s = 0) is flat and
+parallel to its back face (i_s = 1). In the workbook's SUMO type frame all four front corners
 have the same z coordinate, and so do all four back corners (`kSumoLocalCorners` in
 `SumoWorkbookData.hh`). A rotation and a shift keep this exactly, so in the world frame
 both faces are flat and parallel to double-precision rounding (measured ≤ 2·10⁻¹³ mm).
@@ -126,7 +125,7 @@ Two consequences are used below:
 **What happens to the rounding residual.** `CellAbout` takes `halfz` from corner 0
 alone and keeps only the (x, y) of the other three corners, which moves them onto
 corner 0's z plane. The largest z spread within any end face, over all cassettes of all
-5 modules, is 4·10⁻¹³ mm (audit row `Fact A z-slip`): double-precision rounding on
+5 SUMO types, is 4·10⁻¹³ mm (audit row `Fact A z-slip`): double-precision rounding on
 coordinates of about 1000 mm. A corner therefore moves by less than 10⁻⁶ nm, far below
 Geant4's surface tolerance (`kCarTolerance` = 10⁻⁹ mm = 1 pm). The slab's placement
 point, the centroid of its corners, agrees with the middle of its two end planes to the
@@ -187,9 +186,9 @@ The three cathode parts use these offsets:
 
 | Volume | t_near | t_far | intended thickness Δt = t_far − t_near |
 |---|---|---|---|
-| `Cathode Substrate E…` | −Althick/2 | +Althick/2 | **Althick** |
-| `Converter Cathode E…_P` | +Althick/2 | +Althick/2 + Bthick | **Bthick** |
-| `Converter Cathode E…_M` | −Althick/2 − Bthick | −Althick/2 | **Bthick** |
+| `Cathode Substrate_…` | −Althick/2 | +Althick/2 | **Althick** |
+| `Converter Cathode_…_P1` | +Althick/2 | +Althick/2 + Bthick | **Bthick** |
+| `Converter Cathode_…_P0` | −Althick/2 − Bthick | −Althick/2 | **Bthick** |
 
 In the resulting `G4GenericTrap`:
 
@@ -241,7 +240,7 @@ same one. By (★) each term raises the height by Δt, and the weights add up to
     n̂ · (x_far − x_near) = Δt · Σᵢ weightᵢ = Δt.        ∎
 
 The proof uses only two things: the weights add up to 1, and (★). It holds whatever the
-module's shape, fan or twist. The only requirement is that the p-lines are not parallel
+SUMO type's shape, fan or twist. The only requirement is that the p-lines are not parallel
 to the cathode surface (n̂·D ≠ 0). In practice they cross it at 78.7°–89.7°.
 
 **Corollary 1a: the coats sit flush on the substrate.** The substrate's far face and the
@@ -294,7 +293,7 @@ as far as the surface is tilted, and the tilt only as far as there is sideways m
 point, not to the curved face itself. The difference is second order in the curvature
 and negligible at α ≈ 6·10⁻⁵ rad over faces about 100 mm wide.)
 
-**Measured values**, maximum over all cathode and cap surfaces of each module (audit
+**Measured values**, maximum over all cathode and cap surfaces of each SUMO type (audit
 rows `node …`):
 
 | | SUMO1 | SUMO2 | SUMO3 | SUMO4 | SUMO5 |
@@ -307,8 +306,8 @@ rows `node …`):
 For scale: the edges of these surfaces are 94–326 mm long, so δ = 0.012 mm is a slope of
 about 10⁻⁴, and the tilt α is about half of that, at most 6.0·10⁻⁵ rad.
 
-The five modules now have nearly the same δ, about 0.01 mm. This is not rounding: the
-module's outer p faces are flat, but the surfaces between them blend two flat faces that
+The five SUMO types now have nearly the same δ, about 0.01 mm. This is not rounding: the
+SUMO type's outer p faces are flat, but the surfaces between them blend two flat faces that
 are neither parallel nor the same shape, and such a blend is slightly curved. Under the
 previous corner table δ ranged from 0.0010 mm (SUMO3) to 0.099 mm (SUMO1); the revision
 lowered it about eightfold on SUMO1 and raised it about tenfold on SUMO3, with limits well below
@@ -316,10 +315,10 @@ lowered it about eightfold on SUMO1 and raised it about tenfold on SUMO3, with l
 
 **Why SUMO3 used to be so flat.** The curvature of an in-between surface has two sources:
 
-1. **Built in.** The outer p faces are about 12° apart, and because the module fans out,
+1. **Built in.** The outer p faces are about 12° apart, and because the SUMO type fans out,
    one face's quadrilateral is about 7 mm more distorted than the other's (the difference
    of their twist vectors C₀₀ − C₁₀ − C₀₁ + C₁₁). Blending them curves the middle surface
-   by about −10 to −12 µm in every module. The revised table shows this directly, since its
+   by about −10 to −12 µm in every SUMO type. The revised table shows this directly, since its
    I and A faces are flat; so did the previous table's SUMO4, whose I/A faces were already
    flat to about 2 µm.
 2. **Inherited from bent I/A faces.** The in-between surfaces span from the I face to the
@@ -339,14 +338,14 @@ SUMO1 and SUMO3 had the same pattern of I/A bending, SUMO1's about ten times lar
 SUMO1 it added about +111 µm to the built-in −12 µm. On SUMO3 it added about +10 µm, which
 almost exactly cancelled the built-in −10.5 µm and left −0.6 µm. So SUMO3's flatness was a
 coincidence caused by the bent faces the revision corrected; its present δ is the normal
-value for a module of this design, not a defect.
+value for a SUMO type of this design, not a defect.
 
-The worst module is SUMO4:
+The worst SUMO type is SUMO4:
 
     |T − Δt| / Δt  ≤  tan(10.62°) · tan(0.0026°) + ½ (4.5·10⁻⁵)²  ≈  8.5·10⁻⁶  =  0.00085 %
 
 That is **at most 2.5 nm on the 300 µm substrate and 0.009 nm on the 1.1 µm coat**. The
-limit is evaluated per module. Combining the worst θ (SUMO5) with the worst α (SUMO1)
+limit is evaluated per SUMO type. Combining the worst θ (SUMO5) with the worst α (SUMO1)
 would give 0.0012 %, which is still valid but looser than necessary.
 
 ---
@@ -355,16 +354,16 @@ would give 0.0012 %, which is still valid but looser than necessary.
 
 `python_helper_scripts/verify_constant_thickness.py` rebuilds the thickness faces in
 Python from the corners computed from `SumoWorkbookData.hh`, as bilinear patches. Those
-corners use the workbook's module matrix as is, while the build makes it orthonormal, so the check measures the
+corners use the workbook's SUMO type matrix as is, while the build makes it orthonormal, so the check measures the
 construction on a shape that differs from the built one by up to 0.19 mm (SUMO3; see
 [`endcap_geometry.md`](endcap_geometry.md)). For **every cassette of all 5
-modules** it samples each pair of faces on a 7 × 7 grid and measures the distance between
+SUMO types** it samples each pair of faces on a 7 × 7 grid and measures the distance between
 matching points along the local normal. It reads all thicknesses and clearances from
 `DetectorConfig.hh`, so it always checks the configuration that is actually built. It
 fails if any wall deviates by more than 1 %, or by more than 5 % above its own limit
 from §5 or §7.
 
-| Part | Worst deviation (all modules, all cassettes) | Limit |
+| Part | Worst deviation (all SUMO types, all cassettes) | Limit |
 |---|---|---|
 | Al cathode substrate | 0.00041 % (SUMO4) | 0.00085 % |
 | B₄C cathode coat | 0.00041 % (SUMO4) | 0.00085 % |
@@ -439,7 +438,7 @@ Theorem 2 is **tighter** here than for the cathode. The side faces w = 0 and w =
 among the faces the revised workbook made flat, and each wall covers only one cassette's
 strip of such a face. So δ is at most 0.45 µm, which is the 1 µm rounding of the
 workbook's corner values, against about 10 µm for the cathode surfaces. The measured values
-stay inside their own module's limit (audit rows `band …`):
+stay inside their own SUMO type's limit (audit rows `band …`):
 
 | | SUMO1 | SUMO2 | SUMO3 | SUMO4 | SUMO5 |
 |---|---|---|---|---|---|
@@ -450,7 +449,7 @@ stay inside their own module's limit (audit rows `band …`):
 | **measured [%]** | 0.00024 | 0.000071 | 0.000042 | 0.000086 | 0.0000063 |
 
 The margin below the limit is 14–26 %. With the previous corner table these faces were
-the most twisted surfaces in the module: δ was 0.54 mm on SUMO1, the limit 0.4586 % and
+the most twisted surfaces in the SUMO type: δ was 0.54 mm on SUMO1, the limit 0.4586 % and
 the measured deviation 0.3988 %. The revised table lowers that deviation about 1 700-fold,
 to 0.7 nm on the 300 µm wall.
 
@@ -462,7 +461,7 @@ s = −ds_conv has z extent (ds_wall − ds_conv) · d_strip = Althick exactly, 
 the z distance between front and back faces. The only residual is that `CellAbout` reads
 the z extent at corner 0 while d_strip is computed from face centroids. These agree to
 the Assumption A residual, so the audit measures the actual z extent: 0.0000 %
-(below 10⁻⁶ relative) on all 5 modules.
+(below 10⁻⁶ relative) on all 5 SUMO types.
 
 ---
 
@@ -479,7 +478,7 @@ as offsets from the same surface:
   the boundary surface, and the lining's inner face at gap/2 + Althick + Bthick.
 
 The two faces cover different (s, w) ranges: the gas face spans one voxel, the coat
-spans the whole module. So Theorem 1, which compares faces over the same range, does not
+spans the whole SUMO type. So Theorem 1, which compares faces over the same range, does not
 apply directly. A second fact does:
 
 **Height is exact over any rectangular (s, w) range.** At fixed p, the height of
@@ -491,8 +490,8 @@ face built as an offset t from a surface, over any rectangle [s₀, s₁] × [w�
 
 Two faces offset from the same surface are therefore separated in height by exactly
 the difference of their offsets at every (s, w), even when one spans one voxel and the
-other the whole module. So the gas ↔ coat clearance is exactly `gas_side_margin_inner`
-along n̂, uniformly across the module.
+other the whole SUMO type. So the gas ↔ coat clearance is exactly `gas_side_margin_inner`
+along n̂, uniformly across the SUMO type.
 
 For the gas ↔ lining clearance this holds only approximately. The cap's edge push (§7)
 makes its (s, w) range not quite a rectangle, which leaves a residual equal to the
@@ -597,18 +596,18 @@ Everything else is the arithmetic of §4 and §5.
 
 | Item | Code |
 |---|---|
-| module corners C(i_s,i_w,i_p) | `SumoWorldCorners` (from `SumoWorkbookData.hh`), index i_s·4 + i_w·2 + i_p |
+| SUMO type corners C(i_s,i_w,i_p) | `SumoWorldCorners` (from `SumoWorkbookData.hh`), index i_s·4 + i_w·2 + i_p |
 | r(s,w,p) | `SumoVoxelGrid::LocalCorner`, `SumoVoxelGrid.cc:89-105` |
 | local frame, ẑ | `SumoVoxelGrid.cc:55-64` |
 | n̂ | `FaceNormal` (`SumoVoxelGrid.cc:114-120`), cached in `plane_node_normal_` (`:70-80`) |
 | p-line direction D and offset t·D/(n̂·D) | `PlaneNodeShift`, `SumoVoxelGrid.cc:122-132` |
 | w-line offset for side walls and cap edges | `WireSideShift`, `SumoVoxelGrid.cc:134-148` |
 | corners → `G4GenericTrap` input | `CellAbout` / `MakeCell`, `SumoVoxelGrid.cc:150-181`; `halfz` at `:165`; clockwise reordering at `:154-161` |
-| 8 corners of a slab | `cellOf`, `EndcapDetectorBuilder.cc:125-133` |
-| cathode surface p_c | `pc`, `EndcapDetectorBuilder.cc:167` |
-| cathode plate | `nodeSlab` and its three calls, `EndcapDetectorBuilder.cc:169-179` |
-| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:230-247` |
-| haube front and back walls | `zSlab`, `EndcapDetectorBuilder.cc:258-268` |
-| haube side walls | `sideSlab`, `EndcapDetectorBuilder.cc:271-283` |
+| 8 corners of a slab | `cellOf`, `EndcapDetectorBuilder.cc:126-134` |
+| cathode surface p_c | `pc`, `EndcapDetectorBuilder.cc:169` |
+| cathode plate | `nodeSlab` and its three calls, `EndcapDetectorBuilder.cc:171-181` |
+| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:233-250` |
+| haube front and back walls | `zSlab`, `EndcapDetectorBuilder.cc:261-271` |
+| haube side walls | `sideSlab`, `EndcapDetectorBuilder.cc:274-286` |
 | gas-face offsets | `SumoVoxelGrid.cc:39-40` (distances), `:208-224` (corners) |
-| clearance values | `DetectorConfig.hh:99-124`, `cassette_gap` at `:161` |
+| clearance values | `DetectorConfig.hh:82-107`, `cassette_gap` at `:144` |

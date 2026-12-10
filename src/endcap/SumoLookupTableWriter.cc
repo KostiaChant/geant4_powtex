@@ -3,6 +3,8 @@
 //******************************************************************************
 #include "endcap/SumoLookupTableWriter.hh"
 
+#include "PowtexShared.hh"
+
 #include "G4ios.hh"
 
 #include <cstdio>
@@ -21,9 +23,11 @@ void SumoLookupTableWriter::Write(const std::string& file_path,
   }
 
   for (const auto& r : records) {
-    // Columns: detID sector module cassette wire strip counter x y z
-    fprintf(oFile, format_, r.detID, r.sector, r.module, r.cassette, r.wire,
-            r.strip, r.counter, r.x, r.y, r.z);
+    // Columns: id detector type sector cassette plane strip wire x y z
+    const long long id = PowtexDetectorIds::VoxelId(r.detector, r.type, r.sector, r.cassette,
+                                                    r.plane, r.strip, r.wire);
+    fprintf(oFile, format_, id, r.detector, r.type, r.sector, r.cassette, r.plane, r.strip,
+            r.wire, r.x, r.y, r.z);
   }
 
   fclose(oFile);

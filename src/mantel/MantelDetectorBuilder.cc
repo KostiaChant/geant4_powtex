@@ -171,8 +171,11 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   G4double ixx = (xx2 - xx1) / 2 / config_.n_wiresM;  // wire pitch
   G4double izz = 2 * Gz / config_.n_wiresM - 0.1 * mm; // margin to avoid overlaps
 
-  G4cout << "strip = 1 is in the centre of the segment, strip = 16 is at the edge. " << G4endl;
-  G4cout << "wire = 1 is closest to the sample, wire =16 is closest to the shielding. " << G4endl;
+  G4cout << "strips " << config_.n_stripsM / 2 - 1 << " and " << config_.n_stripsM / 2
+         << " are at the centre of the segment, 0 and " << config_.n_stripsM - 1
+         << " at its edges." << G4endl;
+  G4cout << "wire 0 is closest to the sample, wire " << config_.n_wiresM - 1
+         << " is closest to the shielding." << G4endl;
   G4cout << "   " << G4endl;
   G4cout << "depth of a voxel (izz) is " << izz * mm << G4endl;
   G4cout << "   " << G4endl;
@@ -198,31 +201,42 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   G4VSolid* Trd1 = new G4Trd("Al Box", Alx1, Alx2, Aly1, Aly2, Alz);
   G4VSolid* Trd2 = new G4Trd("B Box", Bx1, Bx2, By1, By2, Bz);
   G4VSolid* Trd3 = new G4Trd("Gas Box", Gx1, Gx2, Gy1, Gy2, Gz);
-  G4VSolid* Trd4 = new G4Trd("Cathode Substrate", CathSubstrX1, CathSubstrX2,
+  // Volume names: <part>_MA[_P<p>], as on the endcaps. P1 is the cathode coat on the +y
+  // side of the cathode (facing the top gas bank), P0 the one on -y (bottom bank).
+  const G4String tag = G4String("_") + PowtexDetectorIds::kMantelTag;
+  const G4String nameHaube = "Haube" + tag;
+  const G4String nameHaubeConverter = "Converter Haube" + tag;
+  const G4String nameCathodeSubstrate = "Cathode Substrate" + tag;
+  const G4String nameCathodeConverterP1 = "Converter Cathode" + tag + "_P1";
+  const G4String nameCathodeConverterP0 = "Converter Cathode" + tag + "_P0";
+  const G4String nameShielding = "Shielding" + tag;
+
+  G4VSolid* Trd4 = new G4Trd(nameCathodeSubstrate, CathSubstrX1, CathSubstrX2,
                              CathSubstrY1, CathSubstrY2, CathSubstrZ);
-  G4VSolid* Trd5 = new G4Trd("Cathode Converter C1", CathConvX1, CathConvX2,
+  G4VSolid* Trd5 = new G4Trd(nameCathodeConverterP1, CathConvX1, CathConvX2,
                              CathConvY1, CathConvY2, CathConvZ);
-  G4VSolid* Trd6 = new G4Trd("Cathode Converter C2", CathConvX1, CathConvX2,
+  G4VSolid* Trd6 = new G4Trd(nameCathodeConverterP0, CathConvX1, CathConvX2,
                              CathConvY1, CathConvY2, CathConvZ);
 
-  G4VSolid* Bshield = new G4Trd("Shield Box", Alx2, Alx2, Aly2, Aly2, config_.shieldz);
+  G4VSolid* Bshield = new G4Trd(nameShielding, Alx2, Alx2, Aly2, Aly2, config_.shieldz);
 
   // Wall coatings from boolean subtraction of nested trapezoids on both detector walls.
-  G4VSolid* Trd23 = new G4SubtractionSolid("B-G", Trd2, Trd3, rotTa_raw, T14);
-  G4VSolid* Trd12 = new G4SubtractionSolid("Al-B", Trd1, Trd2, rotTa_raw, T14);
+  G4VSolid* Trd23 = new G4SubtractionSolid(nameHaubeConverter, Trd2, Trd3, rotTa_raw, T14);
+  G4VSolid* Trd12 = new G4SubtractionSolid(nameHaube, Trd1, Trd2, rotTa_raw, T14);
 
-  G4LogicalVolume* logicTrdAl = new G4LogicalVolume(Trd12, materials_.Haube(), "Substrate Haube");
-  G4LogicalVolume* logicTrdB = new G4LogicalVolume(Trd23, materials_.Converter(), "Converter Haube");
+  G4LogicalVolume* logicTrdAl = new G4LogicalVolume(Trd12, materials_.Haube(), nameHaube);
+  G4LogicalVolume* logicTrdB =
+      new G4LogicalVolume(Trd23, materials_.Converter(), nameHaubeConverter);
 
   G4LogicalVolume* logicTrdCathodeC1 =
-      new G4LogicalVolume(Trd5, materials_.Converter(), "Converter Cathode1");
+      new G4LogicalVolume(Trd5, materials_.Converter(), nameCathodeConverterP1);
   G4LogicalVolume* logicTrdCathodeC2 =
-      new G4LogicalVolume(Trd6, materials_.Converter(), "Converter Cathode2");
+      new G4LogicalVolume(Trd6, materials_.Converter(), nameCathodeConverterP0);
 
   G4LogicalVolume* logicTrdCathodeS =
-      new G4LogicalVolume(Trd4, materials_.Haube(), "Substrate Cathode");
+      new G4LogicalVolume(Trd4, materials_.Haube(), nameCathodeSubstrate);
   G4LogicalVolume* logicBShield =
-      new G4LogicalVolume(Bshield, materials_.NonConverter(), "Shielding");
+      new G4LogicalVolume(Bshield, materials_.NonConverter(), nameShielding);
 
   // Assemble one full segment: Al haube, B coating, cathode substrate, and dual cathode coatings.
   // Using raw pointers (not deleted) so assemblies persist for Geant4 geometry lifetime.
@@ -286,9 +300,9 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   // placed instead of recomputing the placement from a second copy of the maths.
   struct LocalVoxel
   {
-    G4int counter;  // quadrant: 1 TL, 2 TR, 3 BL, 4 BR
-    G4int strip;
-    G4int wire;
+    G4int side;   // gas bank: 1 top (TL/TR), 0 bottom (BL/BR), as _P in the volume name
+    G4int strip;  // segment strip, 0-based
+    G4int wire;   // wire, 0-based
     G4Transform3D transform;
   };
   std::vector<LocalVoxel> localVoxels;
@@ -302,25 +316,29 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
       TGL.setZ(voxelZZM[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLtopleft[voxel][j], TGL, rotGL_raw);
-      localVoxels.push_back({1, voxel, j, G4Transform3D(*rotGL_raw, TGL)});
+      localVoxels.push_back({1, mantelVoxels.LeftStrip(voxel), j - 1,
+                             G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(-voxelYd);
       TGL.setZ(voxelZZM[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLbottomleft[voxel][j], TGL, rotGL_raw);
-      localVoxels.push_back({3, voxel, j, G4Transform3D(*rotGL_raw, TGL)});
+      localVoxels.push_back({0, mantelVoxels.LeftStrip(voxel), j - 1,
+                             G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(voxelYu);
       TGL.setZ(-voxelZZM[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLtopright[voxel][j], TGL, rotGL_raw);
-      localVoxels.push_back({2, voxel, j, G4Transform3D(*rotGL_raw, TGL)});
+      localVoxels.push_back({1, mantelVoxels.RightStrip(voxel), j - 1,
+                             G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(-voxelYd);
       TGL.setZ(-voxelZZM[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLbottomright[voxel][j], TGL, rotGL_raw);
-      localVoxels.push_back({4, voxel, j, G4Transform3D(*rotGL_raw, TGL)});
+      localVoxels.push_back({0, mantelVoxels.RightStrip(voxel), j - 1,
+                             G4Transform3D(*rotGL_raw, TGL)});
     }
   }
 
@@ -343,16 +361,11 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   //
   // A segment is a WEDGE: the haube is 2*Alx1 = 15.2 mm thick at its inner face and
   // 2*Alx2 = 22.8 mm at its outer face. Thickness and available arc both grow with
-  // radius, but not at the same rate, so one radius binds — the outer one. Checking
-  // the fit at seg_middle instead (as this did until 2026-08-13, via
-  // asin((distY_seg + seg_dist)/seg_middle)) permits a pitch that overlaps further
-  // out: at 1.125 deg the outer arc is 20.71 mm for a 22.8 mm wedge, which
-  // macros/check_mantel_overlaps.mac reports as a 151 um haube-to-haube overlap.
-  //
-  // The old form nevertheless produced a usable 1.24915 deg, because an overstated
-  // distY_seg and an oversized seg_dist happened to cancel into roughly the right
-  // answer. Stating the real constraint keeps that pitch (1.24913 deg) while making
-  // seg_dist mean what its name says: the air gap where the walls are closest.
+  // radius, but not at the same rate, so one radius binds — the outer one. A pitch that
+  // fits at a smaller radius (e.g. seg_middle) overlaps further out: at 1.125 deg the
+  // outer arc is 20.71 mm for a 22.8 mm wedge, which macros/check_mantel_overlaps.mac
+  // reports as a 151 um haube-to-haube overlap. seg_dist is therefore the air gap at
+  // the outer face, where the walls are closest; the result is 1.24913 deg.
   const G4double r_outer = config_.dist_det + 2 * Alz;
   const G4double seg_thick_outer = 2 * Alx2;
   G4double st_angle = asin((seg_thick_outer + config_.seg_dist) / r_outer) * 180 / M_PI;
@@ -425,12 +438,11 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
       for (const LocalVoxel& v : localVoxels) {
         const G4ThreeVector centre = (moduleSegment * v.transform).getTranslation();
         records.push_back({PowtexDetectorIds::kMantel,
-                           1,
-                           module_first_ + static_cast<G4int>(m) + 1,
-                           static_cast<G4int>(s) + 1,
-                           v.wire,
+                           module_first_ + static_cast<G4int>(m),
+                           static_cast<G4int>(s),
+                           v.side,
                            v.strip,
-                           v.counter,
+                           v.wire,
                            centre.x() / mm,
                            centre.y() / mm,
                            centre.z() / mm});
@@ -438,10 +450,11 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
     }
   }
 
-  // Checked 2026-08-13 against the volumes Geant4 actually imprinted, read back through
-  // G4AssemblyVolume::GetVolumesIterator(): 1425408 placed gas volumes, 1425408 records,
-  // worst coordinate difference 0 mm. Re-run that comparison if this loop is changed.
-  const char* outform2 = "%4d  %4d  %4d  %4d   %4d   %4d     %8.3f    %8.3f   %8.3f\n";
+  // These centres equal the placed gas volumes exactly (compared through
+  // G4AssemblyVolume::GetVolumesIterator(): same count, 0 mm difference). Repeat that
+  // comparison after changing this loop.
+  const char* outform2 =
+      "%11lld  %1d  %1d  %2d  %1d  %1d  %3d  %2d   %9.3f  %9.3f  %9.3f\n";
   MantelLookupTableWriter writer(outform2);
   writer.Write(PowtexDetectorIds::kMantelLookupTableFile, records);
 

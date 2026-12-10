@@ -3,6 +3,8 @@
 //******************************************************************************
 #include "mantel/MantelLookupTableWriter.hh"
 
+#include "PowtexShared.hh"
+
 #include "G4ios.hh"
 
 #include <cstdio>
@@ -20,9 +22,12 @@ void MantelLookupTableWriter::Write(const std::string& file_path,
   }
 
   for (const auto& r : records) {
-    // Columns: detID sector module*100+segment wire strip counter x y z
-    fprintf(oFile, format_, r.detID, r.sector, 100 * r.module + r.segment, r.wire,
-            r.strip, r.counter, r.x, r.y, r.z);
+    // Columns: id detector type sector cassette plane strip wire x y z
+    const G4int type = PowtexDetectorIds::kMantelType;
+    const long long id = PowtexDetectorIds::VoxelId(r.detector, type, r.sector, r.cassette,
+                                                    r.plane, r.strip, r.wire);
+    fprintf(oFile, format_, id, r.detector, type, r.sector, r.cassette, r.plane, r.strip,
+            r.wire, r.x, r.y, r.z);
   }
 
   fclose(oFile);
