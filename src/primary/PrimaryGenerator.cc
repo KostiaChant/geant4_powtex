@@ -4,8 +4,8 @@
 // Reads neutron event data from VITESS-generated file and creates G4 vertices
 // ============================================================================
 //
-#include "PrimaryGenerator.hh"
-#include "PrimaryGeneratorMessenger.hh"
+#include "primary/PrimaryGenerator.hh"
+#include "primary/PrimaryGeneratorMessenger.hh"
 #include "tracking/NeutronEventInformation.hh"
 #include "G4PrimaryParticle.hh"
 #include "G4SystemOfUnits.hh"

@@ -12,7 +12,7 @@
 
 #include "G4RunManager.hh"
 #include "PowtexConstruction.hh"
-#include "PrimaryGeneratorAction.hh"
+#include "primary/PrimaryGeneratorAction.hh"
 #include "tracking/RunAction.hh"
 #include "tracking/EventAction.hh"
 #include "tracking/SteppingAction.hh"
