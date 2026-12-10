@@ -9,4 +9,5 @@
 /process/list
 /process/eLoss/StepFunction 0.1 0.001 um
 
-/run/beamOn 1
+# One event is one neutron; a bare beamOn simulates every neutron of the input file.
+/run/beamOn

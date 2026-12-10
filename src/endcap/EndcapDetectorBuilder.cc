@@ -181,7 +181,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
       G4LogicalVolume* lvSub =
           new G4LogicalVolume(trap("Cathode Substrate E" + sfx, subC), materials_.Haube(),
                               "Cathode Substrate E" + sfx);
-      // "Converter Cathode" prefix required: SteppingAction sets dd=10 from it.
+      // "Converter Cathode" prefix required: EventAction sets dd=10 from it.
       G4LogicalVolume* lvCvP =
           new G4LogicalVolume(trap("Converter Cathode E" + sfx + "_P", cvP),
                               materials_.Converter(), "Converter Cathode E" + sfx + "_P");
@@ -214,7 +214,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
         lv->SetVisAttributes(new G4VisAttributes(col));
         place(lv, c.center);
       };
-      // Al shell. Plain "Haube" (no "Converter") → SteppingAction dd = 20 default.
+      // Al shell. Plain "Haube" (no "Converter") → EventAction dd = 20 default.
       auto wall = [&](const G4String& part, const SumoVoxelGrid::Cell& c) {
         slab("Haube E" + sfx + part, materials_.Haube(), vis_.haube, c);
       };
@@ -284,11 +284,11 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
       // ── Imprint this cassette assembly once per phi sector (+ rear flip) ────────────
       // One assembly per cassette, imprinted once per slot in this endcap's window; the
-      // cassette index travels in the volume name (_K), decoded by SteppingAction.
+      // cassette index travels in the volume name (_K), decoded by EventAction.
       //
       // j is the LOCAL imprint ordinal — G4AssemblyVolume::fImprintsCounter is a per-assembly
       // member, so it restarts at 1 for every cassette and knows nothing about the window.
-      // i is the ABSOLUTE ring slot, and i+1 is the sector number recorded; SteppingAction
+      // i is the ABSOLUTE ring slot, and i+1 is the sector number recorded; EventAction
       // recovers it as imprint + sector_first.
       for (G4int j = 0; j < sector_count_; ++j) {
         const G4int i = sector_first_ + j;

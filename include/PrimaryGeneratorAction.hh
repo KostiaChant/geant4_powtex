@@ -38,6 +38,10 @@ public:
   // Called by Geant4 event loop for each event
   // Delegates to PrimaryGenerator::GeneratePrimaryVertex()
   void GeneratePrimaries(G4Event*);
+
+  // Gives RunAction the generator, so that at the end of each run it can report which 
+  // neutrons of the input file the run simulated, and reset the default of /run/beamOn
+  const PrimaryGenerator& GetPrimaryGenerator() const { return *fPrimaryGenerator; }
   
 private:
   // The PrimaryGenerator reads from VITESS file and creates vertices

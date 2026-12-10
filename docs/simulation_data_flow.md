@@ -20,11 +20,13 @@ flowchart LR
     SVG["SumoVoxelGrid\\nBuild()"]
     SLTW["SumoLookupTableWriter\\nWrite()"]
     PGA["PrimaryGeneratorAction\\nctor + GeneratePrimaries()"]
-    PG["PrimaryGenerator\\nGeneratePrimaryVertex()"]
+    PG["PrimaryGenerator\\nGeneratePrimaryVertex()\\none neutron per event"]
     PGM["PrimaryGeneratorMessenger\\nSetNewValue()"]
     CLI["Command line args\\n--input-file/-f PATH\\n--gui | --cli | -i"]
     MAC["Macro commands\\n/powtex/source/inputFile PATH\\n/powtex/detector/enableEndcap"]
     SA["SteppingAction\\nUserSteppingAction()"]
+    EA["EventAction\\nAddGasStep(), EndOfEventAction()"]
+    RA["RunAction\\nEndOfRunAction()"]
     IN["Input neutron tracks\\ndata/input/VitessDataPOWTEX/*.dat"]
     OUT1["data/intermediate_files/myfile_info.txt\\n(event-level detector hits)"]
     OUT2["data/intermediate_files/MantelLookupTablePowtex.txt\\n(Mantel voxel centres)"]
@@ -38,6 +40,8 @@ flowchart LR
     API_DET["G4VUserDetectorConstruction API"]
     API_GEN["G4VUserPrimaryGeneratorAction API"]
     API_STEP["G4UserSteppingAction API"]
+    API_EVT["G4UserEventAction API"]
+    API_RUN["G4UserRunAction API"]
     EVT["Event and tracking kernel\\n(G4Event/G4Track/G4Step)"]
     MAT["G4NistManager and G4Material"]
     UI["G4UImanager and G4VisExecutive"]
@@ -49,19 +53,25 @@ flowchart LR
   MAIN --> UI
   MAIN --> UIEXEC
   MAIN -->|ctor arg inputFileFromCommandLine| PGA
-  MAIN -->|ctor arg *theDetector| SA
+  MAIN -->|ctor arg *theDetector| EA
+  MAIN -->|ctor arg *event_action| SA
+  MAIN -->|ctor arg generator| RA
 
   RM --> PHYS
   RM --> PC
   RM --> PGA
   RM --> SA
+  RM --> EA
+  RM --> RA
 
   PC -.implements.-> API_DET
   PGA -.implements.-> API_GEN
   SA -.implements.-> API_STEP
+  EA -.implements.-> API_EVT
+  RA -.implements.-> API_RUN
 
   CFG --> PC
-  PC -.segment count, window starts at ctor.-> SA
+  PC -.segment count, window starts at ctor.-> EA
   PC --> PMC
   PMC --> DUG
   DUG --> MAT
@@ -93,7 +103,10 @@ flowchart LR
   PC --> EVT
 
   EVT --> SA
-  SA --> OUT1
+  SA -->|alpha/7Li gas steps| EA
+  PG -.neutron index via G4VUserEventInformation.-> EA
+  PG -.neutrons read.-> RA
+  EA --> OUT1
   MLTW --> OUT2
   SLTW --> OUT3
 
@@ -106,9 +119,9 @@ flowchart LR
   classDef cfg fill:#ececec,stroke:#5a5a5a,color:#202020,stroke-width:1.5px;
   classDef data fill:#fff7cc,stroke:#b89b00,color:#3a3000,stroke-width:1.5px;
 
-  class MAIN,PC,PDM,PMC,MDB,JVG,MLTW,EDB,SWC,SVG,SLTW,DUG,PGA,PG,PGM,SA,GEN,ANA user;
+  class MAIN,PC,PDM,PMC,MDB,JVG,MLTW,EDB,SWC,SVG,SLTW,DUG,PGA,PG,PGM,SA,EA,RA,GEN,ANA user;
   class IN,OUT1,OUT2,OUT3,ODS data;
-  class RM,PHYS,API_DET,API_GEN,API_STEP,EVT,MAT,UI g4;
+  class RM,PHYS,API_DET,API_GEN,API_STEP,API_EVT,API_RUN,EVT,MAT,UI g4;
   class UIEXEC g4;
   class CLI,MAC,CFG,SWD cfg;
 ```
@@ -118,7 +131,9 @@ Legend:
 - Blue nodes: components provided by Geant4 by default.
 - Yellow nodes: data files (input tracks, the CDT workbook, the files Powtex writes), as in `output_analysis_pipeline.md`.
 - Gray nodes: configuration inputs — command-line flags, macro commands, `DetectorConfig.hh`, and the generated `SumoWorkbookData.hh`.
-- Primary source precedence: command-line --input-file/-f sets and locks the path; later macro updates are ignored.
+- Primary source precedence: command-line --input-file/-f sets and locks the path; a later `/powtex/source/inputFile` keeps that path but rewinds to its first neutron.
+- One event is one neutron. Runs continue through the input file; a bare `/run/beamOn` simulates all neutrons not yet simulated, and the alias `{nNeutrons}` holds the file's neutron count. RunAction reports which neutrons each run simulated.
+- SteppingAction passes every step of an alpha or 7Li in a gas voxel to EventAction, which sums the energy deposit per voxel and, at the end of the event, writes one line for the voxel with the largest deposit.
 - Interactive session selection: --gui forces Qt UI, --cli forces terminal UI, -i enables interactive mode.
 - PowtexConstruction delegates to PowtexMaterialsCatalog for materials, to MantelDetectorBuilder for the Mantel and to one EndcapDetectorBuilder per enabled endcap side (`enable_*` flags in `DetectorConfig.hh`).
 - `Powtex.cc` builds the geometry (`G4RunManager::Initialize()`) before running the macro, so both lookup tables are written even by a macro without `/run/beamOn`. `/powtex/detector/enableEndcap` therefore triggers a full geometry rebuild at the next `/run/beamOn`.

@@ -24,9 +24,9 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 
 <!-- later: macro -->
 <rect x="660" y="15" width="225" height="115" rx="8" class="later" fill="#fff"/>
-<text x="675" y="42" class="title">then the macro runs</text>
-<text x="675" y="68" class="mono">/run/beamOn</text>
-<text x="675" y="92">→ <tspan class="mono">SteppingAction</tspan></text>
+<text x="675" y="42" class="title">then <tspan class="mono">/run/beamOn</tspan></text>
+<text x="675" y="68">→ <tspan class="mono">SteppingAction</tspan></text>
+<text x="675" y="92">→ <tspan class="mono">EventAction</tspan></text>
 <text x="675" y="116">→ <tspan class="mono">myfile_info.txt</tspan></text>
 <path d="M620,72 H655" class="later" marker-end="url(#ah-flow)"/>
 

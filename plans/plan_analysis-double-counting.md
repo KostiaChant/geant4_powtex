@@ -1,9 +1,14 @@
 # Analysis double counting: the filter is broken, and the "detection voxel" rule was never implemented
 
-**Status:** analysis and proposed [implementation plan](#implementation-plan); no code changed
-yet. The fix belongs in a separate session and branch.
-First written 2026-08-11; checked against the code and revised 2026-10-02 (see
-[What changed in this revision](#what-changed-in-this-revision)).
+**Status:** DONE (implemented 2026-11-04, Steps 0–4). Open decisions settled as proposed:
+`StepNo` of the first step in the winning voxel, `tof`/position at the end of that step (first
+implemented at the entry point, then changed to the post-step point to match the old values); alpha and ⁷Li deposits summed per
+voxel; `/powtex/source/inputFile` rewinds when `--input-file` locks the path; Geant4 does use the
+changed `/run/beamOn` default (tested). Measured on `isotrop_reduced.dat` (`no_modulesM = 1`,
+`n_sectors = 2`): baseline 432 lines / 426 after the old filter (Mantel 162, frontal 141, rear 123);
+now 303 lines = 303 neutrons (110 / 99 / 94); largest winning-voxel deposit 1.62 MeV.
+First written 2026-08-11; checked against the code and revised 2026-10-02; reviewed and corrected
+2026-11-04 (see [What changed in this revision](#what-changed-in-this-revision)).
 
 ## Summary
 
@@ -19,9 +24,9 @@ First written 2026-08-11; checked against the code and revised 2026-10-02 (see
 - The energy column cannot be used to implement the README rule as-is: it holds the fragment's
   kinetic energy on *entering* the voxel, not the energy *deposited* in it.
 - Decision taken: record the true deposit in C++ with `G4Step::GetTotalEnergyDeposit()`.
-- New in this revision: the **whole input file is one Geant4 event**, so "group the lines per
-  event" does not work as the earlier version assumed. Group per captured neutron instead
-  (details in [Open questions](#open-questions-for-the-implementation)).
+- Today the **whole input file is one Geant4 event**, so "group the lines per event" does not work
+  as the 2026-08-11 version assumed. Decided: make each event one neutron first
+  ([Step 1](#step-1--one-neutron-per-geant4-event)); then per-event grouping is exact.
 - Proposed fix ([Implementation plan](#implementation-plan)): make each Geant4 event one neutron,
   sum the energy deposit per voxel in C++, and write one line per detected neutron at the voxel
   with the largest deposit. The analysis merge loop then goes away.
@@ -32,9 +37,9 @@ First written 2026-08-11; checked against the code and revised 2026-10-02 (see
    opposite directions.
 2. A fragment that reaches the Ar-CO₂ gas can cross several gas voxels before it stops.
 3. `SteppingAction` writes one line each time an alpha or ⁷Li **enters** a gas voxel (the step's
-   pre-step point lies on a geometry boundary), `src/SteppingAction.cc:82-84` and `:194`.
+   pre-step point lies on a geometry boundary), `src/tracking/SteppingAction.cc:82-84` and `:194`.
 
-What one line holds (`src/SteppingAction.cc:166-175`):
+What one line holds (`src/tracking/SteppingAction.cc:166-175`):
 
 | Column | Source in code | Physical meaning |
 |---|---|---|
@@ -61,7 +66,7 @@ Lines with `venergy == 0` are then skipped when `powtex_new` is filled (`:216`).
 
 The pipeline is otherwise sound with the endcap enabled: every stage has an endcap path, and the
 endcap voxel identifier survives the whole chain — volume name built at
-`src/endcap/SumoVoxelGrid.cc:228`, decoded at `src/SteppingAction.cc:133-152`, indexed at
+`src/endcap/SumoVoxelGrid.cc:228`, decoded at `src/tracking/SteppingAction.cc:133-152`, indexed at
 `analysis/ReadSumoLookupTable.C:69-70`, joined at `analysis/analysis_powtex.C:336-337` — with no
 digit field overflowing at 24 sectors.
 
@@ -135,9 +140,9 @@ the column picks voxel 2381; the larger deposit is in 2385.
 
 ## Decisions taken
 
-- **Merge key:** add the sector — `(detector ID, sector, module, segment/cassette, counter/side)`.
-  Strip and wire are deliberately left out: the lines being merged are fragments that cross voxel
-  boundaries.
+- **Merge key (superseded):** add the sector — `(detector ID, sector, module, segment/cassette,
+  counter/side)`. No longer needed: [Step 3](#step-3--analysis-cleanup) deletes the merge loop,
+  because the simulation then writes one line per neutron.
 - **Selection rule:** the voxel with the largest energy **deposit**, as `README.md:47` states.
 - **Source of the deposit:** compute it in C++ by summing Geant4's own
   `G4Step::GetTotalEnergyDeposit()` over each voxel visit, and write that instead of the entry
@@ -155,18 +160,25 @@ the column picks voxel 2381; the larger deposit is in 2385.
   neutrons, `/run/beamOn N` the next N; runs continue through the file; the alias `{nNeutrons}`
   holds the file's neutron count; each output line carries the neutron's number in the input file;
   vis macros pick a number of neutrons from a standard input file.
+- **Mechanism:** a per-voxel accumulator filled in `SteppingAction` and evaluated in a new
+  `EventAction`; no `G4VSensitiveDetector` (see [Step 2](#step-2--sum-the-deposit-per-voxel-and-write-the-winning-voxel)).
 
 ## Open questions for the implementation
 
-The [Implementation plan](#implementation-plan) proposes an answer to each of these.
+These were the open questions of the 2026-10-02 revision; the text below is kept as the reasoning.
+Questions 1 and 2 are now decided (see [Decisions taken](#decisions-taken)); for questions 3 and 4
+[Step 2](#step-2--sum-the-deposit-per-voxel-and-write-the-winning-voxel) proposes an answer, still to
+be confirmed (see [Decisions still needed](#decisions-still-needed)).
 
 ### 1. How to group lines into one captured neutron
 
+*Decided: one neutron per event.*
+
 The earlier version proposed grouping per Geant4 **event**, on the grounds that a neutron is
 captured at most once. That assumption is wrong for this code: `PrimaryGenerator::GeneratePrimaryVertex`
-(`src/PrimaryGenerator.cc:98-225`, loop at `:130`) reads the **entire input file** and adds every neutron as a
+(`src/PrimaryGenerator.cc:98-225`, loop at `:131`) reads the **entire input file** and adds every neutron as a
 separate primary vertex to a single event, and `macros/run.mac` runs `/run/beamOn 1`
-(`macros/trajectories_detected.mac:10-15` documents this). A per-event grouping would merge all
+(`macros/trajectories_converted.mac:10-15` documents this). A per-event grouping would merge all
 neutrons of the run into one.
 
 Two ways to group correctly, both exact and free of the ±10 ns guess:
@@ -184,6 +196,8 @@ Either way the merge loop in `analysis_powtex.C:197-207` becomes unnecessary, an
 
 ### 2. Mechanism
 
+*Decided: the accumulator in `SteppingAction`, evaluated in a new `EventAction`.*
+
 - A small accumulator inside `SteppingAction`, or
 - Geant4's `G4VSensitiveDetector` with a hits collection. This is the idiomatic route, but a hits
   collection lives for one event. With the current one-event-per-run structure it would hold every
@@ -191,7 +205,7 @@ Either way the merge loop in `analysis_powtex.C:197-207` becomes unnecessary, an
   it fits only together with "one neutron per event".
 
 The repo currently has **no** `ActionInitialization`, `EventAction`, `RunAction` or sensitive
-detector: `Powtex.cc:232-237` registers `PrimaryGeneratorAction` and `SteppingAction` directly on
+detector: `Powtex.cc:239-244` registers `PrimaryGeneratorAction` and `SteppingAction` directly on
 the run manager.
 
 ### 3. Meaning of the other columns
@@ -238,8 +252,16 @@ Each step is its own commit and is checked before the next one starts.
 ### Step 0 — Record a baseline
 
 Run `noutascii_reduced.dat` and `isotrop_reduced.dat` on the current code and keep the outputs.
-Count lines per neutron and detections per detector (Mantel, frontal, rear). This measures today's
-over-counting and is the reference for every later comparison.
+Count lines and detections per detector (Mantel, frontal, rear). This is the reference for every
+later comparison.
+
+Lines **per neutron** cannot be counted from today's output: no column links a line to its input
+neutron. Counting them needs a temporary scratch build that also prints the neutron each line
+belongs to (as was done on 2026-10-05). Alternatively reuse that measurement: on
+`isotrop_reduced.dat` (11 352 neutrons, `no_modulesM = 1`, `n_sectors = 2`, ⁷Li recorded), 317
+detected neutrons gave 425 lines (+34 %); duplicates were always consecutive, had the same
+(module, segment, counter, detector), were at most 6 ns apart, and the alpha and the ⁷Li of one
+capture never both reached the gas.
 
 ### Step 1 — One neutron per Geant4 event
 
@@ -259,11 +281,22 @@ vertex of one event. Change it as follows (choices marked *decided* were made on
   neutron. Proposed: `/powtex/source/inputFile` also rewinds to the first neutron when the path is
   locked by `--input-file` (the lock protects the path, not the reading position), so a macro that
   sets the input file always starts from the first neutron.
-- At the end of the file the run stops with a warning (`G4RunManager::AbortRun(true)`, which
-  finishes the current event first). A later `beamOn` simulates nothing until the file is set
-  again. Starting over from the first line is ruled out: it would simulate neutrons twice.
-- At the end of every run, print which neutrons were simulated ("neutrons 1001–2000 of 11 352"),
-  so an old macro still saying `beamOn 1` cannot silently simulate a single neutron.
+- At the end of the file the run stops with a warning. `AbortRun` called from `GeneratePrimaries`
+  takes effect only after the event being generated, so calling it when the reader finds the end
+  of the file leaves one extra event **without a neutron**. Instead, the generator calls
+  `G4RunManager::AbortRun(true)` right after handing out the **last** valid neutron (it knows the
+  count, see below), so that neutron's event is completed and no empty event follows. The
+  end-of-file branch stays only as a safety net, and `EndOfEventAction` (Step 2) must accept an
+  event with no neutron number attached. A later `beamOn` simulates nothing (one empty event and
+  a warning) until the file is set again. Starting over from the first line is ruled out: it would
+  simulate neutrons twice.
+- Add a `RunAction` (`G4UserRunAction`) and register it in `Powtex.cc` next to the existing
+  actions: the generator has no end-of-run hook. Its `EndOfRunAction` prints which neutrons were
+  simulated ("neutrons 1001–2000 of 11 352"), so an old macro still saying `beamOn 1` cannot
+  silently simulate a single neutron, and resets the `/run/beamOn` default (below).
+- Move the generator's per-call messages (`PrimaryGenerator.cc:126-128`, `:204-206`: "Using
+  primary input file", "Closed the file …", "Total number of primaries …") to where the file is
+  set and to the end-of-run report; otherwise they print once per neutron.
 
 **Telling the run how many neutrons there are**
 
@@ -278,7 +311,9 @@ vertex of one event. Change it as follows (choices marked *decided* were made on
   (`G4UImanager::GetUIpointer()->GetTree()->FindPath("/run/beamOn")->GetParameter(0)->SetDefaultValue(n)`).
   Until an input file is set, the default stays Geant4's 1. Not yet tested: that Geant4 uses the
   changed default when the number is omitted — check this first; if it does not, fall back to an
-  own command such as `/powtex/run/beamOnAll`.
+  own command such as `/powtex/run/beamOnAll`. Accepted risk: someone typing a bare
+  `/run/beamOn` out of habit to fire one test event now simulates the whole file (114 k neutrons
+  with `isotrop.dat`); the guidance of the command and the README should say so.
 
 **Linking each detection to its input neutron**
 
@@ -291,18 +326,25 @@ vertex of one event. Change it as follows (choices marked *decided* were made on
 
 - Replace `/run/beamOn 1` with a bare `/run/beamOn` (all neutrons) in `run.mac`,
   `run_interactive.mac`, `run_endcap_test.mac`.
+- `vis.mac` sets `noutascii_reduced.dat` (100 neutrons) once and runs `/run/beamOn 100` four times,
+  once per viewer. After this step the first viewer takes all 100 neutrons and the other three get
+  none (and warn). Give each viewer its own neutrons, e.g. `/run/beamOn 25` four times, or set the
+  input file again before each `beamOn`.
 - *Decided:* the vis macros draw a chosen number of neutrons from a standard file, e.g.
   `isotrop_reduced.dat` with `/run/beamOn 50`, instead of a special small file. Set
   `/vis/scene/endOfEventAction accumulate -1` (keep every event of the run) in
-  `trajectories_detected.mac:59` and `vis_qt_single.mac:28`; their current limits of 20 / 25
-  would otherwise draw only the last 20–25 neutrons. Rewrite the comment at
-  `trajectories_detected.mac:10-15`. `isotrop_some.dat` is then unused by the vis macros.
+  `trajectories_converted.mac:59` and `vis_qt_single.mac:28`. With their current limits of
+  20 / 25, Geant4 keeps only the **first** 20–25 events of the run (`G4Scene.hh`: events are kept
+  "up to this maximum number"), so a redraw or export after the run shows only those. Rewrite the comment at
+  `trajectories_converted.mac:10-15`. `isotrop_some.dat` is then unused by the vis macros.
 
 **Checks:**
 
-- the number of events equals the number of valid data lines;
-- two consecutive runs cover the file without gaps or repeats (the new neutron-number column runs
-  on consecutively);
+- the number of events equals the number of valid data lines (no extra empty event at the end);
+- two consecutive runs cover the file without gaps or repeats, judged from the end-of-run reports
+  ("neutrons 1–1000", then "1001–2000"). The neutron-number column cannot serve here: Step 2 adds
+  it, and `myfile_info.txt` has lines only for detected neutrons, so its numbers have gaps by
+  design;
 - `/run/beamOn 100` followed by a bare `/run/beamOn` simulates the first 100 neutrons, then the
   rest of the file, and a further `/run/beamOn` simulates nothing and warns;
 - the output matches the Step 0 baseline *statistically*, not line for line, because the tracking
@@ -330,8 +372,13 @@ vertex of one event. Change it as follows (choices marked *decided* were made on
   position, and the origin tag `dd` (cathode or housing converter).
 - In `EndOfEventAction`, take the voxel with the largest summed deposit, decode its name once (the
   existing parsing code in `SteppingAction.cc:94-153` moves there), write one line, and clear the
-  map. A neutron whose fragments never reach the gas writes nothing. The line includes the
-  neutron's number in the input file (from Step 1) as a new column.
+  map. A neutron whose fragments never reach the gas writes nothing, and neither does an event
+  without a neutron number (see Step 1). The line includes the neutron's number in the input file
+  (from Step 1) as a new **last** column: `CreatePowtexTree.C` reads the columns by fixed position
+  (`row[0..13]`), so it ignores an extra last column and the analysis keeps working on the
+  commits between Step 2 and Step 3.
+- For the checks below, `EndOfEventAction` also computes the **total** gas deposit of the neutron
+  (sum over all its voxels), printed as a summary or written to a temporary column.
 - A `G4VSensitiveDetector` is not used: it would have to be attached to ~2 M voxel logical volumes
   and needs its own hits class, and gives nothing extra once events are per neutron.
 
@@ -343,12 +390,21 @@ Proposed answers to the open questions:
   **first enters** the winning voxel (pre-step point). Then correct `README.md:398-400`. The
   README also says `StepNo` counts the *neutron's* interactions, but the code writes the
   fragment's step number; fix that description in the same change.
+  Alternative for the position: the entry point lies on the face shared with the neighbouring
+  voxel. The deposit-weighted mean position inside the winning voxel (sum of deposit × step
+  midpoint, divided by the deposit) is closer to what `README.md:400` describes and to where the
+  ionisation happens; it costs one more accumulated vector per voxel.
 
 **Checks:**
 
 - at most one line per neutron;
-- no deposit above 1.78 MeV (the largest alpha energy of the ¹⁰B(n,α)⁷Li reaction);
-- the deposit spectrum shows the expected ¹⁰B edges, near 1.47 MeV (alpha) and 0.84 MeV (⁷Li);
+- no deposit above 1.78 MeV (the largest alpha energy of the ¹⁰B(n,α)⁷Li reaction). This limit
+  holds only because the alpha and the ⁷Li of one capture never reach the gas together (measured
+  2026-10-05); with both summed in one voxel it would be 2.79 MeV;
+- the spectrum of the **total** gas deposit per neutron shows the expected ¹⁰B edges, near
+  1.47 MeV (alpha) and 0.84 MeV (⁷Li). The deposit of the winning voxel alone does not: a fragment
+  usually spreads its energy over more than one voxel (1.35–1.45 lines per detected neutron
+  today), so its spectrum is smeared below the edges;
 - on a track like the README example, the voxel with the larger deposit (2385 there, not 2381) is
   the one written.
 
@@ -366,14 +422,31 @@ Proposed answers to the open questions:
 
 ### Step 4 — Documentation
 
-Update `README.md` (lines 47, 362, 398-400), `analysis/README.md` (lines 134-135, 327) and the
-output-file table in `CLAUDE.md`. Then delete this document or mark it as done.
+Update:
+
+- `README.md` (lines 47, 362, 398-400) and `analysis/README.md` (lines 134-135, 327);
+- `CLAUDE.md`: the output-file table, and the `SteppingAction` paragraph under "Volume Naming and
+  SteppingAction Parsing" ("only records the step when … `fGeomBoundary`");
+- `macros/create_images/README.md:25` ("Each macro fires one event");
+- the header comments of `isotrop_some.dat` and `isotrop_24.dat` ("PrimaryGenerator reads the
+  WHOLE file in ONE event");
+- `docs/class_hierarchy_architecture_UML.md` and `docs/simulation_data_flow.md`: the new
+  `EventAction` and `RunAction`.
+
+Then delete this document or mark it as done.
 
 ### Decisions still needed
 
-None. The event structure, limiting deposits to alpha and ⁷Li (see
+Settled: the event structure, limiting deposits to alpha and ⁷Li (see
 [Decisions taken](#decisions-taken)) and the run-control details (see
-[Step 1](#step-1--one-neutron-per-geant4-event)) are settled.
+[Step 1](#step-1--one-neutron-per-geant4-event)). Still open:
+
+- whether `/powtex/source/inputFile` rewinds to the first neutron when `--input-file` locks the
+  path (proposed in Step 1: yes);
+- the answers to questions 3 and 4 proposed in Step 2 (columns at the entry point, or the
+  deposit-weighted position; summing alpha and ⁷Li per voxel);
+- to be tested first in Step 1: whether Geant4 uses the changed `/run/beamOn` default; if not,
+  use an own command.
 
 ## What changed in this revision
 
@@ -393,3 +466,26 @@ Every file and line reference in the 2026-08-11 version was re-checked against t
 | Skipped lookup misses at lines 325, 340 | incomplete | line 349 skips too |
 | (not in earlier version) | new | recorded `tof`/position are end-of-first-step values, while the energy is the entry value |
 | (not in earlier version) | new | [Implementation plan](#implementation-plan) added |
+
+### Review of 2026-11-04
+
+The plan was re-checked against the code, the macros, the input files and the Geant4 11.4.2
+headers. No simulation was run. Problems 1–3, the two smaller findings and the event-structure
+analysis were confirmed. The Geant4 calls the plan relies on exist (`G4UIparameter::SetDefaultValue(G4int)`,
+`G4UImanager::GetTree`, `G4UIcommandTree::FindPath`, `SetAlias`, `AbortRun(softAbort)`), and no
+gas voxel is a replica, parameterised or divided volume, so the physical-volume pointer is a unique key.
+
+| Statement in the 2026-10-02 version | Verdict | Change |
+|---|---|---|
+| `Powtex.cc:232-237` registers the actions; read loop at `PrimaryGenerator.cc:130` | outdated | `:239-244`; `:131` |
+| Summary, open questions 1–2 and the merge-key decision | stale | marked decided or superseded |
+| "Decisions still needed: none" | wrong | open items listed |
+| Step 0 counts lines per neutron | not possible | needs a scratch build; 2026-10-05 numbers added |
+| End of file: `AbortRun(true)` "finishes the current event" | incomplete | leaves an empty event; abort after the last neutron instead |
+| End-of-run report and `beamOn` default reset | gap | needs a new `RunAction` |
+| Macro list | incomplete | `vis.mac` (four `beamOn 100` on a 100-neutron file) added |
+| Keep limits 20 / 25 "draw only the last" neutrons | wrong | Geant4 keeps the **first** 20–25 |
+| Step 1 checks gaps with the neutron-number column | not possible | column comes in Step 2 and has gaps by design; use the run reports |
+| Step 2 checks the ¹⁰B edges on the winning-voxel deposit | wrong quantity | check the total gas deposit per neutron |
+| Step 4 document list | incomplete | five more places added |
+| (not in earlier version) | new | neutron number as last column; per-event generator messages moved; deposit-weighted position as alternative; risk of a bare `/run/beamOn` |

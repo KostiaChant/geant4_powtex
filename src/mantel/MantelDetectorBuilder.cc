@@ -398,7 +398,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   // copyMod is the ABSOLUTE 1-based module number, so both the ring angle and the copy
   // numbers handed to MakeImprint are the ones a full build would give this module.
   // The imprint counter, by contrast, is local: it starts at 0 however narrow the window
-  // is, so SteppingAction adds module_first_ to recover the absolute module number.
+  // is, so EventAction adds module_first_ to recover the absolute module number.
   for (G4int j = 0; j < module_count_; j++) {
     const G4int copyMod = module_first_ + j + 1;
     auto Rsb = std::make_unique<G4RotationMatrix>();

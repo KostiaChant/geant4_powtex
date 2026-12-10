@@ -13,7 +13,7 @@
 #include <sstream>
 
 namespace {
-// Zero-padded two-digit index for stable volume-name parsing in SteppingAction.
+// Zero-padded two-digit index for stable volume-name parsing in EventAction.
 G4String Pad2(G4int v)
 {
   std::ostringstream os;
