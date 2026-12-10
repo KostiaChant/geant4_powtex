@@ -11,14 +11,13 @@ flowchart LR
     DUG["DefineUserGas\\ncustom gas properties"]
     MDB["MantelDetectorBuilder\\nConstruct()"]
     JVG["MantelVoxelGrid\\nBuild()"]
-    MLTW["MantelLookupTableWriter\\nWrite()"]
+    LTW["WriteLookupTable()\\nLookupTableWriter.hh/cc"]
     EDB["EndcapDetectorBuilder\\nConstruct() (frontal, rear)"]
     ODS["CDT workbook (.ods)\\ndata/, not in git"]
     GEN["python_helper_scripts/\\nods_to_workbook_header.py\\n(run by hand)"]
     SWD["SumoWorkbookData.hh\\n(generated from CDT workbook)"]
     SWC["SumoWorldCorners()\\n8 corners per SUMO type"]
     SVG["SumoVoxelGrid\\nBuild()"]
-    SLTW["SumoLookupTableWriter\\nWrite()"]
     PGA["PrimaryGeneratorAction\\nctor + GeneratePrimaries()"]
     PG["PrimaryGenerator\\nGeneratePrimaryVertex()\\none neutron per event"]
     PGM["PrimaryGeneratorMessenger\\nSetNewValue()"]
@@ -77,14 +76,14 @@ flowchart LR
   DUG --> MAT
   PC -->|if enable_mantel| MDB
   MDB --> JVG
-  MDB --> MLTW
+  MDB --> LTW
   PC -->|one per enabled side| EDB
   ODS --> GEN
   GEN --> SWD
   SWD --> SWC
   EDB --> SWC
   EDB --> SVG
-  EDB --> SLTW
+  EDB --> LTW
   MDB --> PMC
   EDB --> PMC
 
@@ -107,8 +106,8 @@ flowchart LR
   PG -.neutron index via G4VUserEventInformation.-> EA
   PG -.neutrons read.-> RA
   EA --> OUT1
-  MLTW --> OUT2
-  SLTW --> OUT3
+  LTW --> OUT2
+  LTW --> OUT3
 
   OUT1 --> ANA
   OUT2 --> ANA
@@ -119,7 +118,7 @@ flowchart LR
   classDef cfg fill:#ececec,stroke:#5a5a5a,color:#202020,stroke-width:1.5px;
   classDef data fill:#fff7cc,stroke:#b89b00,color:#3a3000,stroke-width:1.5px;
 
-  class MAIN,PC,PDM,PMC,MDB,JVG,MLTW,EDB,SWC,SVG,SLTW,DUG,PGA,PG,PGM,SA,EA,RA,GEN,ANA user;
+  class MAIN,PC,PDM,PMC,MDB,JVG,LTW,EDB,SWC,SVG,DUG,PGA,PG,PGM,SA,EA,RA,GEN,ANA user;
   class IN,OUT1,OUT2,OUT3,ODS data;
   class RM,PHYS,API_DET,API_GEN,API_STEP,API_EVT,API_RUN,EVT,MAT,UI g4;
   class UIEXEC g4;
