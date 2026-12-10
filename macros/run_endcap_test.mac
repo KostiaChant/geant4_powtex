@@ -8,4 +8,5 @@
 /powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
 /powtex/detector/enableEndcap both
 
-/run/beamOn 1
+# One event is one neutron; a bare beamOn simulates every neutron of the input file.
+/run/beamOn

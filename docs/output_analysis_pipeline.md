@@ -12,6 +12,7 @@ flowchart TB
     MAIN["Powtex.cc"]
     DET["PowtexConstruction + MantelDetectorBuilder"]
     STEP["SteppingAction"]
+    EVA["EventAction\none line per detected neutron"]
     PGA["PrimaryGeneratorAction"]
     PG["PrimaryGenerator"]
     PGM["PrimaryGeneratorMessenger"]
@@ -64,6 +65,7 @@ flowchart TB
   RM --> DET
   RM --> PGA
   RM --> STEP
+  RM --> EVA
 
   PGA --> PG
   PG -.owns.-> PGM
@@ -76,7 +78,8 @@ flowchart TB
   PG --> KERNEL
   KERNEL --> STEP
 
-  STEP --> HITTXT
+  STEP --> EVA
+  EVA --> HITTXT
   DET --> LOOKUPTXT
 
   HITTXT --> S1
@@ -119,7 +122,7 @@ flowchart TB
   classDef cfg fill:#ececec,stroke:#5a5a5a,color:#202020,stroke-width:1.5px;
   classDef jupyter fill:#e6b8ff,stroke:#8b5fad,color:#2a1a3a,stroke-width:1.5px;
 
-  class MAIN,DET,STEP,PGA,PG,PGM,SRC,S1,S2,S3,S4,BATCH,MOVE14,MOVE5 user;
+  class MAIN,DET,STEP,EVA,PGA,PG,PGM,SRC,S1,S2,S3,S4,BATCH,MOVE14,MOVE5 user;
   class RM,PHYS,KERNEL g4;
   class HITTXT,LOOKUPTXT,ROOT1_TMP,ROOT2_TMP,ROOT3_TMP,CSV_TMP,ROOT1_OUT,ROOT2_OUT,ROOT3_OUT,CSV_OUT data;
   class CLI,MODE,MAC cfg;

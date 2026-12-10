@@ -1,0 +1,30 @@
+//
+// RunAction - reports which neutrons of the input file a run simulated
+//
+// Runs continue through the input file, so a run that simulates fewer neutrons than
+// expected (an old macro still saying /run/beamOn 1, or the end of the file) is
+// visible at the end of every run.
+//
+#ifndef RunAction_h
+#define RunAction_h 1
+
+#include "G4UserRunAction.hh"
+#include "globals.hh"
+
+class PrimaryGenerator;
+
+class RunAction : public G4UserRunAction
+{
+public:
+  explicit RunAction(const PrimaryGenerator& generator);
+
+  void BeginOfRunAction(const G4Run*) override;
+  void EndOfRunAction(const G4Run*) override;
+
+private:
+  const PrimaryGenerator& fGenerator;
+  // Neutrons read from the file before this run started
+  G4long fNeutronsReadBeforeRun;
+};
+
+#endif

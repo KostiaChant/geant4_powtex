@@ -146,7 +146,10 @@ endcap/SumoWorldCorners.hh/cc & Function returning the 8 world-frame corners of 
 endcap/SumoVoxelGrid.hh/cc & Endcap gas voxels (trilinear cells of those corners) \\
 endcap/SumoLookupTableWriter.hh/cc & Writes \file{SumoLookupTablePowtex.txt} \\
 endcap/SumoWorkbookData.hh & Endcap values from the CDT workbook (generated, do not edit) \\
-SteppingAction.hh/cc & Records hits when a reaction product enters a gas voxel \\
+SteppingAction.hh/cc & Passes the alpha and $^7$Li steps in gas voxels to \code{EventAction} \\
+EventAction.hh/cc & Sums the energy deposit per gas voxel; writes one line per detected neutron \\
+RunAction.hh/cc & Reports which neutrons of the input file a run simulated \\
+NeutronEventInformation.hh & Links a Geant4 event to the corresponding neutron in the input file \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -186,7 +189,7 @@ Figure~\ref{fig:classes} shows the classes and how they relate.
   \centering
   \includegraphics[width=0.92\linewidth]{class-hierarchy}
   \caption{Classes of the geometry and of the run-time actions. Filled diamond:
-  ownership; hollow triangle: inheritance; dashed arrow: use. \code{SteppingAction}
+  ownership; hollow triangle: inheritance; dashed arrow: use. \code{EventAction}
   reads the number of segments and the module and sector window starts from
   \code{PowtexConstruction} when it is created.}
   \label{fig:classes}
@@ -204,9 +207,14 @@ Figure~\ref{fig:classes} shows the classes and how they relate.
     \code{SumoVoxelGrid} (gas voxels of one SUMO type, \code{[cassette][strip][wire][side]})
     and \code{SumoLookupTableWriter} (formats \code{SumoVoxelRecord} rows).
   \item \code{PrimaryGeneratorAction}, \code{PrimaryGenerator} and
-    \code{PrimaryGeneratorMessenger} read the VITESS neutron file.
-  \item \code{SteppingAction} selects alpha and $^7$Li steps that enter gas voxels and
-    writes \file{myfile\_info.txt}.
+    \code{PrimaryGeneratorMessenger} read the VITESS neutron file, one neutron per event,
+    and attach a \code{NeutronEventInformation} with the neutron's index to each event.
+  \item \code{SteppingAction} passes every step of an alpha or $^7$Li inside a gas voxel to
+    \code{EventAction}.
+  \item \code{EventAction} sums the energy deposit per gas voxel and, at the end of the
+    event, writes one line for the voxel with the largest sum to \file{myfile\_info.txt}.
+  \item \code{RunAction} prints at the end of each run which neutrons of the input file it
+    simulated.
 \end{itemize}
 
 Further diagrams: \file{docs/class\_hierarchy\_architecture\_UML.md} and
@@ -767,7 +775,7 @@ for (G4int j = 0; j < module_count_; j++) {
 writes the assembly's imprint counter into every volume name (Figure~\ref{fig:naming}). One
 module imprint advances that counter $\code{nM}+1$ times: once for the module and once for
 each nested segment assembly. The counter starts at zero however narrow the window is, so
-\code{SteppingAction} adds \code{module\_first} back:
+\code{EventAction} adds \code{module\_first} back:
 \[
   \code{module} = \left\lfloor\frac{YY-1}{\code{nM}+1}\right\rfloor + 1 + \code{module\_first},
   \qquad
@@ -892,35 +900,54 @@ write every endcap solid it creates to that file;
 \file{python\_helper\_scripts/check\_wall\_closure.py} checks it.
 
 % ====================================================================
-\section{Hit recording (\texttt{SteppingAction})}
+\section{Hit recording (\texttt{SteppingAction}, \texttt{EventAction})}
 \label{sec:hits}
 
-\subsection{Which steps are recorded}
+Each event is one neutron of the input file. \code{PrimaryGenerator} reads one data line
+per event and attaches a \code{NeutronEventInformation} that holds the neutron's index in
+the file (1-based). Figure~\ref{fig:hits} shows how the steps of one event become at most
+one output line.
 
-\code{UserSteppingAction} is called for every step of every track
-(Figure~\ref{fig:hits}). It records a step only if
+\subsection{Which steps count}
+
+\code{SteppingAction::UserSteppingAction} is called for every step of every track. It passes
+the step to \code{EventAction::AddGasStep} only if
 \begin{enumerate}
   \item the particle is \code{"alpha"} or \code{"Li7"}, the charged products of
     $^{10}$B(n,$\alpha$)$^7$Li (Geant4 11.4 names the ion \code{Li7}, without an
     excitation suffix);
-  \item the name of the pre-step volume contains \code{"GasLayer"}, i.e.\ it is a gas voxel;
-  \item the pre-step point lies on a volume boundary (\code{fGeomBoundary}), i.e.\ this is
-    the first step of the particle in that voxel.
+  \item the name of the pre-step volume contains \code{"GasLayer"}, i.e.\ it is a gas voxel.
 \end{enumerate}
-A reaction product that crosses several voxels therefore writes one line per voxel it
-enters, and the alpha and the $^7$Li of the same neutron each write their own lines.
+\code{AddGasStep} keeps one record per gas voxel, keyed by the voxel's physical volume
+(\code{MakeImprint} places every voxel as its own physical volume, so the pointer identifies
+the voxel). It adds the step's energy deposit (\code{GetTotalEnergyDeposit()}) to the
+voxel's sum. For the first step in a voxel, whichever fragment makes it, it also stores the
+global time and the position at the end of that step, the step number, the track weight and the
+converter tag \code{dd} (Section~\ref{sec:converter}).
 
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.88\linewidth]{hit-recording-flow}
-  \caption{Decision path of \code{SteppingAction::UserSteppingAction} for one step.}
+  \caption{From the steps of one event (one neutron) to at most one line of
+  \file{myfile\_info.txt}.}
   \label{fig:hits}
 \end{figure}
 
+\subsection{The detection voxel}
+
+At the end of the event, \code{EventAction::EndOfEventAction} takes the gas voxel with the
+largest summed deposit of the alpha and the $^7$Li as the detection voxel. If no fragment
+deposited energy in the gas, the neutron writes no line. Otherwise
+\code{EventAction::WriteDetection} decodes the detection voxel's name and appends one line,
+and the event prints the neutron index, the number of gas voxels hit and the deposits.
+
 \subsection{Decoding the volume name}
 
+\code{WriteDetection} reads the address of the detection voxel from the name of its
+physical volume (\code{volume}):
+
 \begin{lstlisting}
-G4String str_vol = prepoint->GetTouchableHandle()->GetVolume()->GetName();
+G4String str_vol = volume->GetName();
 // e.g. "av_3_impr_11_GasLayer_BR_M_pv_1537"
 
 G4int pos3 = str_vol.find("_", 9);                  // '_' after the imprint number
@@ -935,7 +962,7 @@ imprint number (Section~\ref{sec:pitch}); the quadrant comes from the logical vo
 \begin{lstlisting}
 mod_no = (imp_no - 1) / (fno_segments + 1) + 1 + fmodule_first;
 seg_no = (imp_no - 1) % (fno_segments + 1);
-G4String vname = prepoint->GetPhysicalVolume()->GetLogicalVolume()->GetName();
+G4String vname = volume->GetLogicalVolume()->GetName();
 if      (int(vname.find("TL")) > 0) copyS = 1;
 else if (int(vname.find("TR")) > 0) copyS = 2;
 else if (int(vname.find("BL")) > 0) copyS = 3;
@@ -968,13 +995,14 @@ The counter belongs to the assembly and starts at 1 on each side, hence the adde
 start.
 
 \subsection{Which converter layer}
+\label{sec:converter}
 
 The volume in which the reaction product was created tells which B$_4$C layer absorbed the
-neutron:
+neutron. \code{AddGasStep} takes it from the fragment that makes the first step in the voxel:
 
 \begin{lstlisting}
-G4String str_vol_m = fTrack->GetOriginTouchable()->GetVolume()->GetName();
-dd = (int(str_vol_m.find("Converter Cathode")) > 0) ? 10 : 20;
+const G4String origin = track->GetOriginTouchable()->GetVolume()->GetName();
+visit.converterTag = (origin.find("Converter Cathode") != G4String::npos) ? 10 : 20;
 // 10: B4C on a cathode; 20: anything else, in practice the haube lining
 \end{lstlisting}
 
@@ -983,11 +1011,12 @@ applies there.
 
 \subsection{Output file \texttt{myfile\_info.txt}}
 
-One tab-separated line per recorded step, appended to
-\file{data/intermediate\_files/myfile\_info.txt}:
+One tab-separated line per detected neutron, appended to
+\file{data/intermediate\_files/myfile\_info.txt}. Time, step number, position, weight and
+\code{dd} belong to the first step in the detection voxel, whichever fragment makes it:
 
 \begin{lstlisting}[style=plain]
-tof  stepNo  dd  detID  sector  module  segment  voxel  counter  weight  Ekin  x  y  z
+tof  stepNo  dd  detID  sector  module  segment  voxel  counter  weight  Edep  x  y  z  neutron
 \end{lstlisting}
 
 \begin{center}
@@ -996,26 +1025,34 @@ tof  stepNo  dd  detID  sector  module  segment  voxel  counter  weight  Ekin  x
 \toprule
 \normalfont\bfseries Column & \bfseries Meaning \\
 \midrule
-tof & global time of the reaction product at the end of the step, in ns: the VITESS
-  time of flight of the neutron (set as the time of the primary vertex) plus the time
-  inside Geant4 \\
-stepNo & step number of the reaction product's track \\
+tof & global time, in ns cut to an integer, at the end of the first step that a reaction
+  product (alpha or $^7$Li) makes inside the detection voxel. It is the sum of two times.
+  The VITESS time of flight is the time the neutron needs from the moderator to the point
+  where it leaves the sample; Geant4 sets it as the time of the primary vertex. The time
+  inside Geant4 is the flight time of the neutron from the surface of the sample to the point 
+  where it is converted in the B$_4$C layer, plus the flight time of the reaction product 
+  from the conversion to the end of its first step in the detection voxel \\
+stepNo & number of that step on the reaction product's track \\
 dd & converter layer: 10 cathode, 20 haube lining \\
 detID & 7 Mantel, 8 frontal endcap, 9 rear endcap \\
 sector & always 1 for the Mantel; sector number for the endcaps \\
 module, segment, voxel, counter & detector address, see above \\
 weight & statistical weight of the neutron from VITESS, inherited by the reaction products \\
-Ekin & kinetic energy of the reaction product at the voxel boundary, in MeV (not a
-  deposited energy) \\
+Edep & energy deposited in the detection voxel by the alpha and the $^7$Li together,
+  summed over all their steps in it, in MeV \\
 x, y, z & position of the reaction product at the end of the step, in mm, sample at the
-  origin \\
+  origin; the step is 1.2\,mm long on average and at most about 2.3\,mm, so the point
+  lies inside the voxel, not on its boundary \\
+neutron & index of the neutron in the input file (1-based, counting the valid data
+  lines) \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
 \subsection{Step limit}
 
-Tracks with more than 500 steps are killed, with their secondaries, to stop endless loops:
+\code{SteppingAction} kills tracks with more than 500 steps, with their secondaries, to
+stop endless loops:
 
 \begin{lstlisting}
 if (fTrack->GetCurrentStepNumber() > 500)
@@ -1144,7 +1181,9 @@ Endcap shape & CDT workbook, \file{ods\_to\_workbook\_header.py} & regenerate
   \file{SumoWorkbookData.hh} \\
 Material composition & \file{PowtexMaterialsCatalog.cc} & \code{Build()} \\
 Counting gas & \file{PowtexMaterialsCatalog.cc} & \code{gas\_mat\_ = \ldots} \\
-Volume names, hit logic & \file{SteppingAction.cc} & \code{UserSteppingAction()} \\
+Which steps count & \file{SteppingAction.cc} & \code{UserSteppingAction()} \\
+Detection, volume names & \file{EventAction.cc} & \code{EndOfEventAction()},
+  \code{WriteDetection()} \\
 Mantel table format & \file{mantel/MantelDetectorBuilder.cc} & \code{outform2} \\
 Endcap table format & \file{endcap/EndcapDetectorBuilder.cc} & \code{outform} \\
 Mantel voxel shape & \file{mantel/MantelVoxelGrid.cc} & \code{Build()} loop \\

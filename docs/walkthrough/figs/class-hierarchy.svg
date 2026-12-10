@@ -1,4 +1,4 @@
-<svg width="900" height="720" viewBox="0 0 900 720" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+<svg width="900" height="850" viewBox="0 0 900 850" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
 <style>
 svg { color: #222; font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 text { fill: currentColor; stroke: none; font-size: 15px; }
@@ -88,19 +88,46 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M20,610 H880" class="sep dash"/>
 <text x="40" y="636" class="region">RUN TIME — called during /run/beamOn</text>
 
-<rect x="40" y="650" width="230" height="56" rx="6" class="box"/>
-<text x="56" y="674" class="name">SteppingAction</text>
-<text x="56" y="694" class="base">base: G4UserSteppingAction</text>
+<!-- row 1: hit recording -->
+<rect x="40" y="650" width="200" height="56" rx="6" class="box"/>
+<text x="56" y="674" class="name">EventAction</text>
+<text x="56" y="694" class="base">base: G4UserEventAction</text>
 
-<rect x="300" y="650" width="285" height="56" rx="6" class="box"/>
-<text x="316" y="674" class="name">PrimaryGeneratorAction</text>
-<text x="316" y="694" class="base">base: G4VUserPrimaryGeneratorAction</text>
+<rect x="345" y="650" width="230" height="56" rx="6" class="box"/>
+<text x="361" y="674" class="name">SteppingAction</text>
+<text x="361" y="694" class="base">base: G4UserSteppingAction</text>
+<path d="M345,678 H243" class="dash" marker-end="url(#ah-open-ch)"/>
+<text x="293" y="670" class="base" text-anchor="middle">AddGasStep()</text>
 
-<rect x="630" y="650" width="230" height="56" rx="6" class="box"/>
-<text x="646" y="674" class="name">PrimaryGenerator</text>
-<text x="646" y="694" class="base">+ PrimaryGeneratorMessenger</text>
-<path d="M585,678 H630" marker-start="url(#dia-ch)"/>
+<rect x="620" y="650" width="240" height="56" rx="6" class="box"/>
+<text x="636" y="674" class="name">NeutronEventInformation</text>
+<text x="636" y="694" class="base">base: G4VUserEventInformation</text>
 
+<!-- row 2: input and run -->
+<rect x="40" y="745" width="230" height="56" rx="6" class="box"/>
+<text x="56" y="769" class="name">RunAction</text>
+<text x="56" y="789" class="base">base: G4UserRunAction</text>
+
+<rect x="300" y="745" width="285" height="56" rx="6" class="box"/>
+<text x="316" y="769" class="name">PrimaryGeneratorAction</text>
+<text x="316" y="789" class="base">base: G4VUserPrimaryGeneratorAction</text>
+
+<rect x="630" y="745" width="230" height="56" rx="6" class="box"/>
+<text x="646" y="769" class="name">PrimaryGenerator</text>
+<text x="646" y="789" class="base">+ PrimaryGeneratorMessenger</text>
+<path d="M585,773 H630" marker-start="url(#dia-ch)"/>
+
+<!-- EventAction reads the neutron index -->
+<path d="M140,706 V725 H680 V709" class="dash" marker-end="url(#ah-open-ch)"/>
+<text x="420" y="740" class="base" text-anchor="middle">reads the neutron index</text>
+<!-- PrimaryGenerator attaches one per event -->
+<path d="M800,745 V709" class="dash" marker-end="url(#ah-open-ch)"/>
+<text x="808" y="732" class="base">attaches</text>
+<!-- RunAction asks PrimaryGenerator for the neutron counts -->
+<path d="M155,801 V825 H745 V804" class="dash" marker-end="url(#ah-open-ch)"/>
+<text x="450" y="842" class="base" text-anchor="middle">neutrons read, sets the /run/beamOn default</text>
+
+<!-- EventAction reads the geometry window from PowtexConstruction -->
 <path d="M40,678 H22 V65 H37" class="dash" marker-end="url(#ah-open-ch)"/>
 <text x="0" y="0" class="base" transform="translate(16,520) rotate(-90)">reads nM, window starts</text>
 </svg>
