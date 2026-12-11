@@ -144,7 +144,7 @@ LookupTableWriter.hh/cc & \code{WriteLookupTable()}: writes both lookup tables f
 mantle/MantleDetectorBuilder.hh/cc & Mantle geometry and its lookup-table rows \\
 mantle/MantleVoxelGrid.hh/cc & Mantle gas voxel logical volumes \\
 endcap/EndcapDetectorBuilder.hh/cc & One SUMO endcap (frontal or rear): cathodes, walls, placement \\
-endcap/SumoWorldCorners.hh/cc & Function returning the 8 world-frame corners of a SUMO type \\
+endcap/SumoWorldCorners.hh/cc & Function returning the 8 world-frame corners of a SUMO module \\
 endcap/SumoVoxelGrid.hh/cc & Endcap gas voxels (trilinear cells of those corners) \\
 endcap/SumoWorkbookData.hh & Endcap values from the CDT workbook (generated, do not edit) \\
 tracking/SteppingAction.hh/cc & Passes the alpha and $^7$Li steps in gas voxels to \code{EventAction} \\
@@ -205,7 +205,7 @@ Figure~\ref{fig:classes} shows the classes and how they relate.
     quadrant) and \code{WriteLookupTable()} (formats \code{VoxelRecord} rows; shared with the endcaps).
   \item \code{EndcapDetectorBuilder} builds one SUMO endcap. It uses the function
     \code{SumoWorldCorners()} (corners from \file{SumoWorkbookData.hh}),
-    \code{SumoVoxelGrid} (gas voxels of one SUMO type, \code{[cassette][strip][wire][side]})
+    \code{SumoVoxelGrid} (gas voxels of one SUMO module, \code{[cassette][strip][wire][side]})
     and \code{WriteLookupTable()} (the same function as for the Mantle).
   \item \code{PrimaryGeneratorAction}, \code{PrimaryGenerator} and
     \code{PrimaryGeneratorMessenger} read the VITESS neutron file, one neutron per event,
@@ -317,7 +317,7 @@ PowtexDetectorConfig & Top level: \code{mantle}, \code{sumo}, \code{enable\_mant
 MantleConfig & Mantle geometry (below) \\
 SumoConfig & Endcap: thicknesses, \code{n\_strips}/\code{n\_wires}, five 1\,\textmu m
   clearances, phi tiling, sector windows, \code{types[5]} \\
-SumoTypeConfig & One SUMO type: \code{N}, \code{cassettes}, \code{n\_planes},
+SumoTypeConfig & One SUMO module: \code{N}, \code{cassettes}, \code{n\_planes},
   \code{cassette\_gap} \\
 \bottomrule
 \end{tabularx}
@@ -843,7 +843,7 @@ this section only shows how the code fits together.
 
 \subsection{Module types and voxels}
 
-One sector holds five SUMO types, SUMO1--SUMO5, with 2, 3, 4, 6 and 8 cassettes
+One sector holds five SUMO modules, SUMO1--SUMO5, with 2, 3, 4, 6 and 8 cassettes
 (\code{SumoWorkbookData::kSumoCassettes}). Each cassette has a central Al cathode with B$_4$C
 on both faces and two gas planes, one per cathode side; each plane is divided into
 $\code{n\_strips}\times\code{n\_wires} = 16\times16$ voxels.
@@ -879,12 +879,12 @@ opening (Figure~\ref{fig:sectors}).
 \subsection{Build steps (per endcap side)}
 
 \begin{enumerate}
-  \item For each SUMO type, \code{SumoWorldCorners(type)} returns the 8 corners of its
+  \item For each SUMO module, \code{SumoWorldCorners(type)} returns the 8 corners of its
     sensitive volume in world coordinates, for the reference sector of the frontal endcap
     (phi $=0$).
   \item \code{SumoVoxelGrid} splits that shape by trilinear interpolation into cassettes,
     cathode sides, strips and wires. Every gas voxel is a \code{G4GenericTrap} named
-    \code{GasLayer\_<EF|ER>\_T<N>\_C<cc>\_S<ss>\_W<ww>\_P<p>}: SUMO type \code{T},
+    \code{GasLayer\_<EF|ER>\_T<N>\_C<cc>\_S<ss>\_W<ww>\_P<p>}: SUMO module type \code{T},
     cassette \code{C}, strip \code{S}, wire \code{W} and cathode side \code{P}, the same
     tags the Mantle voxels use.
   \item For each cassette (suffix \code{\_<EF|ER>\_T<N>\_C<cc>}) the builder adds the Al
@@ -907,7 +907,7 @@ opening (Figure~\ref{fig:sectors}).
      id      detector type sector cassette plane strip wire     x          y          z
 \end{lstlisting}
 
-The same columns as the Mantle table. \code{type} is the SUMO type 1--5; \code{sector},
+The same columns as the Mantle table. \code{type} is the SUMO module type 1--5; \code{sector},
 \code{cassette}, \code{strip} and \code{wire} start at 0; \code{plane} is the cathode side 0
 or 1. Sector numbers are absolute (0--23), whatever window is built. The row format is the Mantle table's, from
 \code{WriteLookupTable()}.
@@ -1005,7 +1005,7 @@ follows:
 \bfseries Output column & \bfseries Endcap value \\
 \midrule
 \code{detector} & 8 (frontal) or 9 (rear) \\
-\code{type} & SUMO type \code{T} (1--5) \\
+\code{type} & SUMO module type \code{T} (1--5) \\
 \code{sector} & imprint number $-\,1$ + \code{sector\_first\_frontal} or \code{\_rear} (absolute, 0--23) \\
 \code{cassette} & cassette \code{C} (0-based) \\
 \code{plane} & cathode side \code{P} (0 or 1) \\
@@ -1166,7 +1166,7 @@ solid angle covered by a segment is = 1.26007
     \end{enumerate}
   \item \code{EndcapDetectorBuilder::Construct()} for the frontal and/or rear side:
     \begin{enumerate}[label=\alph*.]
-      \item per SUMO type: \code{SumoWorldCorners()}, then \code{SumoVoxelGrid};
+      \item per SUMO module: \code{SumoWorldCorners()}, then \code{SumoVoxelGrid};
       \item per cassette: cathode, B$_4$C coats, haube walls, in one assembly;
       \item \code{MakeImprint()} for each sector in the window: 11\,776 gas voxels per sector;
       \item \code{WriteLookupTable()}: \file{SumoLookupTablePowtex.txt}.

@@ -51,13 +51,14 @@ root -l -q 'analysis/CreatePowtexTree.C()'
 - `coat`: Event origin (10=cathode, 20=housing)
 - `id`: voxel ID (11 digits, [docs/voxel_numbering.md](../docs/voxel_numbering.md))
 - `detector`: 7=Mantle, 8=frontal endcap, 9=rear endcap
-- `type`: 0 for the Mantle, SUMO type 1-5 on the endcaps
+- `type`: 0 for the Mantle, the type 1-5 of the SUMO module on the endcaps (see
+  [`docs/voxel_numbering.md`](../docs/voxel_numbering.md))
 - `sector`: position around the beam (Mantle module 0-28, endcap phi sector 0-23)
-- `cassette`: Mantle segment 0-7; endcap cassette 0 … (cassettes − 1), where SUMO types 1-5
-  have 2, 3, 4, 6, 8 cassettes
+- `cassette`: Mantle segment 0-7; endcap cassette 0 … (cassettes − 1), where SUMO modules of
+  types 1-5 have 2, 3, 4, 6, 8 cassettes
 - `plane`: cathode side 0/1 (both detectors)
 - `strip`: Mantle 0-191 (along the beam, scattering angle 2θ), endcaps 0-15 (depth)
-- `wire`: Mantle 0-15 (depth), endcaps 0-15 (across the SUMO type, scattering angle 2θ)
+- `wire`: Mantle 0-15 (depth), endcaps 0-15 (across the SUMO module, scattering angle 2θ)
 - `energy`: Energy deposited by the alpha and 7Li in the detection voxel (MeV)
 - `weight`: Neutron weight (probability)
 - `posx, posy, posz`: End point of the reaction product's first step in the detection voxel (mm)

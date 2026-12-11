@@ -306,8 +306,8 @@ MantleDetectorBuilder ..> VoxelRecord : fills one per voxel
 
 EndcapDetectorBuilder ..> SumoConfig : reads
 EndcapDetectorBuilder ..> PowtexMaterialsCatalog : uses
-EndcapDetectorBuilder ..> SumoWorldCorners : 8 corners per SUMO type
-EndcapDetectorBuilder ..> SumoVoxelGrid : builds gas voxels, one per SUMO type
+EndcapDetectorBuilder ..> SumoWorldCorners : 8 corners per SUMO module
+EndcapDetectorBuilder ..> SumoVoxelGrid : builds gas voxels, one per SUMO module
 EndcapDetectorBuilder ..> WriteLookupTable : writes SumoLookupTablePowtex.txt
 EndcapDetectorBuilder ..> G4AssemblyVolume : one assembly per cassette
 EndcapDetectorBuilder ..> VoxelRecord : fills one per voxel
