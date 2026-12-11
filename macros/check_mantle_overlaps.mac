@@ -1,5 +1,6 @@
 # Mantle overlap baseline macro (Step A).
-# Mantle is enabled via the compiled-in DetectorConfig flag (no UI messenger).
+# Set n_stripsM to ~4 in include/DetectorConfig.hh before compiling; the full strip count
+# never finishes (see src/mantle/CLAUDE.md).
 # Run as: ./Powtex macros/check_mantle_overlaps.mac 2>&1 | tee /tmp/mantle_overlap.log
 
 /run/verbose 0
@@ -8,7 +9,11 @@
 /control/verbose 0
 /process/em/verbose 0
 
-# Build the geometry (mantle-only per DetectorConfig.hh).
+# Mantle only, modules 0-1, so the test covers a module-to-module neighbour.
+/powtex/detector/enableEndcap none
+/powtex/detector/mantleModules 0 2
+
+# Build the geometry.
 /run/initialize
 
 # Run the Geant4 recursive geometry overlap test.

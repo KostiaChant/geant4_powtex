@@ -6,6 +6,13 @@
 /control/verbose 0
 /material/verbose 0
 /process/em/verbose 0
+
+# Parts of the detector to build (DetectorConfig.hh builds everything without these):
+# Mantle module 0 and phi sectors 0-1 of both endcaps, for quick runs.
+/powtex/detector/mantleModules 0 1
+/powtex/detector/endcapSectors both 0 2
+/run/initialize
+
 /process/list
 /process/eLoss/StepFunction 0.1 0.001 um
 

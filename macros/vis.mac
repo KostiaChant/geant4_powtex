@@ -1,5 +1,11 @@
 # x-axis: red, y-axis: green, z-axis:blue
 
+# Parts of the detector to build (DetectorConfig.hh builds everything without these):
+# Mantle module 0 and phi sectors 0-1 of both endcaps, for quick runs.
+/powtex/detector/mantleModules 0 1
+/powtex/detector/endcapSectors both 0 2
+/run/initialize
+
 # Show only neutron trajectories in all viewers
 # /vis/filtering/trajectories/create/particleFilter
 # /vis/filtering/trajectories/particleFilter-0/reset true
