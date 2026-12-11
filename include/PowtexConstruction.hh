@@ -58,10 +58,24 @@ class PowtexConstruction : public G4VUserDetectorConstruction
     /// EventAction adds this to recover the absolute sector number.
     int GetEndcapSectorFirst(EndcapDetectorBuilder::Side side) const;
 
-    /// Enable/disable the SUMO endcaps (used by PowtexDetectorMessenger).
-    /// Schedules a geometry rebuild for the next /run/beamOn when the
-    /// requested state differs from the current configuration.
+    /// Configuration the next Construct() builds (PowtexDetectorMessenger checks the
+    /// requested windows against the ring sizes in it).
+    const PowtexDetectorConfig& GetConfig() const;
+
+    // Setters for PowtexDetectorMessenger. The geometry is built by /run/initialize, so
+    // they take effect only when called before it (the commands are PreInit only).
+
+    /// Enable/disable the Mantle.
+    void SetMantleEnabled(G4bool enabled);
+
+    /// Enable/disable the SUMO endcaps.
     void SetEndcapsEnabled(G4bool frontal, G4bool rear);
+
+    /// Mantle modules to build: [first, first + count), count 0 = the whole ring.
+    void SetMantleModuleWindow(G4int first, G4int count);
+
+    /// Phi-ring slots the given endcap builds: [first, first + count), count 0 = all.
+    void SetEndcapSectorWindow(EndcapDetectorBuilder::Side side, G4int first, G4int count);
 
   private:
 
@@ -72,7 +86,7 @@ class PowtexConstruction : public G4VUserDetectorConstruction
     /// Kept for backward compatibility with earlier geometry variants.
     G4Material* fMaterial;
 
-    /// UI messenger for detector-level toggles (endcaps).
+    /// UI messenger for the /powtex/detector/ commands.
     std::unique_ptr<PowtexDetectorMessenger> messenger_;
 };
 

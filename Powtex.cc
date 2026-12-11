@@ -20,6 +20,8 @@
 
 // geant4 includes
 //
+#include "G4UIcommand.hh"
+#include "G4UIcommandStatus.hh"
 #include "G4UIdirectory.hh"
 #include "G4UImanager.hh"
 #include "G4UIExecutive.hh"
@@ -32,6 +34,32 @@
 #include "G4VGraphicsSystem.hh"
 
 namespace {
+// How to build the detector; printed when a session starts without a macro and when
+// /run/beamOn comes before /run/initialize.
+const char* const kBuildDetectorHint =
+    "Choose the parts to build with /powtex/detector/enableMantle, enableEndcap,\n"
+    "mantleModules and endcapSectors, then type /run/initialize.";
+
+// G4RunManager whose /run/beamOn before /run/initialize explains how to build the
+// detector and fails the command: a batch macro stops there (exit 1), an interactive
+// session continues.
+class PowtexRunManager : public G4RunManager
+{
+  public:
+    G4bool ConfirmBeamOnCondition() override
+    {
+      if (initializedAtLeastOnce) return G4RunManager::ConfirmBeamOnCondition();
+
+      G4ExceptionDescription msg;
+      msg << "ERROR: the detector is not built yet. " << kBuildDetectorHint
+          << "\nThen give /run/beamOn again.";
+      if (G4UIcommand* beamOn = G4UImanager::GetUIpointer()->FindCommand("/run/beamOn")) {
+        beamOn->CommandFailed(fIllegalApplicationState, msg);
+      }
+      return false;
+    }
+};
+
 void PrintUsage(const char* executableName) {
   G4cout << "Usage:\n"
          << "  " << executableName << " [macroFile] [inputDataFile] [-i] [--gui|--cli]\n"
@@ -231,7 +259,7 @@ int main(int argc,char** argv) {
 
   // Run manager
   //------------
-  G4RunManager * theRunManager = new G4RunManager;
+  G4RunManager * theRunManager = new PowtexRunManager;
   
 
   // UserInitialization classes
@@ -262,12 +290,9 @@ int main(int argc,char** argv) {
   G4VisManager* theVisManager = new G4VisExecutive;
   theVisManager->Initialize();
 
-   
-  // Initialize G4 kernel 
-  // comment this line if you use the exdrm physics list
 
- theRunManager->Initialize();
-  
+  // The G4 kernel is initialized by /run/initialize in the macro, after the
+  // /powtex/detector/ commands have chosen which parts of the detector are built.
 
   // get the pointer to the User Interface manager
   // want to be in the PreInit state of the kernel, irina
@@ -328,6 +353,7 @@ int main(int argc,char** argv) {
         G4cout << "Terminal interactive session selected."
                << " Skipping visualization macro auto-load."
                << G4endl;
+        G4cout << "The detector is not built yet. " << kBuildDetectorHint << G4endl;
       }
     }
 

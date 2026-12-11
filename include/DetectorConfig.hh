@@ -2,6 +2,10 @@
 // DetectorConfig.hh
 //
 // Configuration structures for Powtex detector geometry.
+//
+// The defaults build the full detector. The /powtex/detector/ macro commands
+// (PowtexDetectorMessenger) switch the parts on or off and choose the Mantle modules and
+// endcap sectors that are built, before /run/initialize.
 //******************************************************************************
 #ifndef DetectorConfig_h
 #define DetectorConfig_h 1
@@ -25,7 +29,7 @@ struct MantleConfig
 
   // Segment/module layout.
   G4int nM = 8;                  // segments (cassettes) per module
-  // 29 in the IDF; For visualisation/debugging use module slicing below
+  // 29 in the IDF; to build fewer, use the module window below
   G4int no_modulesM = 29;        // FULL ring: modules around the beam axis in mantle
   G4int n_stripsM = 192;         // strips per segment (mirrored around center)
   G4int n_wiresM = 16;           // wire layers per segment depth
@@ -34,10 +38,10 @@ struct MantleConfig
   /// Built modules sit exactly where they would in a full ring; geometry is unchanged.
   /// module_count == 0 means "all" (use enable_mantle to build none). Recorded module
   /// numbers (the sector of the voxel ID) are absolute, e.g, first=14, count=15 writes
-  /// sectors 14..28.
+  /// sectors 14..28. Set from a macro with /powtex/detector/mantleModules <first> <count>.
   /// MantleDetectorBuilder rejects first < 0, count < 0, or first + count > no_modulesM.
   G4int module_first = 0;
-  G4int module_count = 1;
+  G4int module_count = 0;
 
   // Distance and angular pitch.
   G4double dist_det = 800. * mm; // sample-to-segment reference distance
@@ -113,14 +117,15 @@ struct SumoConfig
   // 180 deg about y). Slot i sits at phi_start + i*phi_step; 24 x 12 deg leaves an
   // 84 deg gap. Slots 0..11 (and phi = 0) lie at x < 0 on the frontal endcap, at x > 0
   // on the rear; slots 12..23 on the opposite side.
-  G4int    n_sectors     = 2; // full ring; 1 for intra-cassette checks, 24 for production
+  G4int    n_sectors     = 24; // full ring
   G4double phi_start = -60. * deg;  ///< first phi copy angle
   G4double phi_step  =  12. * deg;  ///< step between copies
 
   /// Contiguous slice of the ring each endcap builds (independently; e.g. for figures).
   /// Built sectors sit where they would in a full ring; geometry is unchanged.
   /// sector_count_* == 0 means "all" (use enable_*_endcap to build none). Recorded sector
-  /// numbers are absolute: first=12, count=12 writes sectors 12..23.
+  /// numbers are absolute: first=12, count=12 writes sectors 12..23. Set from a macro with
+  /// /powtex/detector/endcapSectors frontal|rear|both <first> <count>.
   /// EndcapDetectorBuilder rejects first < 0, count < 0, or first + count > n_sectors.
   G4int sector_first_frontal = 0;
   G4int sector_count_frontal = 0;
