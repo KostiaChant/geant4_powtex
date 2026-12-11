@@ -8,9 +8,9 @@ Chain under test:
   numbering).
 
 The reference uses the workbook's SUMO module matrix as is, like read_headers.read_envelope;
-the build uses the nearest true rotation, which moves the voxels on purpose. So each SUMO module is
-allowed its largest corner shift between the two (read_headers.read_workbook_corners) on
-top of the table's rounding.
+the build uses the nearest true rotation, which moves the voxels on purpose. So each SUMO
+module type is allowed its largest corner shift between the two
+(read_headers.read_workbook_corners) on top of the table's rounding.
 
 Only the workbook's cell layout is imported from ods_to_workbook_header.py; the transforms
 and the trilinear centre are written out here on purpose, because a check that imports the
@@ -170,9 +170,9 @@ def main() -> int:
         failed = True
     if failed:
         print("\nFAIL: the lookup table does not match the voxel map computed here "
-              "(limit per SUMO module above)")
+              "(limit per SUMO module type above)")
     else:
-        print(f"\nPASS: all {len(table)} voxel centres match within their SUMO module's limit")
+        print(f"\nPASS: all {len(table)} voxel centres match within their SUMO module type's limit")
     return 1 if failed else 0
 
 

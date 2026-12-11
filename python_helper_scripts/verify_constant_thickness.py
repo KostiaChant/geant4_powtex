@@ -3,7 +3,7 @@
 Re-implements, in the SUMO module frame, the per-corner offset recipe that SumoVoxelGrid
 (PlaneNodeShift / WireSideShift) and EndcapDetectorBuilder (p inset gap/2 + Althick + wall_seam)
 use to grow the Al cathode, the B4C coats and the haube (Al shell + B4C lining) from the
-trilinear gas envelope. For every SUMO module and cassette it samples each wall, measures
+trilinear gas envelope. For every SUMO module type and cassette it samples each wall, measures
 its thickness along the face normal and checks the deviation from Althick / Bthick --
 the numerical check of thickness_proof.md Theorem 2.
 

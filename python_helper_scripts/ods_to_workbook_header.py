@@ -1,12 +1,12 @@
 """Generate ``include/endcap/SumoWorkbookData.hh`` directly from the CDT workbook
-``POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods``: per SUMO module the 8 local corners,
+``POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods``: per SUMO module type the 8 local corners,
 the SUMO module origin and the Xs/Ys/Zs axis points, copied unchanged (only the corner order is
 canonical, see below). ``SumoWorldCorners.cc`` turns them into world corners, with the SUMO module
 rotation made orthonormal by CLHEP's rectify().
 
 Self-contained: needs only numpy and the standard library (e.g. the ``cxx_geant4`` env).
 
-Every voxel of the endcap is an exact trilinear cell of 8 envelope corners per SUMO module (the
+Every voxel of the endcap is an exact trilinear cell of 8 envelope corners per SUMO module type (the
 sensitive volume's outer corners, "Eckpunkte" VIL..HAR). The values come from the ``Main``
 sheet only: its local corner block (orange cells) and the SUMO module frame that Main's own live
 axis-reference formulas give -- not the per-type ``Sumo{t}`` sheets, whose hand-typed corner
@@ -39,11 +39,11 @@ WORKBOOK_OUT = ROOT / "include" / "endcap" / "SumoWorkbookData.hh"
 # Canonical corner order: index = is*4 + iw*2 + ip, (is,iw,ip)=(strip,wire,plane) in {0,1}.
 CORNER_ORDER = ["VIL", "VIR", "VAL", "VAR", "HIL", "HIR", "HAL", "HAR"]
 
-# Physical cassettes per SUMO module, types 1..5 (2 anode planes per cassette).
+# Physical cassettes per SUMO module type 1..5 (2 anode planes per cassette).
 CASSETTES = [2, 3, 4, 6, 8]
 
-# Main sheet, per SUMO module: the Ortsvektor row (SUMO module origin, col O = "Punkt: (x;y;z)")
-# and the first row of the 8-row local-corner block (col A == sumo_type).
+# Main sheet, per SUMO module type: the Ortsvektor row (SUMO module origin,
+# col O = "Punkt: (x;y;z)") and the first row of the 8-row local-corner block (col A == sumo_type).
 MAIN_ORIGIN_ROW = {1: 74, 2: 75, 3: 76, 4: 77, 5: 78}
 MAIN_BLOCK_START = {1: 81, 2: 90, 3: 99, 4: 108, 5: 117}
 
@@ -134,7 +134,7 @@ def write_workbook_header(main_sheet) -> None:
     emit(f"// Regenerate with:  python python_helper_scripts/{Path(__file__).name}")
     emit(f"// Source of truth:  data/{WORKBOOK.name}")
     emit("//")
-    emit("// Workbook values from which each SUMO module (SUMO1..5) is built, copied")
+    emit("// Workbook values from which each SUMO module type (SUMO1..5) is built, copied")
     emit("// unchanged from the Main sheet (in mm). SumoWorldCorners.cc turns them into")
     emit("// the 8 world-frame sensitive-volume corners:")
     emit("//   world = Ry(+90 deg) * Rx(-90 deg) * (origin + R * local),")
@@ -155,10 +155,10 @@ def write_workbook_header(main_sheet) -> None:
     emit("")
     emit("namespace SumoWorkbookData")
     emit("{")
-    emit("  /// Cassettes per SUMO module (SUMO1..5).")
+    emit("  /// Cassettes per SUMO module type (SUMO1..5).")
     emit(f"  constexpr int kSumoCassettes[5] = {{{', '.join(str(n) for n in CASSETTES)}}};")
     emit("")
-    emit("  /// Anode planes per SUMO module (= 2 * cassettes).")
+    emit("  /// Anode planes per SUMO module type (= 2 * cassettes).")
     emit(f"  constexpr int kSumoNPlanes[5] = {{{', '.join(str(2 * n) for n in CASSETTES)}}};")
     emit("")
     frames = [read_sumo_type_frame(t, main_sheet) for t in range(1, 6)]

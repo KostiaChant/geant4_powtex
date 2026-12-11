@@ -338,7 +338,7 @@ def agreement(built: dict, recon: dict):
 
 
 def agreement_limit(raw_corners, rotated_corners, n_planes, cfg: Cfg, gap: float, typeN: int):
-    """Step 2's limit for one SUMO module [mm]: AGREE_TOL plus the largest corner
+    """Step 2's limit for one SUMO module type [mm]: AGREE_TOL plus the largest corner
     difference between its solids rebuilt from the raw-matrix corners and from the
     nearest-rotation corners. Both rebuilds have the same corner order."""
     raw = reconstruct(SumoType(raw_corners, n_planes), cfg, gap, typeN, "EF")

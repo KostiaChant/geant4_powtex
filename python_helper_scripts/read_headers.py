@@ -36,7 +36,7 @@ def _array(txt, name, shape):
 
 
 def read_workbook_corners():
-    """World corners (5, 8, 3) mm of the SUMO modules from SumoWorkbookData.hh, as
+    """World corners (5, 8, 3) mm of the SUMO module types from SumoWorkbookData.hh, as
     (raw, rotated), in the header's VIL..HAR order. `raw` uses the workbook's SUMO module
     matrix as is (not orthonormal: its axis points carry only 3 decimals); `rotated`
     uses the nearest rotation to it (numpy SVD), which agrees with the build's CLHEP
@@ -62,7 +62,7 @@ def read_workbook_corners():
 
 
 def read_envelope():
-    """The 40 sensitive-volume corners and the plane count of each SUMO module.
+    """The 40 sensitive-volume corners and the plane count of each SUMO module type.
 
     Returns (corners, n_planes): corners is the (5, 8, 3) `raw` world corners of
     read_workbook_corners(), in mm; n_planes is the 5-element kSumoNPlanes list.
@@ -81,7 +81,7 @@ class Cfg(NamedTuple):
     gas_wire_margin: float         # per-voxel half-width, wire direction
     gas_strip_margin: float        # per-voxel half-width, strip direction
     wall_seam: float               # side / front / back wall -> cap
-    cassette_gap: list[float]      # per SUMO module
+    cassette_gap: list[float]      # per SUMO module type
 
 
 def read_config() -> Cfg:
