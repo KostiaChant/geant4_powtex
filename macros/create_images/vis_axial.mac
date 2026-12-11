@@ -4,9 +4,14 @@
 # Writes data/images/powtex_axial.png (2500 px) and data/images/powtex_axial.pdf (gl2ps vector). Fires one event, so
 # it overwrites myfile_info.txt and both lookup tables.
 #
-# Sets the viewpoint only; the geometry is whatever include/DetectorConfig.hh was compiled
-# with. Framed for no_modulesM = 29, module_first = 6, module_count = 22, all 24 sectors and
-# all enable_* true (same build as vis_3q.mac).
+# Builds Mantle modules 6-27 and all 24 sectors of both endcaps (commands below), the same
+# build as vis_3q.mac.
+
+/powtex/detector/enableMantle   true
+/powtex/detector/enableEndcap   both
+/powtex/detector/mantleModules  6 22
+/powtex/detector/endcapSectors  both 0 0
+/run/initialize
 
 /control/alias image_name powtex_axial
 /control/execute macros/create_images/shared_setup.mac

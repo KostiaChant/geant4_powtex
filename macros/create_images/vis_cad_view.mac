@@ -5,9 +5,14 @@
 # Writes data/images/powtex_cad_view.png (2500 px) and data/images/powtex_cad_view.pdf (gl2ps vector). Fires one
 # event, so it overwrites myfile_info.txt and both lookup tables.
 #
-# Sets the viewpoint only; the geometry is whatever include/DetectorConfig.hh was compiled
-# with. Framed for no_modulesM = 29, module_first = 0, module_count = 17, all 24 sectors and
-# all enable_* true (same build as vis_side_view.mac).
+# Builds Mantle modules 0-16 and all 24 sectors of both endcaps (commands below), the same
+# build as vis_side_view.mac.
+
+/powtex/detector/enableMantle   true
+/powtex/detector/enableEndcap   both
+/powtex/detector/mantleModules  0 17
+/powtex/detector/endcapSectors  both 0 0
+/run/initialize
 
 /control/alias image_name powtex_cad_view
 /control/execute macros/create_images/shared_setup.mac

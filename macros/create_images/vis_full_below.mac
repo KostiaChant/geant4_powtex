@@ -5,10 +5,15 @@
 # Writes data/images/powtex_under_view_full.png (2500 px) and data/images/powtex_under_view_full.pdf (gl2ps vector).
 # Fires one event, so it overwrites myfile_info.txt and both lookup tables.
 #
-# Sets the viewpoint only; the geometry is whatever include/DetectorConfig.hh was compiled
-# with. Framed for no_modulesM = 29, module_first = 4, module_count = 22, all 24 sectors and
-# all enable_* true: this leaves a 141.4 deg opening centred on 275 deg, so the barrel forms
-# a ring around the endcap instead of hiding it.
+# Builds Mantle modules 4-25 and all 24 sectors of both endcaps (commands below): this
+# leaves a 141.4 deg opening centred on 275 deg, so the barrel forms a ring around the
+# endcap instead of hiding it.
+
+/powtex/detector/enableMantle   true
+/powtex/detector/enableEndcap   both
+/powtex/detector/mantleModules  4 22
+/powtex/detector/endcapSectors  both 0 0
+/run/initialize
 
 /control/alias image_name powtex_under_view_full
 /control/execute macros/create_images/shared_setup.mac
