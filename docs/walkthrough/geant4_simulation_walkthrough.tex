@@ -149,6 +149,7 @@ endcap/SumoVoxelGrid.hh/cc & Endcap gas voxels (trilinear cells of those corners
 endcap/SumoWorkbookData.hh & Endcap values from the CDT workbook (generated, do not edit) \\
 tracking/SteppingAction.hh/cc & Passes the alpha and $^7$Li steps in gas voxels to \code{EventAction} \\
 tracking/EventAction.hh/cc & Sums the energy deposit per gas voxel; writes one line per detected neutron \\
+tracking/EventActionMessenger.hh/cc & Macro command \code{/powtex/vis/detectedToDraw} \\
 tracking/RunAction.hh/cc & Reports which neutrons of the input file a run simulated \\
 tracking/NeutronEventInformation.hh & Links a Geant4 event to the corresponding neutron in the input file \\
 \bottomrule
@@ -958,6 +959,14 @@ deposited energy in the gas, the neutron writes no line. Otherwise
 \code{EventAction::WriteDetection} decodes the detection voxel's name and appends one line,
 and the event prints the neutron index, the number of gas voxels hit and the deposits.
 
+For drawing, a limit N can be set with the macro command
+\code{/powtex/vis/detectedToDraw N}, which \code{EventActionMessenger} defines. While N is above 0, \code{EndOfEventAction} marks
+each detected event with \code{G4EventManager::KeepTheCurrentEvent()}, so that
+\code{/vis/drawOnlyToBeKeptEvents} draws only detected neutrons, and it ends the run with a
+soft \code{G4RunManager::AbortRun(true)} after the N-th one. The count restarts at event 0 of
+every run. If the run ends with fewer detected neutrons, \code{RunAction} prints a warning.
+\file{macros/trajectories\_detected.mac} uses this for the rendered images.
+
 \subsection{Decoding the volume name}
 
 \code{WriteDetection} reads the imprint number from the name of the detection voxel's
@@ -1209,6 +1218,8 @@ Counting gas & \file{PowtexMaterialsCatalog.cc} & \code{gas\_mat\_ = \ldots} \\
 Which steps count & \file{tracking/SteppingAction.cc} & \code{UserSteppingAction()} \\
 Detection, volume names & \file{tracking/EventAction.cc} & \code{EndOfEventAction()},
   \code{WriteDetection()} \\
+Neutrons drawn in images & \file{macros/trajectories\_detected.mac} &
+  \code{/powtex/vis/detectedToDraw} \\
 Lookup table format & \file{LookupTableWriter.cc} & \code{WriteLookupTable()} \\
 Mantle voxel shape & \file{mantle/MantleVoxelGrid.cc} & \code{Build()} loop \\
 Endcap voxel shape & \file{endcap/SumoVoxelGrid.cc} & \code{Build()}, \code{LocalCorner()} \\

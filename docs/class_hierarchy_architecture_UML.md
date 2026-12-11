@@ -139,7 +139,6 @@ class PrimaryGeneratorMessenger {
   +SetNewValue(G4UIcommand* command, G4String newValue)
   -fPrimaryGenerator : PrimaryGenerator*
   -fInputFileCmd : G4UIcmdWithAString*
-  -fPowtexDirectory : G4UIdirectory*
   -fSourceDirectory : G4UIdirectory*
 }
 class SteppingAction {
@@ -152,18 +151,31 @@ class EventAction {
   +BeginOfEventAction(const G4Event*)
   +EndOfEventAction(const G4Event*)
   +AddGasStep(const G4Step*)
+  +SetDetectedToDraw(G4int n) void
+  +GetDetectedToDraw() G4int
+  +GetDetectedThisRun() G4int
   -WriteDetection(...) void
   -fVoxelVisits : map~const G4VPhysicalVolume*, VoxelVisit~
   -fno_segments : int
   -fmodule_first : int
   -fsector_first_frontal : int
   -fsector_first_rear : int
+  -fMessenger : unique_ptr~EventActionMessenger~
+  -fDetectedToDraw : G4int
+  -fDetectedThisRun : G4int
+}
+class EventActionMessenger {
+  +SetNewValue(G4UIcommand* command, G4String newValue)
+  -fEventAction : EventAction*
+  -fVisDirectory : G4UIdirectory*
+  -fDetectedToDrawCmd : G4UIcmdWithAnInteger*
 }
 class RunAction {
-  +RunAction(const PrimaryGenerator& generator)
+  +RunAction(const PrimaryGenerator& generator, const EventAction& eventAction)
   +BeginOfRunAction(const G4Run*)
   +EndOfRunAction(const G4Run*)
   -fGenerator : const PrimaryGenerator&
+  -fEventAction : const EventAction&
   -fNeutronsReadBeforeRun : G4long
 }
 class NeutronEventInformation {
@@ -268,6 +280,12 @@ class G4UIcmdWithAString {
 class G4UIdirectory {
   <<Geant4>>
 }
+class G4UIcmdWithAnInteger {
+  <<Geant4>>
+}
+class G4EventManager {
+  <<Geant4>>
+}
 
 PowtexConstruction --|> G4VUserDetectorConstruction
 MantleDetectorBuilder ..|> DetectorComponent : implements
@@ -276,6 +294,7 @@ PrimaryGeneratorAction --|> G4VUserPrimaryGeneratorAction
 PrimaryGenerator --|> G4VPrimaryGenerator
 PrimaryGeneratorMessenger --|> G4UImessenger
 PowtexDetectorMessenger --|> G4UImessenger
+EventActionMessenger --|> G4UImessenger
 SteppingAction --|> G4UserSteppingAction
 EventAction --|> G4UserEventAction
 RunAction --|> G4UserRunAction
@@ -326,7 +345,7 @@ PrimaryGeneratorAction ..> PrimaryGenerator : forwards GeneratePrimaries()
 PrimaryGeneratorAction ..> PrimaryGenerator : SetInputFilePathFromCommandLine()
 PrimaryGeneratorMessenger ..> PrimaryGenerator : SetInputFilePath()
 PrimaryGeneratorMessenger ..> G4UIcmdWithAString : defines /powtex/source/inputFile
-PrimaryGeneratorMessenger ..> G4UIdirectory : creates /powtex and /powtex/source
+PrimaryGeneratorMessenger ..> G4UIdirectory : creates /powtex/source
 PrimaryGenerator ..> G4Event : adds one neutron vertex per event
 PrimaryGenerator ..> NeutronEventInformation : attaches to the event
 
@@ -334,7 +353,13 @@ SteppingAction ..> G4Step : inspects step state
 SteppingAction ..> EventAction : AddGasStep() for alpha/7Li gas steps
 EventAction ..> PowtexConstruction : reads segment count and window starts at construction
 EventAction ..> NeutronEventInformation : reads neutron index
+EventAction *-- EventActionMessenger : owns
+EventActionMessenger ..> EventAction : SetDetectedToDraw()
+EventActionMessenger ..> G4UIcmdWithAnInteger : defines /powtex/vis/detectedToDraw
+EventActionMessenger ..> G4UIdirectory : creates /powtex/vis
+EventAction ..> G4EventManager : KeepTheCurrentEvent() while a limit is set
 RunAction ..> PrimaryGenerator : reads neutrons read, UpdateBeamOnDefault()
+RunAction ..> EventAction : warns if fewer detected neutrons than requested
 
 G4RunManager --> PowtexConstruction : SetUserInitialization()
 G4RunManager --> QGSP_BERT_HP : SetUserInitialization()
@@ -345,12 +370,14 @@ G4RunManager --> RunAction : SetUserAction()
 ```
 
 Legend:
-- Project classes: PowtexConstruction, PowtexDetectorMessenger, DetectorComponent, MantleDetectorBuilder, EndcapDetectorBuilder, PowtexMaterialsCatalog, MantleVoxelGrid, SumoVoxelGrid, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, EventAction, RunAction, NeutronEventInformation, DefineUserGas, and the configuration structs PowtexDetectorConfig, MantleConfig, SumoConfig, SumoTypeConfig (all in `DetectorConfig.hh`).
+- Project classes: PowtexConstruction, PowtexDetectorMessenger, DetectorComponent, MantleDetectorBuilder, EndcapDetectorBuilder, PowtexMaterialsCatalog, MantleVoxelGrid, SumoVoxelGrid, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, EventAction, EventActionMessenger, RunAction, NeutronEventInformation, DefineUserGas, and the configuration structs PowtexDetectorConfig, MantleConfig, SumoConfig, SumoTypeConfig (all in `DetectorConfig.hh`).
 - `Cell` and `VoxelRecord` are plain data structs: `Cell` (nested in `SumoVoxelGrid`) is the `G4GenericTrap` input: `SumoVoxelGrid` uses it for the gas voxels, `EndcapDetectorBuilder` for the walls and cathodes; the builders fill one record per voxel from the same transforms they place, and `WriteLookupTable` (a free function in `LookupTableWriter.hh`, shared by both builders) only formats them.
 - `SumoWorldCorners` is a free function, not a class; it turns the workbook's rotation matrix of each SUMO module type into a true rotation (CLHEP `rectify()`) before placing the corners; `SumoWorkbookData` is a namespace of constants in a header generated from the CDT workbook (`python_helper_scripts/ods_to_workbook_header.py`).
-- Geant4 classes: G4VUserDetectorConstruction, G4VUserPrimaryGeneratorAction, G4VPrimaryGenerator, G4UImessenger, G4UserSteppingAction, G4UserEventAction, G4UserRunAction, G4VUserEventInformation, G4RunManager, QGSP_BERT_HP, G4Event, G4Step, G4Material, G4LogicalVolume, G4AssemblyVolume, G4GenericTrap, G4UIcmdWithAString, G4UIdirectory.
+- Geant4 classes: G4VUserDetectorConstruction, G4VUserPrimaryGeneratorAction, G4VPrimaryGenerator, G4UImessenger, G4UserSteppingAction, G4UserEventAction, G4UserRunAction, G4VUserEventInformation, G4RunManager, QGSP_BERT_HP, G4Event, G4Step, G4Material, G4LogicalVolume, G4AssemblyVolume, G4GenericTrap, G4UIcmdWithAString, G4UIcmdWithAnInteger, G4UIdirectory, G4EventManager.
 - `PowtexConstruction::Construct()` creates the builders as local objects: a MantleDetectorBuilder if `enable_mantle`, and one EndcapDetectorBuilder per enabled endcap side (frontal, rear). Both implement DetectorComponent.
 - `/powtex/detector/enableEndcap frontal|rear|both|none` switches the endcaps from a macro; PowtexConstruction then rebuilds the geometry at the next `/run/beamOn`.
 - Primary input file can be set from macro command /powtex/source/inputFile or from command line --input-file/-f. The command-line path has precedence and locks out later macro overrides; the macro command then only rewinds to the first neutron.
+- `main()` in `Powtex.cc` creates the `/powtex/` command directory; each messenger creates only its own subdirectory.
+- `/powtex/vis/detectedToDraw N` (N > 0) makes EventAction keep each detected event for `/vis/drawOnlyToBeKeptEvents` and end the run after the N-th detected neutron; RunAction warns if a run ended with fewer.
 - One event is one neutron; NeutronEventInformation carries the neutron's index in the input file to EventAction.
 - EventAction reads the Mantle segment count, the first built Mantle module and the first built sector of each endcap once, at construction, to turn imprint numbers into absolute module and sector numbers.
