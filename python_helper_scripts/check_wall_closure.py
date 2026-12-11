@@ -9,7 +9,7 @@ reach the caps up to the clearance `wall_seam`; the side walls must reach the fr
 back walls with no clearance.
 
 1. Rebuild ("gas min"). Rebuild the solids from the corners computed from SumoWorkbookData.hh
-   with the workbook's SUMO type matrix as is, and the thicknesses in DetectorConfig.hh; the
+   with the workbook's SUMO module matrix as is, and the thicknesses in DetectorConfig.hh; the
    thinnest gas plane must be thicker than zero.
 
 2. Compare with the C++ ("vs built"). Compare the rebuilt solids, corner by corner, with
@@ -78,21 +78,21 @@ CORNER_TOL = 1e-5  # mm
 SAMPLES = np.linspace(0., 1., 5)  # grid positions 0, 0.25, ..., 1 where steps 1, 3, 4 measure
 
 
-# ── SUMO type coordinate frame and grid (same as SumoVoxelGrid) ───────────────────────
+# ── SUMO module coordinate frame and grid (same as SumoVoxelGrid) ─────────────────────
 # Written out here on purpose: a check that imports the code it checks proves nothing.
 class SumoType:
-    """One SUMO type: its 8 corners, and points on the grid between them.
+    """One SUMO module: its 8 corners, and points on the grid between them.
 
     Grid positions run from 0 to 1 in three directions: s steps from strip to strip (front
     face V to back face H), w from wire to wire (inner I to outer A), and p across all gas
-    planes of the SUMO type (L to R). Plane boundary P sits at p = P / n_planes. All points are
-    returned in the SUMO type's own coordinate frame.
+    planes of the SUMO module (L to R). Plane boundary P sits at p = P / n_planes. All points are
+    returned in the SUMO module's own coordinate frame.
     """
 
     def __init__(self, corners, n_planes):
         self.C = corners
         self.n_planes = n_planes
-        # SUMO type frame: origin at the centre of the 8 corners; z along the common normal of
+        # SUMO module frame: origin at the centre of the 8 corners; z along the common normal of
         # the front and back faces; y along the wire direction, made perpendicular to z.
         self.origin = corners.mean(0)
         V, H = corners[0:4].mean(0), corners[4:8].mean(0)
@@ -155,9 +155,9 @@ class SumoType:
 
 # ── Step 1a: rebuild every solid that EndcapDetectorBuilder creates ───────────────────
 def reconstruct(mod: SumoType, cfg: Cfg, gap: float, typeN: int, tag: str):
-    """Rebuild the solids of one SUMO type, the same way EndcapDetectorBuilder does.
+    """Rebuild the solids of one SUMO module, the same way EndcapDetectorBuilder does.
 
-    Returns {solid name: (8, 3) corners in the SUMO type frame}. `gap` is the type's
+    Returns {solid name: (8, 3) corners in the SUMO module frame}. `gap` is the type's
     cassette_gap, `typeN` its type 1..5, and `tag` the endcap side ("EF" or "ER").
     """
     Al, B, n_planes = cfg.Althick, cfg.Bthick, mod.n_planes
@@ -255,7 +255,7 @@ def reconstruct(mod: SumoType, cfg: Cfg, gap: float, typeN: int, tag: str):
 
 # ── Step 1b: thinnest gas plane ───────────────────────────────────────────────────────
 def thinnest_gas_plane(mod: SumoType, cfg: Cfg, gap: float):
-    """Thickness of the thinnest gas plane of one SUMO type [mm].
+    """Thickness of the thinnest gas plane of one SUMO module [mm].
 
     The two faces of gas plane P lie on the same grid line through (s, w), so their
     distance along that line is the plane's thickness there. Zero or less means the walls
@@ -279,9 +279,9 @@ def thinnest_gas_plane(mod: SumoType, cfg: Cfg, gap: float):
 
 # ── Step 2: compare with the solids the C++ actually built ────────────────────────────
 def load_dump(path: Path):
-    """Read the solid dump: {solid name: (8, 3) corners in the SUMO type frame}.
+    """Read the solid dump: {solid name: (8, 3) corners in the SUMO module frame}.
 
-    Each line holds the SUMO type, cassette, name, centre (x y z), half-length in z, and
+    Each line holds the SUMO module, cassette, name, centre (x y z), half-length in z, and
     the x, y offsets of the 8 corners from the centre. If a name appears twice, the last
     line wins.
     """
@@ -338,7 +338,7 @@ def agreement(built: dict, recon: dict):
 
 
 def agreement_limit(raw_corners, rotated_corners, n_planes, cfg: Cfg, gap: float, typeN: int):
-    """Step 2's limit for one SUMO type [mm]: AGREE_TOL plus the largest corner
+    """Step 2's limit for one SUMO module [mm]: AGREE_TOL plus the largest corner
     difference between its solids rebuilt from the raw-matrix corners and from the
     nearest-rotation corners. Both rebuilds have the same corner order."""
     raw = reconstruct(SumoType(raw_corners, n_planes), cfg, gap, typeN, "EF")
@@ -422,7 +422,7 @@ def distance_outside(p, Q):
 
 def seams(mod: SumoType, built: dict, rebuilt: dict, typeN: int, tag: str):
     """Seams between the walls and caps (step 3), and corners between the side walls and
-    the front and back walls (step 4), of one SUMO type on one endcap side [mm].
+    the front and back walls (step 4), of one SUMO module on one endcap side [mm].
 
     Returns the smallest and the largest seam, the largest distance of a sampled point
     beyond the cap's edges, the largest corner gap or overhang, and the names of the caps
@@ -492,7 +492,7 @@ def main():
         print(f"WARNING: the dump may describe an older geometry ({'; '.join(stale)}).\n"
               f"Rebuild Powtex if a header changed, then create the dump again.\n")
 
-    print(f"envelope : {WORKBOOK_HH.relative_to(ROOT)} (workbook SUMO type matrix as is)")
+    print(f"envelope : {WORKBOOK_HH.relative_to(ROOT)} (workbook SUMO module matrix as is)")
     print(f"config   : Althick={cfg.Althick:.4f}  Bthick={cfg.Bthick:.5f}  "
           f"wall_seam={cfg.wall_seam:.4f}  gas_conv_gap={cfg.gas_conv_gap:.4f}  "
           f"cassette_gap={cfg.cassette_gap}  (mm)")
@@ -506,7 +506,7 @@ def main():
     print(head)
     print("-" * len(head))
 
-    # Endcap sides found in the dump: frontal "EF" and/or rear "ER". In the SUMO type frame
+    # Endcap sides found in the dump: frontal "EF" and/or rear "ER". In the SUMO module frame
     # both sides have identical solids; they differ only in the name and the placement.
     tags = sorted({re.search(r"_([A-Z]+)_T\d+_C", name).group(1) for name in built})
     failed, compared, unmatched, not_measured = False, 0, [], []

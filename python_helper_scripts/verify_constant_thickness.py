@@ -1,9 +1,9 @@
 """Independent numerical audit of the constant-thickness endcap construction.
 
-Re-implements, in the SUMO type frame, the per-corner offset recipe that SumoVoxelGrid
+Re-implements, in the SUMO module frame, the per-corner offset recipe that SumoVoxelGrid
 (PlaneNodeShift / WireSideShift) and EndcapDetectorBuilder (p inset gap/2 + Althick + wall_seam)
 use to grow the Al cathode, the B4C coats and the haube (Al shell + B4C lining) from the
-trilinear gas envelope. For every SUMO type and cassette it samples each wall, measures
+trilinear gas envelope. For every SUMO module and cassette it samples each wall, measures
 its thickness along the face normal and checks the deviation from Althick / Bthick --
 the numerical check of thickness_proof.md Theorem 2.
 
@@ -41,7 +41,7 @@ def pair_gap(face_a, face_b, fpa=UNIT, fpb=UNIT, nsamp=7):
 
     Sampled at matched trilinear (s,w). Pass the faces' (s,w) footprints as fpa/fpb when they
     differ -- a gas voxel face spans one cell while the wall face it looks at spans the whole
-    SUMO type -- so the two faces are always evaluated at the same physical (s,w).
+    SUMO module -- so the two faces are always evaluated at the same physical (s,w).
     """
     (sa, sa1), (wa, wa1) = fpa
     (sb, sb1), (wb, wb1) = fpb
@@ -282,7 +282,7 @@ def row_tolerance(lab: str, nom: float) -> float:
     relative gate (1%) holds at any clearance.
 
     The "eps" rows (gas <-> cathode coat, gas <-> haube lining) compare faces that span
-    different areas (one voxel cell vs. the whole SUMO type), so between their corners they
+    different areas (one voxel cell vs. the whole SUMO module), so between their corners they
     cut across the slightly curved surface differently; this ~0.9 nm difference does not
     scale with the clearance. They are gated on a fixed 10 nm absolute budget, expressed
     relative to the nominal for the table; the absolute check below uses the same budget.

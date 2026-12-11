@@ -7,8 +7,8 @@ Chain under test:
   SumoVoxelGrid / EndcapDetectorBuilder -> lookup table (including its strip/wire/cassette
   numbering).
 
-The reference uses the workbook's SUMO type matrix as is, like read_headers.read_envelope; the build
-uses the nearest true rotation, which moves the voxels on purpose. So each SUMO type is
+The reference uses the workbook's SUMO module matrix as is, like read_headers.read_envelope;
+the build uses the nearest true rotation, which moves the voxels on purpose. So each SUMO module is
 allowed its largest corner shift between the two (read_headers.read_workbook_corners) on
 top of the table's rounding.
 
@@ -58,12 +58,12 @@ HEADER_CORNER_ORDER = ["VIL", "VIR", "VAL", "VAR", "HIL", "HIR", "HAL", "HAR"]
 
 
 def corners_from_workbook(sumo_type: int, main_sheet) -> dict[str, np.ndarray]:
-    """World-frame corners {name: xyz (mm)} of one SUMO type, from the Main sheet."""
+    """World-frame corners {name: xyz (mm)} of one SUMO module, from the Main sheet."""
     first_row = MAIN_BLOCK_START[sumo_type]
     origin = _parse_point(_cell(main_sheet, MAIN_ORIGIN_ROW[sumo_type], 15))
     axis_points = {_cell(main_sheet, r, 10): _parse_point(_cell(main_sheet, r, 15))
                    for r in range(first_row, first_row + 3)}
-    # SUMO type axes in the CDT frame: unit vectors from the SUMO type origin to Xs, Ys, Zs.
+    # SUMO module axes in the CDT frame: unit vectors from the SUMO module origin to Xs, Ys, Zs.
     axes = [axis_points[name] - origin for name in ("Xs", "Ys", "Zs")]
     sumo_type_to_cdt = np.column_stack([a / np.linalg.norm(a) for a in axes])
     corners = {}
@@ -74,7 +74,7 @@ def corners_from_workbook(sumo_type: int, main_sheet) -> dict[str, np.ndarray]:
 
 
 def reference_centres(corners: dict[str, np.ndarray], n_planes: int, layout) -> np.ndarray:
-    """Voxel centres [strip, wire, plane, xyz] of one SUMO type in the phi = 0 frontal sector.
+    """Voxel centres [strip, wire, plane, xyz] of one SUMO module in the phi = 0 frontal sector.
 
     Each centre is the trilinear point r(s, w, p) at the middle of its cell; s runs V -> H
     (strip), w runs I -> A (wire), p runs L -> R (plane).
@@ -170,9 +170,9 @@ def main() -> int:
         failed = True
     if failed:
         print("\nFAIL: the lookup table does not match the voxel map computed here "
-              "(limit per SUMO type above)")
+              "(limit per SUMO module above)")
     else:
-        print(f"\nPASS: all {len(table)} voxel centres match within their SUMO type's limit")
+        print(f"\nPASS: all {len(table)} voxel centres match within their SUMO module's limit")
     return 1 if failed else 0
 
 
