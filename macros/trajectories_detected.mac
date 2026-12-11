@@ -52,5 +52,5 @@
 /vis/modeling/trajectories/drawByParticleID-0/default/setLineWidth 4
 
 /vis/drawOnlyToBeKeptEvents
-/powtex/vis/detectedToDraw 50
+/powtex/vis/detectedToDraw 10
 /run/beamOn
