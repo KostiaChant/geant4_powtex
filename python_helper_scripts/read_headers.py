@@ -87,7 +87,7 @@ class Cfg(NamedTuple):
 def read_config() -> Cfg:
     """SumoConfig's material thicknesses, clearances and per-type cassette gaps, in mm."""
     txt = CONFIG_HH.read_text()
-    # Thicknesses must come from SumoConfig -- MantelConfig declares the same names.
+    # Thicknesses must come from SumoConfig -- MantleConfig declares the same names.
     sumo = txt[txt.index("struct SumoConfig"):]
 
     def scalar(name):

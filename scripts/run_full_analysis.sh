@@ -7,7 +7,7 @@ set -e  # Exit on error
 # Output files of Powtex; same paths as include/PowtexShared.hh
 INTERMEDIATE_DIR="data/intermediate_files"
 HITS_FILE="$INTERMEDIATE_DIR/myfile_info.txt"
-MANTEL_LOOKUP_FILE="$INTERMEDIATE_DIR/MantelLookupTablePowtex.txt"
+MANTLE_LOOKUP_FILE="$INTERMEDIATE_DIR/MantleLookupTablePowtex.txt"
 SUMO_LOOKUP_FILE="$INTERMEDIATE_DIR/SumoLookupTablePowtex.txt"
 # Output files of the ROOT macros in analysis/; same paths as analysis/AnalysisHelpers.h
 OUTPUT_DIR="data/output"
@@ -99,9 +99,9 @@ else
 fi
 echo ""
 
-# Step 3: Build the voxel lookup table (Mantel and endcaps, whichever are enabled)
+# Step 3: Build the voxel lookup table (Mantle and endcaps, whichever are enabled)
 echo "Step 3/5: Building voxel lookup table..."
-if [ -f "$MANTEL_LOOKUP_FILE" ] || [ -f "$SUMO_LOOKUP_FILE" ]; then
+if [ -f "$MANTLE_LOOKUP_FILE" ] || [ -f "$SUMO_LOOKUP_FILE" ]; then
     root -l -b -q 'analysis/ReadLookupTables.C()'
     if [ $? -eq 0 ] && [ -f "$LOOKUP_ROOT_FILE" ]; then
         echo "  ✓ Lookup table created successfully ($LOOKUP_ROOT_FILE)"

@@ -8,13 +8,13 @@ The analysis workflow converts raw Geant4 simulation output into calibrated phys
 
 ## Analysis Pipeline
 
-The simulation can have the Mantel detector, either SUMO endcap (frontal/rear), or any
-combination enabled (`PowtexDetectorConfig` in `include/DetectorConfig.hh`). The Mantel and the
+The simulation can have the Mantle detector, either SUMO endcap (frontal/rear), or any
+combination enabled (`PowtexDetectorConfig` in `include/DetectorConfig.hh`). The Mantle and the
 endcaps write separate lookup tables with the same columns. One macro reads both into one tree.
 If detector was disabled, the missing lookup table will be skipped rather than treated as an error
 
 Every voxel is described by a unique 11-digit **voxel ID**: `D T SE C P STR WI` (detector, type, sector,
-cassette, plane, strip, wire), the same for the Mantel and the endcaps. The ID, its fields and where
+cassette, plane, strip, wire), the same for the Mantle and the endcaps. The ID, its fields and where
 each numbering starts are described in [docs/voxel_numbering.md](../docs/voxel_numbering.md).
 
 ```
@@ -22,7 +22,7 @@ Geant4 Simulation (Powtex)
          ↓
 data/intermediate_files/myfile_info.txt                     →  [1]  CreatePowtexTree.C     →  data/output/powtex.root
          ↓
-data/intermediate_files/MantelLookupTablePowtex.txt
+data/intermediate_files/MantleLookupTablePowtex.txt
 data/intermediate_files/SumoLookupTablePowtex.txt           →  [2]  ReadLookupTables.C     →  data/output/powtex_lookup.root
          ↓
 data/output/powtex.root + data/output/powtex_lookup.root    →  [3]  ComputeScattering.C    →  data/output/powtex.root (adds tree powtex_new) + data/output/powtex_new_cal.root
@@ -50,14 +50,14 @@ root -l -q 'analysis/CreatePowtexTree.C()'
 - `step_no`: step number of the reaction product at its first step in the detection voxel
 - `coat`: Event origin (10=cathode, 20=housing)
 - `id`: voxel ID (11 digits, [docs/voxel_numbering.md](../docs/voxel_numbering.md))
-- `detector`: 7=Mantel, 8=frontal endcap, 9=rear endcap
-- `type`: 0 for the Mantel, SUMO type 1-5 on the endcaps
-- `sector`: position around the beam (Mantel module 0-28, endcap phi sector 0-23)
-- `cassette`: Mantel segment 0-7; endcap cassette 0 … (cassettes − 1), where SUMO types 1-5
+- `detector`: 7=Mantle, 8=frontal endcap, 9=rear endcap
+- `type`: 0 for the Mantle, SUMO type 1-5 on the endcaps
+- `sector`: position around the beam (Mantle module 0-28, endcap phi sector 0-23)
+- `cassette`: Mantle segment 0-7; endcap cassette 0 … (cassettes − 1), where SUMO types 1-5
   have 2, 3, 4, 6, 8 cassettes
 - `plane`: cathode side 0/1 (both detectors)
-- `strip`: Mantel 0-191 (along the beam, scattering angle 2θ), endcaps 0-15 (depth)
-- `wire`: Mantel 0-15 (depth), endcaps 0-15 (across the SUMO type, scattering angle 2θ)
+- `strip`: Mantle 0-191 (along the beam, scattering angle 2θ), endcaps 0-15 (depth)
+- `wire`: Mantle 0-15 (depth), endcaps 0-15 (across the SUMO type, scattering angle 2θ)
 - `energy`: Energy deposited by the alpha and 7Li in the detection voxel (MeV)
 - `weight`: Neutron weight (probability)
 - `posx, posy, posz`: End point of the reaction product's first step in the detection voxel (mm)
@@ -67,10 +67,10 @@ root -l -q 'analysis/CreatePowtexTree.C()'
 
 ### 2. ReadLookupTables.C
 
-**Purpose**: Reads the voxel-centre lookup tables of the Mantel and of the endcaps into one tree,
+**Purpose**: Reads the voxel-centre lookup tables of the Mantle and of the endcaps into one tree,
 indexed by the voxel ID.
 
-**Input**: `data/intermediate_files/MantelLookupTablePowtex.txt` (written when the Mantel is
+**Input**: `data/intermediate_files/MantleLookupTablePowtex.txt` (written when the Mantle is
 enabled) and `data/intermediate_files/SumoLookupTablePowtex.txt` (written when at least one
 endcap is enabled; both endcaps share it). A missing file is skipped.
 
@@ -89,7 +89,7 @@ centre in mm); the tree has one branch per column.
 
 ### 3. ComputeScattering.C
 
-**Purpose**: Main physics analysis pipeline - processes raw events (Mantel and/or endcap) and
+**Purpose**: Main physics analysis pipeline - processes raw events (Mantle and/or endcap) and
 calculates scattering observables.
 
 **Input**:
@@ -141,7 +141,7 @@ root -l -q 'analysis/ComputeScattering.C()'
 ### 4. ExportDetections.C
 
 **Purpose**: Exports processed ROOT data to CSV format for external analysis. No detector-specific
-logic — it dumps whatever combination of Mantel/endcap events is in `powtex_new`.
+logic — it dumps whatever combination of Mantle/endcap events is in `powtex_new`.
 
 **Input**:
 - `data/output/powtex.root` (`powtex_new` tree)
@@ -155,7 +155,7 @@ root -l -q 'analysis/ExportDetections.C()'
 ```
 
 **CSV columns**:
-- detector (`mantel`, `endcap_front`, `endcap_rear`)
+- detector (`mantle`, `endcap_front`, `endcap_rear`)
 - voxel_id (voxel ID)
 - tof [ns]
 - lambda [Å]
@@ -170,9 +170,9 @@ root -l -q 'analysis/ExportDetections.C()'
 
 **Purpose**: Jupyter notebook for 3D visualization of `data/output/detections.csv` — not part of
 `run_full_analysis.sh`, run manually for exploratory plots. Colors/labels points by detector type
-(`detector` column) using a fixed color per detector (Mantel/Frontal/Rear), so it works whether one,
+(`detector` column) using a fixed color per detector (Mantle/Frontal/Rear), so it works whether one,
 two, or all three detector types are present, and reports which are absent. Also breaks down the
-actual-vs-voxel-center distance statistics per detector type, since Mantel and the SUMO endcaps
+actual-vs-voxel-center distance statistics per detector type, since Mantle and the SUMO endcaps
 have different voxel geometries.
 
 ---
@@ -197,7 +197,7 @@ This runs all steps automatically; the output files are written to `data/output/
 # 2. Convert to ROOT
 root -l -q 'analysis/CreatePowtexTree.C()'
 
-# 3. Build the voxel lookup table (Mantel and endcaps)
+# 3. Build the voxel lookup table (Mantle and endcaps)
 root -l -q 'analysis/ReadLookupTables.C()'
 
 # 4. Run physics analysis
@@ -242,7 +242,7 @@ tree->Draw("ntof>>h(1000,0,5e7)", "cweight", "hist");
 tree->Draw("nposy:nposx>>h", "nweight", "colz");
 tree->Draw("nposz:nposx>>h", "nweight", "colz");
 
-// Restrict to one detector: ndetector 7=Mantel, 8=Frontal Endcap, 9=Rear Endcap
+// Restrict to one detector: ndetector 7=Mantle, 8=Frontal Endcap, 9=Rear Endcap
 tree->Draw("d_spacing_c>>h(3500,0,7)", "cweight*(ndetector==8)", "hist");
 
 // d-spacing in a 2theta window around 90 degrees
@@ -276,7 +276,7 @@ fit function is not drawn.
 | Step | Input Files | Script | Output Files | Purpose |
 |------|-------------|--------|--------------|---------|
 | 1 | data/intermediate_files/myfile_info.txt | CreatePowtexTree.C | powtex.root | Raw data → ROOT |
-| 2 | data/intermediate_files/MantelLookupTablePowtex.txt, SumoLookupTablePowtex.txt | ReadLookupTables.C | powtex_lookup.root | Voxel centre coordinates, by voxel ID |
+| 2 | data/intermediate_files/MantleLookupTablePowtex.txt, SumoLookupTablePowtex.txt | ReadLookupTables.C | powtex_lookup.root | Voxel centre coordinates, by voxel ID |
 | 3 | data/output/powtex.root, powtex_lookup.root | ComputeScattering.C | powtex.root (tree powtex_new), powtex_new_cal.root | Physics analysis |
 | 4 | data/output/powtex.root (tree powtex_new), powtex_new_cal.root | ExportDetections.C | detections.csv | Export to text |
 
@@ -324,7 +324,7 @@ d_spacing = λ / (2 * sin(twotheta/2))
 - No double-counting removal is needed: each line of `myfile_info.txt` is one detected neutron
 - The lookup table provides the voxel centre coordinates, i.e. the position a real detector would
   report; the `_c` quantities therefore show the resolution the voxel size allows
-- Mantel (`enable_mantel`), frontal endcap (`enable_frontal_endcap`), and rear endcap
+- Mantle (`enable_mantle`), frontal endcap (`enable_frontal_endcap`), and rear endcap
   (`enable_rear_endcap`) can each be enabled or disabled independently in
   `include/DetectorConfig.hh`. The analysis pipeline handles every combination gracefully —
   a disabled detector's lookup table is skipped rather than failing, and its
@@ -356,9 +356,9 @@ d_spacing = λ / (2 * sin(twotheta/2))
 **Error: "File not found"**
 - Ensure you're running from the project root directory
 - Check that Geant4 simulation completed successfully
-- Verify `data/intermediate_files/myfile_info.txt` exists; `data/intermediate_files/MantelLookupTablePowtex.txt` and
+- Verify `data/intermediate_files/myfile_info.txt` exists; `data/intermediate_files/MantleLookupTablePowtex.txt` and
   `data/intermediate_files/SumoLookupTablePowtex.txt` are
-  only expected if the corresponding detector (Mantel / an endcap) is enabled in
+  only expected if the corresponding detector (Mantle / an endcap) is enabled in
   `DetectorConfig.hh` — their absence is not an error by itself
 
 **"Couldn't open file ... (detector disabled?), skipped" printed by ReadLookupTables.C**

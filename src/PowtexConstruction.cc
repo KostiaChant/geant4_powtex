@@ -11,7 +11,7 @@
 #include "PowtexConstruction.hh"
 
 #include "DetectorComponent.hh"
-#include "mantel/MantelDetectorBuilder.hh"
+#include "mantle/MantleDetectorBuilder.hh"
 #include "endcap/EndcapDetectorBuilder.hh"
 #include "PowtexDetectorMessenger.hh"
 #include "PowtexMaterialsCatalog.hh"
@@ -48,7 +48,7 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
   // Lookup tables are appended to by the builders; clear them here so a
   // geometry rebuild (e.g. after /powtex/detector/enableEndcap) starts fresh
   // and does not duplicate rows.  Powtex.cc also clears them at startup.
-  std::remove(PowtexDetectorIds::kMantelLookupTableFile.c_str());
+  std::remove(PowtexDetectorIds::kMantleLookupTableFile.c_str());
   std::remove(PowtexDetectorIds::kSumoLookupTableFile.c_str());
   // Same for the optional endcap solid dump (see EndcapDetectorBuilder), so it
   // always holds exactly the last geometry build.
@@ -74,9 +74,9 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
   // POWTEX CAD figure (kammer_mit_wechsler-1.jpg). B4C has the same colour in
   // both detectors. The renderer shades by scaling R, G, B together (up to ~5x), so
   // colours that differ only in lightness merge: the two haube greens therefore differ
-  // in hue (Mantel warm yellow-green, endcaps cool sea green, 64 deg apart).
-  G4Colour shield_blue(0.12, 0.41, 0.76);        // boron shielding, Mantel outer face
-  G4Colour haube_green_mantel(0.58, 0.84, 0.45); // aluminium haube, Mantel — yellow-green
+  // in hue (Mantle warm yellow-green, endcaps cool sea green, 64 deg apart).
+  G4Colour shield_blue(0.12, 0.41, 0.76);        // boron shielding, Mantle outer face
+  G4Colour haube_green_mantle(0.58, 0.84, 0.45); // aluminium haube, Mantle — yellow-green
   G4Colour converter_bronze(0.66, 0.45, 0.22);   // B4C converter, both detectors
   G4Colour haube_green_endcap(0.23, 0.61, 0.37); // aluminium haube, endcaps — sea green
   G4Colour cathode_bone(0.86, 0.86, 0.83);       // aluminium cathode substrate, endcap
@@ -108,21 +108,21 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
 
   std::vector<std::unique_ptr<DetectorComponent>> components;
 
-  if (config_.enable_mantel) {
+  if (config_.enable_mantle) {
     // gas_top_left, gas_bottom_left, gas_top_right, gas_bottom_right,
     // haube, converter, shield
-    MantelVisualization mantel_vis{
+    MantleVisualization mantle_vis{
         gas_sage,
         gas_wheat,
         gas_slate,
         gas_mauve,
-        haube_green_mantel,
+        haube_green_mantle,
         converter_bronze,
         shield_blue,
     };
 
     components.emplace_back(
-        std::make_unique<MantelDetectorBuilder>(config_.mantel, materials, mantel_vis));
+        std::make_unique<MantleDetectorBuilder>(config_.mantle, materials, mantle_vis));
   }
 
   if (config_.enable_frontal_endcap || config_.enable_rear_endcap) {
@@ -150,12 +150,12 @@ G4VPhysicalVolume* PowtexConstruction::Construct()
 
 int PowtexConstruction::GetNoSegments() const
 {
-  return config_.mantel.nM;
+  return config_.mantle.nM;
 }
 
-int PowtexConstruction::GetMantelModuleFirst() const
+int PowtexConstruction::GetMantleModuleFirst() const
 {
-  return config_.mantel.module_first;
+  return config_.mantle.module_first;
 }
 
 int PowtexConstruction::GetEndcapSectorFirst(EndcapDetectorBuilder::Side side) const

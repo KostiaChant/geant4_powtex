@@ -6,9 +6,9 @@ This folder contains architecture diagrams and geometry notes for the POWTEX Gea
 
 1. simulation_data_flow.md
 - Purpose: User-friendly overview of simulation control flow and data flow.
-- Focus: How main setup, detector construction (Mantel and both endcaps), primary generation, messenger command routing, and output files connect.
+- Focus: How main setup, detector construction (Mantle and both endcaps), primary generation, messenger command routing, and output files connect.
 - Primary-generation note: Includes both command-line input-file setup and macro command routing via messenger.
-- Detector note: Shows the `/powtex/detector/enableEndcap` macro command and the three output files (hits, Mantel lookup table, endcap lookup table).
+- Detector note: Shows the `/powtex/detector/enableEndcap` macro command and the three output files (hits, Mantle lookup table, endcap lookup table).
 - UI note: Shows interactive session selection flags (--gui/--cli/-i) feeding into the Geant4 UI session.
 
 2. class_hierarchy_architecture_UML.md
@@ -34,7 +34,7 @@ This folder contains architecture diagrams and geometry notes for the POWTEX Gea
 
 6. geant4_simulation_walkthrough.pdf
 - Purpose: Step-by-step walkthrough of the Geant4 simulation code (detector construction, hit recording, output files), as a LaTeX-generated document with figures.
-- Focus: Materials, configuration, Mantel shells, gas voxels, assembly and placement, lookup tables, hit recording, and a short endcap overview that points to endcap_geometry.md.
+- Focus: Materials, configuration, Mantle shells, gas voxels, assembly and placement, lookup tables, hit recording, and a short endcap overview that points to endcap_geometry.md.
 - Source: `walkthrough/geant4_simulation_walkthrough.tex` and the figures in `walkthrough/figs/*.svg`; rebuild the PDF with `walkthrough/build.sh` (needs `pdflatex` from TeX Live and `rsvg-convert` from the `cxx_geant4` environment which gets installed because `root` depends on `librsvg`).
 
 ## Visual conventions

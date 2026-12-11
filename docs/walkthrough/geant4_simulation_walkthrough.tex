@@ -28,7 +28,7 @@
 \renewcommand{\floatpagefraction}{0.75}
 
 % ---------------------------------------------------------------- colours
-\definecolor{mantelblue}{HTML}{2F6FB5}
+\definecolor{mantleblue}{HTML}{2F6FB5}
 \definecolor{endcapgreen}{HTML}{2E8B57}
 \definecolor{codebg}{HTML}{F5F6F8}
 \definecolor{codeframe}{HTML}{D5D9DF}
@@ -41,7 +41,7 @@
 % ---------------------------------------------------------------- layout
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.55em}
-\titleformat{\section}{\Large\bfseries\color{mantelblue}}{\thesection}{0.8em}{}
+\titleformat{\section}{\Large\bfseries\color{mantleblue}}{\thesection}{0.8em}{}
 \titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.8em}{}
 \titlespacing*{\section}{0pt}{1.6em}{0.6em}
 \titlespacing*{\subsection}{0pt}{1.2em}{0.3em}
@@ -92,18 +92,18 @@
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 
 \hypersetup{pdftitle={POWTEX Geant4 Simulation Walkthrough},
-            pdfsubject={Geant4 simulation of the POWTEX Mantel and endcap detectors}}
+            pdfsubject={Geant4 simulation of the POWTEX Mantle and endcap detectors}}
 
 % ====================================================================
 \begin{document}
 
 \begin{titlepage}
   \vspace*{5cm}
-  {\Huge\bfseries\color{mantelblue} POWTEX Geant4 Simulation\par}
+  {\Huge\bfseries\color{mantleblue} POWTEX Geant4 Simulation\par}
   \vspace{0.4cm}
   {\LARGE A walkthrough of the code\par}
   \vspace{1.2cm}
-  {\large How the Mantel (Jalousie) detector and the two SUMO endcaps are built:
+  {\large How the Mantle (Jalousie) detector and the two SUMO endcaps are built:
   materials, configuration, nested shells, gas voxels, assemblies and placement,
   the lookup tables that link geometry and analysis, and hit recording.\par}
   \vfill
@@ -118,7 +118,7 @@
 \section{Overview}
 
 This document follows the code that builds the POWTEX detector in Geant4, step by step.
-It covers the materials, the configuration, the Mantel geometry (shells, gas voxels,
+It covers the materials, the configuration, the Mantle geometry (shells, gas voxels,
 assembly and placement), the lookup tables that connect geometry to analysis, hit
 recording, and a short overview of the endcaps. The endcap geometry itself is described in
 \file{docs/endcap\_geometry.md}.
@@ -141,8 +141,8 @@ DetectorConfig.hh & Geometry parameters (structs) \\
 PowtexShared.hh & Detector IDs, volume-name tags, output file paths, voxel ID; plain C++, also
   included by the ROOT macros \\
 LookupTableWriter.hh/cc & \code{WriteLookupTable()}: writes both lookup tables from \code{VoxelRecord} rows \\
-mantel/MantelDetectorBuilder.hh/cc & Mantel geometry and its lookup-table rows \\
-mantel/MantelVoxelGrid.hh/cc & Mantel gas voxel logical volumes \\
+mantle/MantleDetectorBuilder.hh/cc & Mantle geometry and its lookup-table rows \\
+mantle/MantleVoxelGrid.hh/cc & Mantle gas voxel logical volumes \\
 endcap/EndcapDetectorBuilder.hh/cc & One SUMO endcap (frontal or rear): cathodes, walls, placement \\
 endcap/SumoWorldCorners.hh/cc & Function returning the 8 world-frame corners of a SUMO type \\
 endcap/SumoVoxelGrid.hh/cc & Endcap gas voxels (trilinear cells of those corners) \\
@@ -200,13 +200,13 @@ Figure~\ref{fig:classes} shows the classes and how they relate.
   \item \code{PowtexConstruction} (\code{G4VUserDetectorConstruction}) holds the
     \code{PowtexDetectorConfig}, owns the \code{PowtexDetectorMessenger}, and creates the
     builders.
-  \item \code{MantelDetectorBuilder} builds the whole Mantel. It uses
-    \code{MantelVoxelGrid} (a 2-D \code{[strip][wire]} grid of gas logical volumes per
+  \item \code{MantleDetectorBuilder} builds the whole Mantle. It uses
+    \code{MantleVoxelGrid} (a 2-D \code{[strip][wire]} grid of gas logical volumes per
     quadrant) and \code{WriteLookupTable()} (formats \code{VoxelRecord} rows; shared with the endcaps).
   \item \code{EndcapDetectorBuilder} builds one SUMO endcap. It uses the function
     \code{SumoWorldCorners()} (corners from \file{SumoWorkbookData.hh}),
     \code{SumoVoxelGrid} (gas voxels of one SUMO type, \code{[cassette][strip][wire][side]})
-    and \code{WriteLookupTable()} (the same function as for the Mantel).
+    and \code{WriteLookupTable()} (the same function as for the Mantle).
   \item \code{PrimaryGeneratorAction}, \code{PrimaryGenerator} and
     \code{PrimaryGeneratorMessenger} read the VITESS neutron file, one neutron per event,
     and attach a \code{NeutronEventInformation} with the neutron's index to each event.
@@ -239,12 +239,12 @@ World() & \code{"Galactic"} vacuum: $10^{-25}$\,g/cm$^3$, 2.73\,K, $3\times10^{-
 Gas() & \code{"Ar\_CO2"}: 80\,\% Ar, 20\,\% CO$_2$ by mass, 293\,K, 1\,atm; the counting gas \\
 Converter() & \code{"BoronCarbide"}: enriched B$_4$C (98\,\% $^{10}$B), 2.34\,g/cm$^3$ \\
 Haube() & \code{"Al5083"}: Al 95.6\,\%, Mg 4\,\%, Mn 0.4\,\% by mass, 2.65\,g/cm$^3$; housing and cathode substrate \\
-NonConverter() & \code{"G4\_BORON\_CARBIDE"} (natural boron): shield at the back of the Mantel \\
+NonConverter() & \code{"G4\_BORON\_CARBIDE"} (natural boron): shield at the back of the Mantle \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-Both builders use the same materials. Only the Mantel has the shield; the endcap uses
+Both builders use the same materials. Only the Mantle has the shield; the endcap uses
 \code{Gas()}, \code{Haube()} (housing and cathode substrate) and \code{Converter()}.
 \code{Build()} also defines materials that are not used at present (pure $^{10}$B, the alloys
 Al4046 and Al6061T6, and CF$_4$), kept for studies.
@@ -312,9 +312,9 @@ is \code{/powtex/detector/enableEndcap frontal|rear|both|none}.
 \toprule
 \normalfont\bfseries Struct & \bfseries Contents \\
 \midrule
-PowtexDetectorConfig & Top level: \code{mantel}, \code{sumo}, \code{enable\_mantel},
+PowtexDetectorConfig & Top level: \code{mantle}, \code{sumo}, \code{enable\_mantle},
   \code{enable\_frontal\_endcap}, \code{enable\_rear\_endcap} \\
-MantelConfig & Mantel geometry (below) \\
+MantleConfig & Mantle geometry (below) \\
 SumoConfig & Endcap: thicknesses, \code{n\_strips}/\code{n\_wires}, five 1\,\textmu m
   clearances, phi tiling, sector windows, \code{types[5]} \\
 SumoTypeConfig & One SUMO type: \code{N}, \code{cassettes}, \code{n\_planes},
@@ -324,12 +324,12 @@ SumoTypeConfig & One SUMO type: \code{N}, \code{cassettes}, \code{n\_planes},
 \end{center}
 
 It includes \file{PowtexShared.hh}, which defines the namespace \code{PowtexDetectorIds}: the
-detector IDs (Mantel 7, frontal endcap 8, rear endcap 9), the name tags
+detector IDs (Mantle 7, frontal endcap 8, rear endcap 9), the name tags
 \code{MA}/\code{EF}/\code{ER}, the paths of the three output files and the voxel ID
 (\file{docs/voxel\_numbering.md}). It is plain C++, so the ROOT macros include it too.
 
 \begin{lstlisting}
-struct MantelConfig
+struct MantleConfig
 {
   // Material thicknesses
   G4double Bthick  = 1.1 * um;      // 10B4C converter, normal to the surface
@@ -368,7 +368,7 @@ this document refer to the full detector (29 modules, 24 sectors per endcap) unl
 otherwise. Check the header before quoting numbers from a run.
 \end{note}
 
-\subsection{Mantel numbers}
+\subsection{Mantle numbers}
 
 \begin{center}
 \small
@@ -399,7 +399,7 @@ error if the window does not fit into the ring. The endcaps have the same mechan
 their sectors (\code{sector\_first\_*}, \code{sector\_count\_*}).
 
 % ====================================================================
-\section{Mantel segment: nested trapezoids}
+\section{Mantle segment: nested trapezoids}
 
 \subsection{The \texttt{G4Trd} solid}
 
@@ -411,14 +411,14 @@ from one end face to the other (Figure~\ref{fig:trd}). The constructor takes hal
   \centering
   \includegraphics[width=0.72\linewidth]{g4trd-primer}
   \caption{\code{G4Trd}: the face at $-dz$ measures $2dx_1\times2dy_1$, the face at $+dz$
-  measures $2dx_2\times2dy_2$. In the Mantel, $x$ is the segment thickness, $y$ the segment
+  measures $2dx_2\times2dy_2$. In the Mantle, $x$ is the segment thickness, $y$ the segment
   height (along the beam), and $z$ the depth away from the sample.}
   \label{fig:trd}
 \end{figure}
 
 \subsection{Layers of a segment}
 
-Figure~\ref{fig:shells-mantel} shows two cuts through one segment. From outside to inside:
+Figure~\ref{fig:shells-mantle} shows two cuts through one segment. From outside to inside:
 the aluminium housing (haube), its B$_4$C lining, the gas, and in the middle the cathode, an
 aluminium sheet coated with B$_4$C on both faces. A block of natural B$_4$C sits behind the
 outer face.
@@ -474,16 +474,16 @@ these regions:
   each with its own cap walls.
 \end{itemize}
 The endcap has no shield. Its strips divide the depth and its wires the radial width; in the
-Mantel, the wires divide the depth and the strips the height.
+Mantle, the wires divide the depth and the strips the height.
 
 \begin{figure}[!p]
   \centering
   \begin{subfigure}{\linewidth}
     \centering
-    \includegraphics[width=0.92\linewidth]{mantel-nested-shells}
-    \caption{Mantel segment. Left: cut perpendicular to the beam axis, through one strip.
+    \includegraphics[width=0.92\linewidth]{mantle-nested-shells}
+    \caption{Mantle segment. Left: cut perpendicular to the beam axis, through one strip.
     Right: cut through gas bank T, parallel to the cathode.}
-    \label{fig:shells-mantel}
+    \label{fig:shells-mantle}
   \end{subfigure}
 
   \vspace{4mm}
@@ -494,7 +494,7 @@ Mantel, the wires divide the depth and the strips the height.
     at the middle wire. Right: cut through gas side P0, parallel to the cathode.}
     \label{fig:shells-endcap}
   \end{subfigure}
-  \caption{Layers of a Mantel segment and of an endcap cassette as built in Geant4. Hatched:
+  \caption{Layers of a Mantle segment and of an endcap cassette as built in Geant4. Hatched:
   vacuum (world material) inside the housing. Not to scale: layer thicknesses and gaps are
   exaggerated; the true sizes are in the text.}
   \label{fig:shells}
@@ -502,7 +502,7 @@ Mantel, the wires divide the depth and the strips the height.
 
 \subsection{Dimensions}
 
-The outer dimensions of the haube are fixed in \file{MantelDetectorBuilder.cc}
+The outer dimensions of the haube are fixed in \file{MantleDetectorBuilder.cc}
 (half-lengths):
 
 \begin{lstlisting}
@@ -556,7 +556,7 @@ G4LogicalVolume* logicTrdB =
 \end{lstlisting}
 
 % ====================================================================
-\section{Mantel gas voxels (\texttt{MantelVoxelGrid})}
+\section{Mantle gas voxels (\texttt{MantleVoxelGrid})}
 \label{sec:voxels}
 
 \subsection{Grid and quadrants}
@@ -577,7 +577,7 @@ strips, along the depth they follow the wire layers (Figure~\ref{fig:grid}).
   \label{fig:grid}
 \end{figure}
 
-One \code{MantelVoxelGrid} is built per segment template, with
+One \code{MantleVoxelGrid} is built per segment template, with
 \code{strip\_count\_half} $= \code{n\_stripsM}/2 = 96$ and \code{wire\_count}
 $= \code{n\_wiresM} = 16$. It creates $4\times96\times16 = 6\,144$ logical volumes, stored in
 four 2-D arrays indexed by half-strip $i$ (1 at the segment centre, 96 at its edge) and
@@ -625,7 +625,7 @@ therefore not \code{GLy} thick: a T voxel is $\code{GLy}+\code{CathSubstrX1}$, a
 another \code{Bthick} more.
 
 % ====================================================================
-\section{Assembly and placement of the Mantel}
+\section{Assembly and placement of the Mantle}
 
 \subsection{Rotations}
 
@@ -733,7 +733,7 @@ perpendicular to the beam gives:
 \end{tabular}
 \smallskip
 
-\file{macros/check\_mantel\_overlaps.mac} agrees: no overlaps at 0.4\,mm; at 0.2\,mm,
+\file{macros/check\_mantle\_overlaps.mac} agrees: no overlaps at 0.4\,mm; at 0.2\,mm,
 48--50\,\textmu m \code{Haube\_MA}/\code{Shielding\_MA} overlaps and 29\,\textmu m
 shield/shield overlaps. A true 0.4\,mm gap at $-10^\circ$ tilt would need a pitch of
 $1.27396^\circ$.
@@ -793,9 +793,9 @@ each nested segment assembly. The counter starts at zero however narrow the wind
   \centering
   \includegraphics[width=0.95\linewidth]{imprint-naming}
   \caption{How a gas voxel's physical volume name, created by
-  \code{G4AssemblyVolume::MakeImprint}, is decoded. Top: Mantel. Bottom: endcap. On both, the
+  \code{G4AssemblyVolume::MakeImprint}, is decoded. Top: Mantle. Bottom: endcap. On both, the
   logical volume name carries the voxel's address; the imprint number gives the module and
-  segment (Mantel) or the sector (endcap).}
+  segment (Mantle) or the sector (endcap).}
   \label{fig:naming}
 \end{figure}
 
@@ -809,7 +809,7 @@ built, the builder multiplies the stored transforms in the same order as
 \]
 and takes the translation. The table therefore cannot describe a voxel anywhere other than
 where one was placed. \code{WriteLookupTable()} only formats these
-\code{VoxelRecord} rows into \file{data/intermediate\_files/MantelLookupTablePowtex.txt}:
+\code{VoxelRecord} rows into \file{data/intermediate\_files/MantleLookupTablePowtex.txt}:
 
 \begin{lstlisting}[style=plain]
      id      detector type sector cassette plane strip wire     x          y          z
@@ -817,7 +817,7 @@ where one was placed. \code{WriteLookupTable()} only formats these
 \end{lstlisting}
 
 \code{id} is the 11-digit voxel ID made of the next seven columns
-(\file{docs/voxel\_numbering.md}). \code{type} is 0 for the Mantel; \code{sector} is the
+(\file{docs/voxel\_numbering.md}). \code{type} is 0 for the Mantle; \code{sector} is the
 module (0 to \code{no\_modulesM}$-1$, absolute whatever window is built), \code{cassette} the
 segment (0--7); \code{plane} (cathode side 0 or 1), \code{strip} (0--191) and \code{wire}
 (0--15) are the \code{P}, \code{S} and \code{W} of the voxel's name; $x, y, z$ are in mm with
@@ -835,7 +835,7 @@ appends.
 \section{Endcap (SUMO) construction}
 \label{sec:endcap}
 
-The two endcaps close the Mantel cylinder at both ends of the beam axis. Each is built by its
+The two endcaps close the Mantle cylinder at both ends of the beam axis. Each is built by its
 own \code{EndcapDetectorBuilder}: \code{Side::kFrontal} (detector ID 8, tag \code{EF},
 $z>0$) and \code{Side::kRear} (ID 9, tag \code{ER}, $z<0$). The full description, including
 where the numbers come from and how they are checked, is in \file{docs/endcap\_geometry.md};
@@ -864,7 +864,7 @@ Gas voxels, both endcaps & 565\,248 \\
 
 The slots are at \code{phi\_start} $+\,i\cdot$\code{phi\_step} $=-60^\circ + 12^\circ i$ in
 the builder's frame. The 24 sectors span $276^\circ$ from the first to the last centre; the
-remaining $84^\circ$ (centre to centre) are left open, at the bottom, like the Mantel's
+remaining $84^\circ$ (centre to centre) are left open, at the bottom, like the Mantle's
 opening (Figure~\ref{fig:sectors}).
 
 \begin{figure}[!htbp]
@@ -886,7 +886,7 @@ opening (Figure~\ref{fig:sectors}).
     cathode sides, strips and wires. Every gas voxel is a \code{G4GenericTrap} named
     \code{GasLayer\_<EF|ER>\_T<N>\_C<cc>\_S<ss>\_W<ww>\_P<p>}: SUMO type \code{T},
     cassette \code{C}, strip \code{S}, wire \code{W} and cathode side \code{P}, the same
-    tags the Mantel voxels use.
+    tags the Mantle voxels use.
   \item For each cassette (suffix \code{\_<EF|ER>\_T<N>\_C<cc>}) the builder adds the Al
     cathode (\code{Cathode Substrate\_\ldots}), its two B$_4$C coats
     (\code{Converter Cathode\_\ldots\_P1} on the side of gas plane $2K+1$ and \code{\_P0} on
@@ -907,9 +907,9 @@ opening (Figure~\ref{fig:sectors}).
      id      detector type sector cassette plane strip wire     x          y          z
 \end{lstlisting}
 
-The same columns as the Mantel table. \code{type} is the SUMO type 1--5; \code{sector},
+The same columns as the Mantle table. \code{type} is the SUMO type 1--5; \code{sector},
 \code{cassette}, \code{strip} and \code{wire} start at 0; \code{plane} is the cathode side 0
-or 1. Sector numbers are absolute (0--23), whatever window is built. The row format is the Mantel table's, from
+or 1. Sector numbers are absolute (0--23), whatever window is built. The row format is the Mantle table's, from
 \code{WriteLookupTable()}.
 
 Setting the environment variable \code{POWTEX\_DUMP\_SOLIDS=<path>} makes the builder also
@@ -986,7 +986,7 @@ wire; \file{docs/voxel\_numbering.md}), with the cathode side as \code{plane}. T
 \code{\_EF\_} or \code{\_ER\_}); the search strings are built from the tag constants in
 \code{PowtexDetectorIds}, so builders and decoder cannot drift apart.
 
-\paragraph{Mantel.} The type is 0. Sector (module) and cassette (segment) follow from the
+\paragraph{Mantle.} The type is 0. Sector (module) and cassette (segment) follow from the
 imprint number (Section~\ref{sec:pitch}); both start at 0:
 
 \begin{lstlisting}
@@ -1031,7 +1031,7 @@ visit.converterTag = (origin.find("Converter Cathode") != G4String::npos) ? 10 :
 \end{lstlisting}
 
 The cathode coats of both detectors are named \code{Converter Cathode\_\ldots}, so the same
-rule applies to the Mantel and the endcaps.
+rule applies to the Mantle and the endcaps.
 
 \subsection{Output file \texttt{myfile\_info.txt}}
 
@@ -1060,7 +1060,7 @@ stepNo & number of that step on the reaction product's track \\
 dd & converter layer: 10 cathode, 20 haube lining \\
 id & voxel ID, 11 digits made of the next seven columns
   (\file{docs/voxel\_numbering.md}) \\
-detector & 7 Mantel, 8 frontal endcap, 9 rear endcap \\
+detector & 7 Mantle, 8 frontal endcap, 9 rear endcap \\
 type, sector, cassette, plane, strip, wire & detector address, see above \\
 weight & statistical weight of the neutron from VITESS, inherited by the reaction products \\
 Edep & energy deposited in the detection voxel by the alpha and the $^7$Li together,
@@ -1110,7 +1110,7 @@ changes with \code{nM}, so recompute \code{init\_angleM} to keep the opening cen
 (Section~\ref{sec:pitch}).
 
 \paragraph{Endcaps on or off.}
-In \file{DetectorConfig.hh}: \code{enable\_mantel}, \code{enable\_frontal\_endcap},
+In \file{DetectorConfig.hh}: \code{enable\_mantle}, \code{enable\_frontal\_endcap},
 \code{enable\_rear\_endcap}. From a macro, before \code{/run/beamOn}:
 \begin{lstlisting}[style=plain]
 /powtex/detector/enableEndcap both     # frontal | rear | both | none
@@ -1127,14 +1127,14 @@ In \code{PowtexMaterialsCatalog::Build()}, set \code{gas\_mat\_ = CF4;} instead 
 
 \paragraph{Checking a change.}
 \begin{itemize}
-  \item Mantel: \file{macros/check\_mantel\_overlaps.mac}. Set \code{n\_stripsM} to about 4
+  \item Mantle: \file{macros/check\_mantle\_overlaps.mac}. Set \code{n\_stripsM} to about 4
     first; the check is far too slow with the full strip count, and the pitch does not
     depend on it.
   \item Endcap: the three checks in \file{python\_helper\_scripts/} (see its
     \file{README.md}) and \file{macros/check\_endcap\_overlaps\_census.mac}.
 \end{itemize}
 
-The Mantel builder prints these values at every start:
+The Mantle builder prints these values at every start:
 \begin{lstlisting}[style=plain]
 angle wings segment theta_y [deg]= 49.4842
 angle tapering segment theta_x [deg]= 0.853756
@@ -1154,15 +1154,15 @@ solid angle covered by a segment is = 1.26007
   \item Delete both lookup tables.
   \item \code{PowtexMaterialsCatalog::Build()}.
   \item World: 10\,m cube of vacuum.
-  \item \code{MantelDetectorBuilder::Construct()}, if \code{enable\_mantel}:
+  \item \code{MantleDetectorBuilder::Construct()}, if \code{enable\_mantle}:
     \begin{enumerate}[label=\alph*.]
       \item dimensions of Trd1--Trd6 and the shield from the configuration;
-      \item \code{MantelVoxelGrid::Build()}: 6\,144 gas logical volumes;
+      \item \code{MantleVoxelGrid::Build()}: 6\,144 gas logical volumes;
       \item shell logical volumes via \code{G4SubtractionSolid};
       \item segment assembly: shells and all 6\,144 gas voxels;
       \item module assembly: \code{nM} segments;
       \item \code{MakeImprint()} for each module in the window: 49\,152 gas voxels per module;
-      \item \code{WriteLookupTable()}: \file{MantelLookupTablePowtex.txt}.
+      \item \code{WriteLookupTable()}: \file{MantleLookupTablePowtex.txt}.
     \end{enumerate}
   \item \code{EndcapDetectorBuilder::Construct()} for the frontal and/or rear side:
     \begin{enumerate}[label=\alph*.]
@@ -1181,8 +1181,8 @@ solid angle covered by a segment is = 1.26007
 \toprule
 \bfseries Quantity & \bfseries Value \\
 \midrule
-Mantel modules $\times$ segments & $29\times8 = 232$ \\
-Mantel gas voxels & 1\,425\,408 ($6\,144\times232$) \\
+Mantle modules $\times$ segments & $29\times8 = 232$ \\
+Mantle gas voxels & 1\,425\,408 ($6\,144\times232$) \\
 Endcap sectors & 24 per side, 2 sides \\
 Endcap gas voxels & 565\,248 ($11\,776\times24\times2$) \\
 All gas voxels & 1\,990\,656 \\
@@ -1198,7 +1198,7 @@ All gas voxels & 1\,990\,656 \\
 \toprule
 \bfseries Task & \bfseries File & \bfseries What to change \\
 \midrule
-Mantel dimensions, counts & \file{DetectorConfig.hh} & \code{MantelConfig} fields \\
+Mantle dimensions, counts & \file{DetectorConfig.hh} & \code{MantleConfig} fields \\
 Endcap sectors, clearances & \file{DetectorConfig.hh} & \code{SumoConfig} fields \\
 Detectors on/off & \file{DetectorConfig.hh} or macro & \code{enable\_*},
   \code{/powtex/detector/enableEndcap} \\
@@ -1210,7 +1210,7 @@ Which steps count & \file{tracking/SteppingAction.cc} & \code{UserSteppingAction
 Detection, volume names & \file{tracking/EventAction.cc} & \code{EndOfEventAction()},
   \code{WriteDetection()} \\
 Lookup table format & \file{LookupTableWriter.cc} & \code{WriteLookupTable()} \\
-Mantel voxel shape & \file{mantel/MantelVoxelGrid.cc} & \code{Build()} loop \\
+Mantle voxel shape & \file{mantle/MantleVoxelGrid.cc} & \code{Build()} loop \\
 Endcap voxel shape & \file{endcap/SumoVoxelGrid.cc} & \code{Build()}, \code{LocalCorner()} \\
 \bottomrule
 \end{tabularx}

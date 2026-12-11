@@ -39,7 +39,7 @@ trajectories.
   may need a new projection angle or dolly distance.
 - Each macro runs the first 50 neutrons of `isotrop_reduced.dat` through
   `macros/trajectories_converted.mac` to draw the converted neutron tracks. This overwrites `data/intermediate_files/myfile_info.txt`,
-  `MantelLookupTablePowtex.txt` and `SumoLookupTablePowtex.txt` (same folder).
+  `MantleLookupTablePowtex.txt` and `SumoLookupTablePowtex.txt` (same folder).
 - Images are written to `data/images/` (gitignored except its `.gitkeep`).
 
 ## Notes

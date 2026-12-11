@@ -95,10 +95,10 @@ void ComputeScattering()
   hitTree->Branch("ncoat", &coat, "ncoat/I");              // 10 cathode, 20 housing coating
   hitTree->Branch("nstep", &stepNumber, "nstep/I");        // number of the first step in the voxel
   hitTree->Branch("nid", &voxelId, "nid/L");               // voxel ID, docs/voxel_numbering.md
-  hitTree->Branch("ndetector", &detector, "ndetector/I");  // 7 Mantel, 8/9 frontal/rear endcap
-  hitTree->Branch("ntype", &type, "ntype/I");              // 0 Mantel, SUMO type 1..5
+  hitTree->Branch("ndetector", &detector, "ndetector/I");  // 7 Mantle, 8/9 frontal/rear endcap
+  hitTree->Branch("ntype", &type, "ntype/I");              // 0 Mantle, SUMO type 1..5
   hitTree->Branch("nsector", &sector, "nsector/I");        // position around the beam
-  hitTree->Branch("ncassette", &cassette, "ncassette/I");  // Mantel segment, endcap cassette
+  hitTree->Branch("ncassette", &cassette, "ncassette/I");  // Mantle segment, endcap cassette
   hitTree->Branch("nplane", &plane, "nplane/I");           // cathode side 0/1
   hitTree->Branch("nstrip", &strip, "nstrip/I");
   hitTree->Branch("nwire", &wire, "nwire/I");
@@ -127,7 +127,7 @@ void ComputeScattering()
   voxelTree->Branch("lambda_c", &atVoxelCentre.lambda, "lambda_c/D");
   voxelTree->Branch("d_spacing_c", &atVoxelCentre.dSpacing, "d_spacing_c/F");
 
-  // Lookup table of all voxel centres (Mantel and endcaps), indexed by the voxel ID.
+  // Lookup table of all voxel centres (Mantle and endcaps), indexed by the voxel ID.
   TTree* lookupTree = nullptr;
   if (!gSystem->AccessPathName(kLookupRootFile.c_str())) {
     TFile* lookupFile = TFile::Open(kLookupRootFile.c_str(), "READ");

@@ -12,8 +12,8 @@
 #include "endcap/SumoWorkbookData.hh"  // generated: kSumoCassettes / kSumoNPlanes
 #include "PowtexShared.hh"               // detector ids, tags, output paths, voxel ID
 
-/// Configuration for the Mantel detector geometry.
-struct MantelConfig
+/// Configuration for the Mantle detector geometry.
+struct MantleConfig
 {
   // Material thicknesses.
   G4double Bthick = 1.1 * um;     // boron converter thickness at normal incidence
@@ -26,16 +26,16 @@ struct MantelConfig
   // Segment/module layout.
   G4int nM = 8;                  // segments (cassettes) per module
   // 29 in the IDF; For visualisation/debugging use module slicing below
-  G4int no_modulesM = 29;        // FULL ring: modules around the beam axis in mantel
+  G4int no_modulesM = 29;        // FULL ring: modules around the beam axis in mantle
   G4int n_stripsM = 192;         // strips per segment (mirrored around center)
   G4int n_wiresM = 16;           // wire layers per segment depth
 
   /// Contiguous slice of the module ring to build (e.g. to open the barrel for figures).
   /// Built modules sit exactly where they would in a full ring; geometry is unchanged.
-  /// module_count == 0 means "all" (use enable_mantel to build none). Recorded module
+  /// module_count == 0 means "all" (use enable_mantle to build none). Recorded module
   /// numbers (the sector of the voxel ID) are absolute, e.g, first=14, count=15 writes
   /// sectors 14..28.
-  /// MantelDetectorBuilder rejects first < 0, count < 0, or first + count > no_modulesM.
+  /// MantleDetectorBuilder rejects first < 0, count < 0, or first + count > no_modulesM.
   G4int module_first = 0;
   G4int module_count = 1;
 
@@ -51,7 +51,7 @@ struct MantelConfig
   // segment is thickest there), measured point-to-line in the cross-section perpendicular
   // to the beam: from one segment's outer corner to the neighbour's side wall.
   // Pitch = asin((2*Alx2 + seg_dist) / (dist_det + 2*Alz)).
-  // Verify changes with macros/check_mantel_overlaps.mac (set n_stripsM to ~4 first).
+  // Verify changes with macros/check_mantle_overlaps.mac (set n_stripsM to ~4 first).
   G4double seg_dist = 0.4 * mm;
 };
 
@@ -71,7 +71,7 @@ struct SumoTypeConfig
 /// See docs/endcap_geometry.md.
 struct SumoConfig
 {
-  // Material thicknesses (same as Mantel).
+  // Material thicknesses (same as Mantle).
   G4double Bthick  = 1.1 * um;      ///< boron converter thickness
   G4double Althick = 300. * um;     ///< aluminium cathode thickness
 
@@ -148,10 +148,10 @@ struct SumoConfig
 /// Top-level configuration for the Powtex detector.
 struct PowtexDetectorConfig
 {
-  MantelConfig mantel;
+  MantleConfig mantle;
   SumoConfig   sumo;
 
-  G4bool enable_mantel = true;
+  G4bool enable_mantle = true;
   G4bool enable_frontal_endcap = true;
   G4bool enable_rear_endcap = true;
 };

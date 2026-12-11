@@ -5,7 +5,7 @@
 implemented at the entry point, then changed to the post-step point to match the old values); alpha and ⁷Li deposits summed per
 voxel; `/powtex/source/inputFile` rewinds when `--input-file` locks the path; Geant4 does use the
 changed `/run/beamOn` default (tested). Measured on `isotrop_reduced.dat` (`no_modulesM = 1`,
-`n_sectors = 2`): baseline 432 lines / 426 after the old filter (Mantel 162, frontal 141, rear 123);
+`n_sectors = 2`): baseline 432 lines / 426 after the old filter (Mantle 162, frontal 141, rear 123);
 now 303 lines = 303 neutrons (110 / 99 / 94); largest winning-voxel deposit 1.62 MeV.
 First written 2026-08-11; checked against the code and revised 2026-10-02; reviewed and corrected
 2026-11-04 (see [What changed in this revision](#what-changed-in-this-revision)).
@@ -19,7 +19,7 @@ First written 2026-08-11; checked against the code and revised 2026-10-02; revie
   2. its key **ignores the sector**, so for the endcap it treats 24 different places as one;
   3. the README's rule "the voxel with the largest energy deposit is the detection voxel" is
      **not implemented anywhere**.
-- Problems 1 and 3 affect the **Mantel as well as the endcaps**. Fixing them will change Mantel
+- Problems 1 and 3 affect the **Mantle as well as the endcaps**. Fixing them will change Mantle
   results.
 - The energy column cannot be used to implement the README rule as-is: it holds the fragment's
   kinetic energy on *entering* the voxel, not the energy *deposited* in it.
@@ -95,14 +95,14 @@ The inverted test has been there since the first code commit `6a3d721` (2022-06-
 
 The key is `(module, segment, counter, detector ID)`. What these fields mean per detector:
 
-| Field | Mantel | Endcap |
+| Field | Mantle | Endcap |
 |---|---|---|
 | `module` | module number (unique around the ring) | SUMO **type** 1–5 |
 | `segment` | segment in the module | cassette index |
 | `counter` | counter 1/2 | cathode side 0/1 |
 | `sector` (not in key) | always 1 | phi sector 1–24 |
 
-For the Mantel the key names one physical counter. For the endcap, SUMO type and cassette repeat
+For the Mantle the key names one physical counter. For the endcap, SUMO type and cassette repeat
 identically in every phi sector, so the key names up to 24 separate places at once. `vsec` is
 missing from the comparison.
 
@@ -118,7 +118,7 @@ Nothing in the pipeline compares energies:
 - `venergy` is used only to fill (`analysis_powtex.C:170`), zero (`:203`), gate (`:216`) and smear
   (`:239-240`). There is no maximum taken anywhere.
 - `GetTotalEnergyDeposit()` appears nowhere in `src/`, `include/` or `Powtex.cc`.
-- The merge loop has no detector-specific branch, so the Mantel and the endcaps share it. This is
+- The merge loop has no detector-specific branch, so the Mantle and the endcaps share it. This is
   **not** an endcap-only repair.
 
 ### Why the energy column cannot simply be maximised
@@ -227,7 +227,7 @@ Should the deposits of the alpha and the ⁷Li be summed per voxel before the ma
 
 - **Ambiguous `nikS` labels for the endcap.** `analysis_powtex.C:235` builds
   `nindexS = nsumo*100000 + nsec*10000 + nmodule*100 + ncounter`, with field widths sized for the
-  Mantel. For sector ≥ 10 the sector digit spills into the detector-ID digit: frontal (8) sector 14
+  Mantle. For sector ≥ 10 the sector digit spills into the detector-ID digit: frontal (8) sector 14
   and rear (9) sector 4 both give `940000 + …`. The lookup join is **not** affected — it rebuilds
   its own correct index at `:336` — but the `nikS`/`nikC` branches written to `powtex_new_cal` are
   ambiguous for endcap events. This happens whenever a sector number ≥ 10 is recorded: in the full
@@ -252,7 +252,7 @@ Each step is its own commit and is checked before the next one starts.
 ### Step 0 — Record a baseline
 
 Run `noutascii_reduced.dat` and `isotrop_reduced.dat` on the current code and keep the outputs.
-Count lines and detections per detector (Mantel, frontal, rear). This is the reference for every
+Count lines and detections per detector (Mantle, frontal, rear). This is the reference for every
 later comparison.
 
 Lines **per neutron** cannot be counted from today's output: no column links a line to its input
@@ -418,7 +418,7 @@ Proposed answers to the open questions:
 - On a lookup miss, fill `powtex_new_cal` with NaN coordinates instead of `continue`
   (`:325`, `:340`, `:349`), still counting `nmiss`. The friend trees in `Extract_branches.C` then
   stay aligned.
-- Compare with the Step 0 baseline. Mantel numbers will change, and that is expected.
+- Compare with the Step 0 baseline. Mantle numbers will change, and that is expected.
 
 ### Step 4 — Documentation
 

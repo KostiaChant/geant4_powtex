@@ -1,5 +1,5 @@
 # Three-quarter view of the POWTEX detector from below the midplane, looking up into the
-# opening in the Mantel ring.
+# opening in the Mantle ring.
 #
 # Run from the project root:  ./Powtex macros/create_images/vis_3q.mac
 # Writes data/images/powtex_3q.png (2500 px) and data/images/powtex_3q.pdf (gl2ps vector). Fires one event, so it

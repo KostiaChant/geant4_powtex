@@ -206,7 +206,7 @@ This is the key step. The height change of a moved corner is
     n̂ · [ t · D / (n̂·D) ]  =  t        for every corner.        (★)
 
 In words: the p-line is tilted by θ from n̂, so moving a distance t / cos θ along it
-raises the corner by exactly t. This is the same `Althick / cos θ` correction the Mantel
+raises the corner by exactly t. This is the same `Althick / cos θ` correction the Mantle
 builder uses, applied separately at each corner.
 
 The length of D, which is the local spacing of the planes, drops out. That matters,
@@ -536,7 +536,7 @@ Measured on 2026-09-29 with Geant4 11.4.2 (frontal endcap, 2 sectors):
   between SUMO5's outermost gas voxels (wire 15) and the adjacent haube side wall or its
   lining, up to 36 µm deep. One report has a gas voxel "fully encapsulating" a 1.1 µm
   lining slab. With the previous corner table it reported 103, all between SUMO3 gas
-  voxels and the cathode plate or its coats. The ~50 µm Mantel haube/shielding overlaps
+  voxels and the cathode plate or its coats. The ~50 µm Mantle haube/shielding overlaps
   (42 reports) are the same in both runs and unrelated.
 - **The exact geometry has none of them.** Sampling every SUMO5 wire-15 gas voxel's
   surface against its side wall gives 0.00 µm penetration. The point Geant4 reported for

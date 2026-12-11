@@ -9,8 +9,8 @@ flowchart LR
     PDM["PowtexDetectorMessenger\\nSetNewValue()"]
     PMC["PowtexMaterialsCatalog\\nBuild()"]
     DUG["DefineUserGas\\ncustom gas properties"]
-    MDB["MantelDetectorBuilder\\nConstruct()"]
-    JVG["MantelVoxelGrid\\nBuild()"]
+    MDB["MantleDetectorBuilder\\nConstruct()"]
+    JVG["MantleVoxelGrid\\nBuild()"]
     LTW["WriteLookupTable()\\nLookupTableWriter.hh/cc"]
     EDB["EndcapDetectorBuilder\\nConstruct() (frontal, rear)"]
     ODS["CDT workbook (.ods)\\ndata/, not in git"]
@@ -28,7 +28,7 @@ flowchart LR
     RA["RunAction\\nEndOfRunAction()"]
     IN["Input neutron tracks\\ndata/input/VitessDataPOWTEX/*.dat"]
     OUT1["data/intermediate_files/myfile_info.txt\\n(event-level detector hits)"]
-    OUT2["data/intermediate_files/MantelLookupTablePowtex.txt\\n(Mantel voxel centres)"]
+    OUT2["data/intermediate_files/MantleLookupTablePowtex.txt\\n(Mantle voxel centres)"]
     OUT3["data/intermediate_files/SumoLookupTablePowtex.txt\\n(endcap voxel centres)"]
     ANA["analysis/*.C\\nROOT post-processing"]
   end
@@ -74,7 +74,7 @@ flowchart LR
   PC --> PMC
   PMC --> DUG
   DUG --> MAT
-  PC -->|if enable_mantel| MDB
+  PC -->|if enable_mantle| MDB
   MDB --> JVG
   MDB --> LTW
   PC -->|one per enabled side| EDB
@@ -134,7 +134,7 @@ Legend:
 - One event is one neutron. Runs continue through the input file; a bare `/run/beamOn` simulates all neutrons not yet simulated, and the alias `{nNeutrons}` holds the file's neutron count. RunAction reports which neutrons each run simulated.
 - SteppingAction passes every step of an alpha or 7Li in a gas voxel to EventAction, which sums the energy deposit per voxel and, at the end of the event, writes one line for the voxel with the largest deposit.
 - Interactive session selection: --gui forces Qt UI, --cli forces terminal UI, -i enables interactive mode.
-- PowtexConstruction delegates to PowtexMaterialsCatalog for materials, to MantelDetectorBuilder for the Mantel and to one EndcapDetectorBuilder per enabled endcap side (`enable_*` flags in `DetectorConfig.hh`).
+- PowtexConstruction delegates to PowtexMaterialsCatalog for materials, to MantleDetectorBuilder for the Mantle and to one EndcapDetectorBuilder per enabled endcap side (`enable_*` flags in `DetectorConfig.hh`).
 - `Powtex.cc` builds the geometry (`G4RunManager::Initialize()`) before running the macro, so both lookup tables are written even by a macro without `/run/beamOn`. `/powtex/detector/enableEndcap` therefore triggers a full geometry rebuild at the next `/run/beamOn`.
 - `SumoLookupTablePowtex.txt` is written only when an endcap is enabled; both endcap sides append to it.
 - `Powtex.cc` exits with code 1 ("Output directory not found") if `data/intermediate_files/` is missing, before deleting anything; otherwise it deletes the three output files at start-up.

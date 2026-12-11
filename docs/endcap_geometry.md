@@ -1,17 +1,17 @@
 # Endcap (SUMO) geometry
 
-The POWTEX endcaps are two rings of detectors, one at each end of the Mantel cylinder, along
+The POWTEX endcaps are two rings of detectors, one at each end of the Mantle cylinder, along
 the cylinder axis. Each ring has 24 identical sectors, 12° apart, around the beam axis; they
 span 288° centre to centre, and the remaining 84° (behind the instrument housing) are left
 empty. One sector holds five SUMO types, SUMO1 to SUMO5, with 2, 3, 4, 6 and 8 cassettes. 
 SUMO1 is the smallest and is placed nearest to the axis, SUMO5 is the largest and is placed farthest from the axis.
 
-A SUMO cassette works like a Mantel segment: an aluminium housing ("Haube") with an aluminium
+A SUMO cassette works like a Mantle segment: an aluminium housing ("Haube") with an aluminium
 middle cathode, every inner wall coated with the same B₄C converter, and anode wires dividing
 the gas into voxels. The middle cathode is divided into 16 strips, and the anode wires divide
 the gas on each side of the cathode into 16 voxels, so a cassette has 2 × 16 × 16 voxels
 (`n_strips`, `n_wires` in `SumoConfig`). The
-aluminium and B₄C thicknesses are assumed to be the same as in the Mantel segments.
+aluminium and B₄C thicknesses are assumed to be the same as in the Mantle segments.
 
 Contents: [What the C++ builds](#what-the-c-builds) ·
 [Where the numbers come from](#where-the-numbers-come-from) ·

@@ -11,8 +11,8 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 .b1 { stroke: #2f6fb5; } .b2 { stroke: #c46a1a; } .b3 { stroke: #2e8b57; } .b4 { stroke: #8a3fa0; }
 </style>
 
-<!-- Mantel -->
-<text x="20" y="30" class="head">Mantel gas voxel (physical volume name written by MakeImprint)</text>
+<!-- Mantle -->
+<text x="20" y="30" class="head">Mantle gas voxel (physical volume name written by MakeImprint)</text>
 <!-- characters are 13.2 px wide at 22 px Source Code Pro; string starts at x=40 -->
 <text x="40" y="78" class="name"><tspan class="fixed">av_</tspan><tspan class="f4">3</tspan><tspan class="fixed">_impr_</tspan><tspan class="f1">11</tspan><tspan class="fixed">_GasLayer_</tspan><tspan class="f3">MA</tspan><tspan class="fixed">_S</tspan><tspan class="f3">096</tspan><tspan class="fixed">_W</tspan><tspan class="f3">03</tspan><tspan class="fixed">_P</tspan><tspan class="f3">1</tspan><tspan class="fixed">_pv_</tspan><tspan class="f2">1537</tspan></text>
 
@@ -42,7 +42,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="630" y="148" class="f3" text-anchor="middle">S</text>
 <text x="680" y="148" class="f3" text-anchor="middle">W</text>
 <text x="730" y="148" class="f3" text-anchor="middle">P</text>
-<text x="560" y="178" class="small">MA → Mantel, detector ID 7</text>
+<text x="560" y="178" class="small">MA → Mantle, detector ID 7</text>
 <text x="560" y="196" class="small">S, W → voxel = 100·S + W  (here 9603)</text>
 <text x="560" y="214" class="small">P → plane: counter (side 0/1)</text>
 

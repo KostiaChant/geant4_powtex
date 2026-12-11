@@ -1,7 +1,7 @@
 //******************************************************************************
-// MantelVoxelGrid.cc
+// MantleVoxelGrid.cc
 //******************************************************************************
-#include "mantel/MantelVoxelGrid.hh"
+#include "mantle/MantleVoxelGrid.hh"
 
 #include "PowtexShared.hh"
 
@@ -27,12 +27,12 @@ G4String GasVoxelName(G4int strip, G4int wire, G4int side)
 {
   char name[48];
   std::snprintf(name, sizeof(name), "GasLayer_%s_S%03d_W%02d_P%d",
-                PowtexDetectorIds::kMantelTag, strip, wire, side);
+                PowtexDetectorIds::kMantleTag, strip, wire, side);
   return name;
 }
 }  // namespace
 
-MantelVoxelGrid::MantelVoxelGrid(G4int strip_count_half, G4int wire_count)
+MantleVoxelGrid::MantleVoxelGrid(G4int strip_count_half, G4int wire_count)
     : strip_count_half_(strip_count_half), wire_count_(wire_count)
 {
   logicTrdGLtopleft.assign(strip_count_half_ + 1,
@@ -56,7 +56,7 @@ MantelVoxelGrid::MantelVoxelGrid(G4int strip_count_half, G4int wire_count)
              std::vector<G4double>(wire_count_ + 1, 0.));
 }
 
-void MantelVoxelGrid::Build(G4double dist_det,
+void MantleVoxelGrid::Build(G4double dist_det,
                             G4double dtheta,
                             G4double xx1,
                             G4double ixx,
@@ -140,12 +140,12 @@ void MantelVoxelGrid::Build(G4double dist_det,
   }
 }
 
-G4int MantelVoxelGrid::StripCountHalf() const
+G4int MantleVoxelGrid::StripCountHalf() const
 {
   return strip_count_half_;
 }
 
-G4int MantelVoxelGrid::WireCount() const
+G4int MantleVoxelGrid::WireCount() const
 {
   return wire_count_;
 }

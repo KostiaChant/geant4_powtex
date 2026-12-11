@@ -6,10 +6,10 @@
 // This class owns the Geant4 detector construction workflow:
 // - define detector materials via PowtexMaterialsCatalog
 // - build the world volume
-// - delegate detailed Mantel geometry assembly to MantelDetectorBuilder
+// - delegate detailed Mantle geometry assembly to MantleDetectorBuilder
 //
 // The heavy geometry logic is modularized into dedicated builder classes
-// (MantelDetectorBuilder, PowtexMaterialsCatalog) for better maintainability.
+// (MantleDetectorBuilder, PowtexMaterialsCatalog) for better maintainability.
 //
 // 1.00 IS, ESS, 2022:  First version.
 //******************************************************************************
@@ -29,7 +29,7 @@ class PowtexDetectorMessenger;
 #include <memory>
 
 /// Main detector construction class for Powtex
-/// Builds the complete detector hierarchy, including Mantel modules,
+/// Builds the complete detector hierarchy, including Mantle modules,
 /// material assignment, and world placement.
 class PowtexConstruction : public G4VUserDetectorConstruction
 {
@@ -48,10 +48,10 @@ class PowtexConstruction : public G4VUserDetectorConstruction
 
     int GetNoSegments() const;
 
-    /// First ring module the Mantel builds (MantelConfig::module_first). The assembly
+    /// First ring module the Mantle builds (MantleConfig::module_first). The assembly
     /// imprint counter starts at 0 however narrow the window is, so EventAction adds
     /// this to recover the absolute module number.
-    int GetMantelModuleFirst() const;
+    int GetMantleModuleFirst() const;
 
     /// First phi-ring slot the given endcap builds (SumoConfig::sector_first_frontal/_rear).
     /// G4AssemblyVolume's imprint counter is per-assembly and so restarts at 1 on each side;

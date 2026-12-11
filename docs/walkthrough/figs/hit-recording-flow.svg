@@ -9,7 +9,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 .region { font-size: 14px; font-weight: bold; fill: #666; letter-spacing: 0.5px; }
 .box { fill: #f4f4f4; }
 .dec { fill: #fff; stroke: #222; }
-.mantel { stroke: #2f6fb5; fill: #eaf1fa; } .mantel-t { fill: #2f6fb5; font-weight: bold; }
+.mantle { stroke: #2f6fb5; fill: #eaf1fa; } .mantle-t { fill: #2f6fb5; font-weight: bold; }
 .endcap { stroke: #2e8b57; fill: #e9f5ee; } .endcap-t { fill: #2e8b57; font-weight: bold; }
 .file { stroke: #c46a1a; fill: #fbf0e4; } .file-t { fill: #a5550f; font-weight: bold; }
 .skip { stroke: #888; }
@@ -91,9 +91,9 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="668" y="690" class="small"><tspan class="mono">WriteDetection()</tspan></text>
 <text x="668" y="708" class="small">decodes the name</text>
 
-<!-- Mantel decode -->
-<rect x="20" y="650" width="290" height="100" rx="6" class="mantel" stroke-width="2"/>
-<text x="36" y="673" class="mantel-t">Mantel, detector 7, type 0</text>
+<!-- Mantle decode -->
+<rect x="20" y="650" width="290" height="100" rx="6" class="mantle" stroke-width="2"/>
+<text x="36" y="673" class="mantle-t">Mantle, detector 7, type 0</text>
 <text x="36" y="695">sector, cassette ← YY</text>
 <text x="36" y="716">strip ← S,  wire ← W,  plane ← P</text>
 

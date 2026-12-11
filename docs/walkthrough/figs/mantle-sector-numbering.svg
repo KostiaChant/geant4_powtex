@@ -19,7 +19,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <marker id="ah-num" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#555" stroke="none"/></marker>
 </defs>
 
-<text x="225" y="30" class="head" text-anchor="middle">Mantel (MA, detector 7): sectors</text>
+<text x="225" y="30" class="head" text-anchor="middle">Mantle (MA, detector 7): sectors</text>
 <text x="225" y="50" class="small" text-anchor="middle">sector i at −49.8° + 10.08°·i</text>
 <path d="M25,262 H425" class="ax" marker-end="url(#ah-num)"/>
 <path d="M225,442 V62" class="ax" marker-end="url(#ah-num)"/>

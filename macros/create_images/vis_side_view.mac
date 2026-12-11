@@ -1,5 +1,5 @@
 # Side view of the POWTEX detector across the beam axis: the beam runs left-right, with an
-# endcap on each side and the Mantel barrel between them. The wide field angle puts the
+# endcap on each side and the Mantle barrel between them. The wide field angle puts the
 # camera close, so both endcap faces are seen at an angle rather than edge-on.
 #
 # Run from the project root:  ./Powtex macros/create_images/vis_side_view.mac   (~1 min)
