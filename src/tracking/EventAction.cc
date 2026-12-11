@@ -128,7 +128,7 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
     // G4AssemblyVolume's imprint counter is a per-assembly member, so YY runs
     // 1..sector_count_ locally on each side and carries no window offset --
     // add the side's first slot to get the absolute 0-based sector.
-    type = field("T");      // SUMO type 1..5
+    type = field("T");      // type 1..5 of the SUMO module
     cassette = field("C");  // cassette index (0-based)
     sector = imp_no - 1 + (is_rear_endcap ? fsector_first_rear : fsector_first_frontal);
   }

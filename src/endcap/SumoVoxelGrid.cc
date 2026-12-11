@@ -39,7 +39,7 @@ SumoVoxelGrid::SumoVoxelGrid(const SumoTypeConfig& typeConfig,
   t_gas_cathode_  = Althick / 2 + Bthick + gas_side_margin_inner;
   t_gas_boundary_ = cassette_gap / 2 + Althick + Bthick + gas_conv_gap;
 
-  // ── SUMO type frame from the 8 world corners ───────────────────────────────────────
+  // ── SUMO module frame from the 8 world corners ─────────────────────────────────────
   // Corner index c = is*4 + iw*2 + ip for (is,iw,ip) = (strip V/H, wire I/A, plane L/R).
   const G4ThreeVector V = (WorldCorner(0) + WorldCorner(1) + WorldCorner(2) + WorldCorner(3)) / 4.;  // strip 0
   const G4ThreeVector H = (WorldCorner(4) + WorldCorner(5) + WorldCorner(6) + WorldCorner(7)) / 4.;  // strip 15
@@ -88,7 +88,7 @@ G4double SumoVoxelGrid::DParam(G4int axis, G4double dist) const
 
 G4ThreeVector SumoVoxelGrid::LocalCorner(G4double s, G4double w, G4double p) const
 {
-  // Trilinear interpolation of the 8 world corners, then map into the SUMO type frame.
+  // Trilinear interpolation of the 8 world corners, then map into the SUMO module frame.
   // f_s, f_w, f_p are the interpolation weights of the corner (is, iw, ip).
   G4ThreeVector world;
   for (G4int is = 0; is < 2; ++is) {

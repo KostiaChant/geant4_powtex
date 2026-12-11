@@ -79,7 +79,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
   const G4RotationMatrix identity;
 
-  // Optional solid dump, SUMO type frame, one line per placed volume: the exact
+  // Optional solid dump, SUMO module frame, one line per placed volume: the exact
   // G4GenericTrap input this builder produced. python_helper_scripts/check_wall_closure.py
   // measures THIS instead of re-deriving the construction, so it cannot drift from the
   // builder. Enable with POWTEX_DUMP_SOLIDS=<path>; off (and free) otherwise.
@@ -93,13 +93,13 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     dump << std::setprecision(17);
   }
 
-  G4int sumoT = 0;  // SUMO type 1..5 (= array index + 1)
+  G4int sumoT = 0;  // SUMO module type 1..5 (= array index + 1)
   for (const SumoTypeConfig& typeConfig : config_.types) {
     ++sumoT;
     const G4int n_cassettes = typeConfig.cassettes;
     const G4int n_planes = typeConfig.n_planes;
 
-    // Trilinear gas voxel grid for this SUMO type (all cassettes, SUMO type frame).
+    // Trilinear gas voxel grid for this SUMO module (all cassettes, SUMO module frame).
     SumoVoxelGrid grid(typeConfig, SumoWorldCorners(sumoT - 1), sumoT, tag_, Althick,
                        Bthick, config_.n_strips, config_.n_wires, config_.cassette_gap[sumoT - 1],
                        config_.gas_side_margin_inner, config_.gas_conv_gap,
@@ -108,7 +108,8 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
 
     const G4int nS = grid.NStrips();
     const G4int nW = grid.NWires();
-    const G4RotationMatrix R_sumo_type = grid.SumoTypeRotation();  // SUMO type frame -> phi=0 world
+    // Rotation from the SUMO module frame to the world frame at phi = 0.
+    const G4RotationMatrix R_sumo_type = grid.SumoTypeRotation();
     const G4ThreeVector origin = grid.SumoTypeOrigin();
 
     // Strip-direction (s) growth of the haube shells beyond the envelope [0,1] — exact,
@@ -144,7 +145,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
         G4Transform3D t(identity, c);
         cassette->AddPlacedVolume(lv, t);
         if (!dump.is_open()) return;
-        // type cassette name  cx cy cz halfz  x0 y0 .. x7 y7   (mm, SUMO type frame).
+        // type cassette name  cx cy cz halfz  x0 y0 .. x7 y7   (mm, SUMO module frame).
         // Spaces in the volume name become '_' so the record stays column-parseable.
         G4String nm = lv->GetName();
         std::replace(nm.begin(), nm.end(), ' ', '_');
