@@ -96,7 +96,7 @@ void ComputeScattering()
   hitTree->Branch("nstep", &stepNumber, "nstep/I");        // number of the first step in the voxel
   hitTree->Branch("nid", &voxelId, "nid/L");               // voxel ID, docs/voxel_numbering.md
   hitTree->Branch("ndetector", &detector, "ndetector/I");  // 7 Mantle, 8/9 frontal/rear endcap
-  hitTree->Branch("ntype", &type, "ntype/I");              // 0 Mantle, SUMO type 1..5
+  hitTree->Branch("ntype", &type, "ntype/I");              // type: 0 Mantle, 1..5 SUMO module
   hitTree->Branch("nsector", &sector, "nsector/I");        // position around the beam
   hitTree->Branch("ncassette", &cassette, "ncassette/I");  // Mantle segment, endcap cassette
   hitTree->Branch("nplane", &plane, "nplane/I");           // cathode side 0/1
