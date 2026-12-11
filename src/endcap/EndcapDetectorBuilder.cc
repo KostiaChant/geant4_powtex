@@ -99,7 +99,7 @@ void EndcapDetectorBuilder::Construct(G4LogicalVolume* world)
     const G4int n_cassettes = typeConfig.cassettes;
     const G4int n_planes = typeConfig.n_planes;
 
-    // Trilinear gas voxel grid for this SUMO module (all cassettes, SUMO module frame).
+    // Trilinear gas voxel grid for this SUMO module type (all cassettes, SUMO module frame).
     SumoVoxelGrid grid(typeConfig, SumoWorldCorners(sumoT - 1), sumoT, tag_, Althick,
                        Bthick, config_.n_strips, config_.n_wires, config_.cassette_gap[sumoT - 1],
                        config_.gas_side_margin_inner, config_.gas_conv_gap,

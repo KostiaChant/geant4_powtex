@@ -55,13 +55,13 @@ struct MantleConfig
   G4double seg_dist = 0.4 * mm;
 };
 
-/// Parameters for one SUMO module (SUMO1..5). The gas voxels are trilinear cells of
+/// Parameters for one SUMO module type (SUMO1..5). The gas voxels are trilinear cells of
 /// 8 world-frame corners from SumoWorldCorners (see docs/endcap_geometry.md).
 struct SumoTypeConfig
 {
   /// Label only (= array index + 1); don't use for indexing.
   G4int    N;
-  /// Cassettes per SUMO module: {2,3,4,6,8} for SUMO1..5.
+  /// Cassettes per SUMO module type: {2,3,4,6,8} for SUMO1..5.
   G4int    cassettes;
   /// Anode planes (= 2 * cassettes); cassette k occupies planes {2k, 2k+1}.
   G4int    n_planes;
@@ -137,8 +137,8 @@ struct SumoConfig
     {5, SumoWorkbookData::kSumoCassettes[4], SumoWorkbookData::kSumoNPlanes[4]},
   };
 
-  /// Uniform air gap between adjacent cassettes' haube walls, per SUMO module (indices
-  /// 0..4 = SUMO1..5, as in types[]). Minimum 1 um. Larger gaps thin the gas planes.
+  /// Uniform air gap between adjacent cassettes' haube walls, per SUMO module type
+  /// (indices 0..4 = SUMO1..5, as in types[]). Minimum 1 um. Larger gaps thin the gas planes.
   /// Verify changes with check_wall_closure.py (reports the thinnest gas plane) and
   /// macros/check_endcap_overlaps_census.mac.
   G4double cassette_gap[5] = {1.*um, 1.*um, 1.*um, 1.*um, 1.*um};

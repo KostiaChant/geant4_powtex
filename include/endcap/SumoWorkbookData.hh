@@ -4,7 +4,7 @@
 // Regenerate with:  python python_helper_scripts/ods_to_workbook_header.py
 // Source of truth:  data/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods
 //
-// Workbook values from which each SUMO module (SUMO1..5) is built, copied
+// Workbook values from which each SUMO module type (SUMO1..5) is built, copied
 // unchanged from the Main sheet (in mm). SumoWorldCorners.cc turns them into
 // the 8 world-frame sensitive-volume corners:
 //   world = Ry(+90 deg) * Rx(-90 deg) * (origin + R * local),
@@ -25,10 +25,10 @@
 
 namespace SumoWorkbookData
 {
-  /// Cassettes per SUMO module (SUMO1..5).
+  /// Cassettes per SUMO module type (SUMO1..5).
   constexpr int kSumoCassettes[5] = {2, 3, 4, 6, 8};
 
-  /// Anode planes per SUMO module (= 2 * cassettes).
+  /// Anode planes per SUMO module type (= 2 * cassettes).
   constexpr int kSumoNPlanes[5] = {4, 6, 8, 12, 16};
 
   /// [type][x,y,z]: SUMO module origin (Ortsvektor), CDT frame.
