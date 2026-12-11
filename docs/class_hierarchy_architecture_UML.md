@@ -154,6 +154,7 @@ class EventAction {
   +SetDetectedToDraw(G4int n) void
   +GetDetectedToDraw() G4int
   +GetDetectedThisRun() G4int
+  +ResetDetectedThisRun() void
   -WriteDetection(...) void
   -fVoxelVisits : map~const G4VPhysicalVolume*, VoxelVisit~
   -fno_segments : int
@@ -171,11 +172,11 @@ class EventActionMessenger {
   -fDetectedToDrawCmd : G4UIcmdWithAnInteger*
 }
 class RunAction {
-  +RunAction(const PrimaryGenerator& generator, const EventAction& eventAction)
+  +RunAction(const PrimaryGenerator& generator, EventAction& eventAction)
   +BeginOfRunAction(const G4Run*)
   +EndOfRunAction(const G4Run*)
   -fGenerator : const PrimaryGenerator&
-  -fEventAction : const EventAction&
+  -fEventAction : EventAction&
   -fNeutronsReadBeforeRun : G4long
 }
 class NeutronEventInformation {
@@ -359,7 +360,7 @@ EventActionMessenger ..> G4UIcmdWithAnInteger : defines /powtex/vis/detectedToDr
 EventActionMessenger ..> G4UIdirectory : creates /powtex/vis
 EventAction ..> G4EventManager : KeepTheCurrentEvent() while a limit is set
 RunAction ..> PrimaryGenerator : reads neutrons read, UpdateBeamOnDefault()
-RunAction ..> EventAction : warns if fewer detected neutrons than requested
+RunAction ..> EventAction : resets the detected count, warns if fewer than requested
 
 G4RunManager --> PowtexConstruction : SetUserInitialization()
 G4RunManager --> QGSP_BERT_HP : SetUserInitialization()

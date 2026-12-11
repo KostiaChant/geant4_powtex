@@ -963,9 +963,10 @@ For drawing, a limit N can be set with the macro command
 \code{/powtex/vis/detectedToDraw N}, which \code{EventActionMessenger} defines. While N is above 0, \code{EndOfEventAction} marks
 each detected event with \code{G4EventManager::KeepTheCurrentEvent()}, so that
 \code{/vis/drawOnlyToBeKeptEvents} draws only detected neutrons, and it ends the run with a
-soft \code{G4RunManager::AbortRun(true)} after the N-th one. The count restarts at event 0 of
-every run. If the run ends with fewer detected neutrons, \code{RunAction} prints a warning.
-\file{macros/trajectories\_detected.mac} uses this for the rendered images.
+soft \code{G4RunManager::AbortRun(true)} after the N-th one. \code{RunAction} resets the count
+at the start of every run and prints a warning if the run ends with fewer detected neutrons.
+\file{macros/trajectories\_detected.mac} uses this for the rendered images and switches both
+settings off again after its run.
 
 \subsection{Decoding the volume name}
 
