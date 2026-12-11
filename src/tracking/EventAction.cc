@@ -4,11 +4,14 @@
 #include "tracking/EventAction.hh"
 
 #include "DetectorConfig.hh"
+#include "tracking/EventActionMessenger.hh"
 #include "tracking/NeutronEventInformation.hh"
 #include "PowtexConstruction.hh"
 
 #include "G4Event.hh"
+#include "G4EventManager.hh"
 #include "G4LogicalVolume.hh"
+#include "G4RunManager.hh"
 #include "G4Step.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4Track.hh"
@@ -24,12 +27,17 @@ EventAction::EventAction(const PowtexConstruction& construction)
     : fno_segments(construction.GetNoSegments()),
       fmodule_first(construction.GetMantleModuleFirst()),
       fsector_first_frontal(construction.GetEndcapSectorFirst(Side::kFrontal)),
-      fsector_first_rear(construction.GetEndcapSectorFirst(Side::kRear))
+      fsector_first_rear(construction.GetEndcapSectorFirst(Side::kRear)),
+      fMessenger(std::make_unique<EventActionMessenger>(this))
 {}
 
-void EventAction::BeginOfEventAction(const G4Event*)
+EventAction::~EventAction() = default;
+
+void EventAction::BeginOfEventAction(const G4Event* event)
 {
   fVoxelVisits.clear();
+  // Event IDs restart at 0 in every run, so the count of detected neutrons does too.
+  if (event->GetEventID() == 0) fDetectedThisRun = 0;
 }
 
 void EventAction::AddGasStep(const G4Step* step)
@@ -73,6 +81,15 @@ void EventAction::EndOfEventAction(const G4Event* event)
          << totalDeposit / MeV << " MeV" << G4endl;
 
   WriteDetection(detection->first, detection->second, info->GetNeutronIndex());
+
+  if (fDetectedToDraw <= 0) return;
+  // Keep the event so that /vis/drawOnlyToBeKeptEvents draws it; after the N-th detected
+  // neutron, end the run (a soft abort lets this event finish).
+  G4EventManager::GetEventManager()->KeepTheCurrentEvent();
+  if (++fDetectedThisRun >= fDetectedToDraw) {
+    G4cout << "Detected " << fDetectedThisRun << " neutrons; ending the run." << G4endl;
+    G4RunManager::GetRunManager()->AbortRun(true);
+  }
 }
 
 void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
