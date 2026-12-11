@@ -24,15 +24,10 @@
 PrimaryGeneratorMessenger::PrimaryGeneratorMessenger(PrimaryGenerator* primaryGenerator)
 : G4UImessenger(),
   fPrimaryGenerator(primaryGenerator),  // Store pointer to generator
-  fPowtexDirectory(0),                   // Will create /powtex/ directory
   fSourceDirectory(0),                   // Will create /powtex/source/ directory
   fInputFileCmd(0)                       // Will create inputFile command
 {
-  // Create top-level POWTEX directory for all simulation controls
-  fPowtexDirectory = new G4UIdirectory("/powtex/");
-  fPowtexDirectory->SetGuidance("POWTEX simulation control commands.");
-
-  // Create subdirectory for primary source configuration
+  // Create subdirectory for primary source configuration; main() in Powtex.cc creates /powtex/
   fSourceDirectory = new G4UIdirectory("/powtex/source/");
   fSourceDirectory->SetGuidance("Primary source controls and configuration.");
 
@@ -54,7 +49,6 @@ PrimaryGeneratorMessenger::~PrimaryGeneratorMessenger()
 {
   delete fInputFileCmd;
   delete fSourceDirectory;
-  delete fPowtexDirectory;
 }
 
 //============================================================================

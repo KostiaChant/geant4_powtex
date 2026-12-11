@@ -15,8 +15,8 @@ PowtexDetectorMessenger::PowtexDetectorMessenger(PowtexConstruction* constructio
       fDetectorDirectory(nullptr),
       fEnableEndcapCmd(nullptr)
 {
-  // Only the /powtex/detector/ subdirectory is created here; the parent
-  // /powtex/ node is provided by PrimaryGeneratorMessenger (avoids a duplicate).
+  // Only the /powtex/detector/ subdirectory is created here; main() in Powtex.cc
+  // creates /powtex/.
   fDetectorDirectory = new G4UIdirectory("/powtex/detector/");
   fDetectorDirectory->SetGuidance("Detector configuration controls.");
 

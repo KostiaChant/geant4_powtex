@@ -7,7 +7,7 @@
 // macro commands and interactive UI.
 //
 // COMMAND STRUCTURE:
-//   /powtex/                    - POWTEX simulation control directory
+//   /powtex/                    - POWTEX simulation control directory (created in Powtex.cc)
 //   /powtex/source/             - Primary source configuration directory  
 //   /powtex/source/inputFile    - Set path to VITESS input data file
 //
@@ -37,7 +37,6 @@ private:
   PrimaryGenerator* fPrimaryGenerator;
   
   // UI directory structure for organizing commands
-  G4UIdirectory* fPowtexDirectory;   // /powtex/
   G4UIdirectory* fSourceDirectory;   // /powtex/source/
   
   // Input file command: /powtex/source/inputFile
