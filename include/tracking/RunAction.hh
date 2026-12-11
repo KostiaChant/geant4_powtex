@@ -19,14 +19,14 @@ class PrimaryGenerator;
 class RunAction : public G4UserRunAction
 {
 public:
-  RunAction(const PrimaryGenerator& generator, const EventAction& eventAction);
+  RunAction(const PrimaryGenerator& generator, EventAction& eventAction);
 
   void BeginOfRunAction(const G4Run*) override;
   void EndOfRunAction(const G4Run*) override;
 
 private:
   const PrimaryGenerator& fGenerator;
-  const EventAction& fEventAction;
+  EventAction& fEventAction;
   // Neutrons read from the file before this run started
   G4long fNeutronsReadBeforeRun;
 };

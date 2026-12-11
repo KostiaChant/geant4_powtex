@@ -33,11 +33,9 @@ EventAction::EventAction(const PowtexConstruction& construction)
 
 EventAction::~EventAction() = default;
 
-void EventAction::BeginOfEventAction(const G4Event* event)
+void EventAction::BeginOfEventAction(const G4Event*)
 {
   fVoxelVisits.clear();
-  // Event IDs restart at 0 in every run, so the count of detected neutrons does too.
-  if (event->GetEventID() == 0) fDetectedThisRun = 0;
 }
 
 void EventAction::AddGasStep(const G4Step* step)

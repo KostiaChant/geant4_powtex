@@ -4,13 +4,14 @@
 
 #include "G4ios.hh"
 
-RunAction::RunAction(const PrimaryGenerator& generator, const EventAction& eventAction)
+RunAction::RunAction(const PrimaryGenerator& generator, EventAction& eventAction)
   : fGenerator(generator), fEventAction(eventAction), fNeutronsReadBeforeRun(0)
 { }
 
 void RunAction::BeginOfRunAction(const G4Run*)
 {
   fNeutronsReadBeforeRun = fGenerator.GetNeutronsRead();
+  fEventAction.ResetDetectedThisRun();
 }
 
 void RunAction::EndOfRunAction(const G4Run*)

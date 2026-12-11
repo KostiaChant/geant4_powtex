@@ -31,7 +31,7 @@ public:
   explicit EventAction(const PowtexConstruction& construction);
   ~EventAction() override;
 
-  void BeginOfEventAction(const G4Event* event) override;
+  void BeginOfEventAction(const G4Event*) override;
   void EndOfEventAction(const G4Event*) override;
 
   // Called by SteppingAction for every step of an alpha or 7Li inside a gas voxel
@@ -40,8 +40,10 @@ public:
   // Detected neutrons after which a run ends (0 = no limit); set by /powtex/vis/detectedToDraw
   void SetDetectedToDraw(G4int n) { fDetectedToDraw = n; }
   G4int GetDetectedToDraw() const { return fDetectedToDraw; }
-  // Detected neutrons counted in the current run; counted only while a limit is set
+  // Detected neutrons counted in the current run; counted only while a limit is set.
+  // RunAction resets the count at the start of every run.
   G4int GetDetectedThisRun() const { return fDetectedThisRun; }
+  void ResetDetectedThisRun() { fDetectedThisRun = 0; }
 
 private:
   // One gas voxel's share of the event. The deposit sums every step of the alpha and
