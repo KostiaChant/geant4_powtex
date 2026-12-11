@@ -69,5 +69,5 @@ silently, and `read_workbook_corners` computes the endcap world corners in two w
 the workbook's SUMO module matrix as is; `check_wall_closure.py` and `verify_constant_thickness.py`
 use it as their reference corners, and so does `sumo_voxel_map.py` when the workbook is
 missing. `rotated` uses the nearest rotation, as the C++ does; its difference from `raw` only
-sets each SUMO module's tolerance. `sumo_voxel_map.py` imports only the workbook's cell layout
+sets each SUMO module type's tolerance. `sumo_voxel_map.py` imports only the workbook's cell layout
 from `ods_to_workbook_header.py`.

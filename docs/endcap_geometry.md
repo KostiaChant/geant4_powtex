@@ -29,7 +29,7 @@ by linear interpolation along all three edge directions (*trilinear* interpolati
 voxel is one cell of that split.
 
 Nothing is fitted, and no cassette needs its own rotation: the slight fan-out from one
-cassette to the next follows from the uneven shape by itself. Five SUMO modules × 8 corners
+cassette to the next follows from the uneven shape by itself. Five SUMO module types × 8 corners
 = **40 points** produce all 11,776 voxels of one sector, both their centres and their shapes.
 
 "Sensitive volume" means the region designated as sensitive to neutrons, not the gas or any
@@ -57,7 +57,7 @@ include/endcap/SumoWorkbookData.hh                          workbook values unch
   │                                                         rectify the rotation, then
   │                                                         Ry(+90°)·Rx(−90°) to beam = z
   ▼
-8 world-frame corners per SUMO module
+8 world-frame corners per SUMO module type
   │  SumoVoxelGrid / EndcapDetectorBuilder
   ▼
 SumoLookupTablePowtex.txt, SumoSolidDump.txt                compared with the Python checks
@@ -68,8 +68,8 @@ SumoLookupTablePowtex.txt, SumoSolidDump.txt                compared with the Py
 > the "source of truth", but on any machine without it the **header itself is the
 > source**. Do not edit it by hand anyway: it is meant to be regenerated.
 
-**The rotation of each SUMO module is made orthonormal in C++.** The workbook gives each SUMO module frame
-as an origin and three points on its axes, all typed with 3 decimals. The unit vectors
+**The rotation of each SUMO module type is made orthonormal in C++.** The workbook gives the
+frame of each SUMO module type as an origin and three points on its axes, all typed with 3 decimals. The unit vectors
 from the origin to those points are therefore not exactly perpendicular (`|MᵀM − I|` up to
 1·10⁻³ for SUMO3, ~5·10⁻⁵ for the others). `SumoWorldCorners.cc` makes that matrix a true
 rotation with CLHEP's `rectify()` (one step of `M ← (M + M⁻ᵀ)/2`, then an exact rotation
@@ -122,8 +122,8 @@ parameters `(s, w, p) ∈ [0,1]³` (strip, wire, plane).
   The voxel ID's `plane` field (0/1, [voxel_numbering.md](voxel_numbering.md)) is the anode plane
   within the cassette, the cathode side `_P` of the volume name: `P = 2K + plane`.
 
-The recipe needs **no per-SUMO-module fit parameters** and **no per-cassette placement
-transform**: all 23 cassettes' voxels follow from one set of 8 corners per SUMO module, already in
+The recipe needs **no per-SUMO-module-type fit parameters** and **no per-cassette placement
+transform**: all 23 cassettes' voxels follow from one set of 8 corners per SUMO module type, already in
 world coordinates (see placement below).
 
 The C++ trilinear sum is `LocalCorner` in `src/endcap/SumoVoxelGrid.cc`; independent Python
@@ -151,7 +151,7 @@ for the **phi=0, forward-endcap reference sector**: it applies the single rotati
 `Ry(+90°)·Rx(-90°)` once to the workbook's beam=x corners. The Python checks compute
 corners in the same frame (with the raw SUMO module matrix, see above).
 
-To build a full endcap from the one reference sector per SUMO module:
+To build a full endcap from the reference sector, which holds one SUMO module of each type:
 
 - **24 azimuthal copies**: `phi_i = -60° + i·12°`, `i = 0..23`. World rotation for copy
   `i` is `Rz(-phi_i)` about the beam axis (the workbook's x-axis maps to world −z under
@@ -191,7 +191,7 @@ None of the checks runs a simulation; how to run them is in
 
 All three rebuild from the corners `read_headers.read_envelope` computes from
 `SumoWorkbookData.hh` with the raw SUMO module matrix. `check_wall_closure.py` and
-`sumo_voxel_map.py` therefore allow each SUMO module its own rotation shift on top of their
+`sumo_voxel_map.py` therefore allow each SUMO module type its own rotation shift on top of their
 usual tolerance, computed from `SumoWorkbookData.hh` by `read_headers.read_workbook_corners`
 (up to ~0.19 mm for SUMO3, ~11–21 µm for the others). An error in the C++ smaller than that
 shift goes unnoticed. `verify_constant_thickness.py` checks the raw shape, not the built one.

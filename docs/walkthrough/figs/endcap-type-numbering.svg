@@ -38,7 +38,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <polygon points="323.8,198.7 304.3,167.4 382.4,110.4 408.3,152.3" class="ec"/>
 <text x="354.7" y="162.2" text-anchor="middle" font-size="14" font-weight="bold">5</text>
 <text x="160" y="150" class="small">SUMO module</text>
-<path d="M205,155 L334.8,144.4" class="ax"/>
+<path d="M252,148 L334.8,144.4" class="ax"/>
 <path d="M318.4,378.8 L394.2,378.2" class="dir" marker-end="url(#ah-num)"/>
 <text x="356.3" y="398.8" text-anchor="middle" class="small">strip 0 → 15 (away from the sample)</text>
 <path d="M304.4,356.8 L303.4,328.0" class="dir" marker-end="url(#ah-num)"/>

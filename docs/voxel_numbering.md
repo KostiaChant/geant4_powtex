@@ -23,17 +23,17 @@ cassette 4, plane 1, strip 003, wire 12.
 
 [^cassettes]: SUMO modules of types 1–5 have 2, 3, 4, 6 and 8 cassettes.
 
-Every field starts at 0, except the type: 0 marks the Mantle, and the SUMO modules keep the
-numbers 1–5 of the CDT design documents. The ID is computed by
+Every field starts at 0, except the type: 0 marks the Mantle, and the SUMO module types keep
+the numbers 1–5 of the CDT design documents. The ID is computed by
 `PowtexDetectorIds::VoxelId()` in `include/PowtexShared.hh`, the header that the Geant4 code
 and the ROOT macros share. The ranges above are for the full detector (`no_modulesM = 29`,
 `n_sectors = 24`); the sector numbers stay the same when only part of the ring is built.
 
-**What the type means.** Both detectors are built from modules. All 29 Mantle modules are
-identical, so the Mantle has a single type, type 0. Each endcap sector holds five SUMO modules
-of different shapes and sizes, SUMO1 to SUMO5, and these are types 1–5. A type therefore names
-a module design, not one placed module: every sector of an endcap holds a module of each type,
-and the detector and sector fields tell these copies apart. The endcap code keeps the word for
+**What the type means.** The Mantle is a ring of 29 identical Mantle modules, so all of them
+have type 0. Each endcap sector holds five SUMO modules of different shapes and sizes, SUMO1 to
+SUMO5, and these are the SUMO module types 1–5. A type therefore names a design, not one placed
+detector part: every sector of an endcap holds one SUMO module of each type, and the detector
+and sector fields tell these copies apart. The endcap code keeps the word for
 the per-type quantities (`SumoTypeConfig`, `SumoConfig::types[5]`, `sumoT`, and the `T` of the
 volume names).
 

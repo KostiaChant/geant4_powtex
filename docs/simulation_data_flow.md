@@ -16,7 +16,7 @@ flowchart LR
     ODS["CDT workbook (.ods)\\ndata/, not in git"]
     GEN["python_helper_scripts/\\nods_to_workbook_header.py\\n(run by hand)"]
     SWD["SumoWorkbookData.hh\\n(generated from CDT workbook)"]
-    SWC["SumoWorldCorners()\\n8 corners per SUMO module"]
+    SWC["SumoWorldCorners()\\n8 corners per SUMO module type"]
     SVG["SumoVoxelGrid\\nBuild()"]
     PGA["PrimaryGeneratorAction\\nctor + GeneratePrimaries()"]
     PG["PrimaryGenerator\\nGeneratePrimaryVertex()\\none neutron per event"]

@@ -205,7 +205,7 @@ Figure~\ref{fig:classes} shows the classes and how they relate.
     quadrant) and \code{WriteLookupTable()} (formats \code{VoxelRecord} rows; shared with the endcaps).
   \item \code{EndcapDetectorBuilder} builds one SUMO endcap. It uses the function
     \code{SumoWorldCorners()} (corners from \file{SumoWorkbookData.hh}),
-    \code{SumoVoxelGrid} (gas voxels of one SUMO module, \code{[cassette][strip][wire][side]})
+    \code{SumoVoxelGrid} (gas voxels of one SUMO module type, \code{[cassette][strip][wire][side]})
     and \code{WriteLookupTable()} (the same function as for the Mantle).
   \item \code{PrimaryGeneratorAction}, \code{PrimaryGenerator} and
     \code{PrimaryGeneratorMessenger} read the VITESS neutron file, one neutron per event,
@@ -317,8 +317,8 @@ PowtexDetectorConfig & Top level: \code{mantle}, \code{sumo}, \code{enable\_mant
 MantleConfig & Mantle geometry (below) \\
 SumoConfig & Endcap: thicknesses, \code{n\_strips}/\code{n\_wires}, five 1\,\textmu m
   clearances, phi tiling, sector windows, \code{types[5]} \\
-SumoTypeConfig & One SUMO module: \code{N}, \code{cassettes}, \code{n\_planes},
-  \code{cassette\_gap} \\
+SumoTypeConfig & One SUMO module type: \code{N}, \code{cassettes}, \code{n\_planes}
+  (its \code{cassette\_gap} is in \code{SumoConfig}) \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -841,7 +841,7 @@ $z>0$) and \code{Side::kRear} (ID 9, tag \code{ER}, $z<0$). The full description
 where the numbers come from and how they are checked, is in \file{docs/endcap\_geometry.md};
 this section only shows how the code fits together.
 
-\subsection{Module types and voxels}
+\subsection{SUMO module types and voxels}
 
 One sector holds five SUMO modules, SUMO1--SUMO5, with 2, 3, 4, 6 and 8 cassettes
 (\code{SumoWorkbookData::kSumoCassettes}). Each cassette has a central Al cathode with B$_4$C
@@ -879,7 +879,7 @@ opening (Figure~\ref{fig:sectors}).
 \subsection{Build steps (per endcap side)}
 
 \begin{enumerate}
-  \item For each SUMO module, \code{SumoWorldCorners(type)} returns the 8 corners of its
+  \item For each SUMO module type, \code{SumoWorldCorners(type)} returns the 8 corners of its
     sensitive volume in world coordinates, for the reference sector of the frontal endcap
     (phi $=0$).
   \item \code{SumoVoxelGrid} splits that shape by trilinear interpolation into cassettes,
@@ -1166,7 +1166,7 @@ solid angle covered by a segment is = 1.26007
     \end{enumerate}
   \item \code{EndcapDetectorBuilder::Construct()} for the frontal and/or rear side:
     \begin{enumerate}[label=\alph*.]
-      \item per SUMO module: \code{SumoWorldCorners()}, then \code{SumoVoxelGrid};
+      \item per SUMO module type: \code{SumoWorldCorners()}, then \code{SumoVoxelGrid};
       \item per cassette: cathode, B$_4$C coats, haube walls, in one assembly;
       \item \code{MakeImprint()} for each sector in the window: 11\,776 gas voxels per sector;
       \item \code{WriteLookupTable()}: \file{SumoLookupTablePowtex.txt}.

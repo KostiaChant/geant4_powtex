@@ -293,7 +293,7 @@ as far as the surface is tilted, and the tilt only as far as there is sideways m
 point, not to the curved face itself. The difference is second order in the curvature
 and negligible at α ≈ 6·10⁻⁵ rad over faces about 100 mm wide.)
 
-**Measured values**, maximum over all cathode and cap surfaces of each SUMO module (audit
+**Measured values**, maximum over all cathode and cap surfaces of each SUMO module type (audit
 rows `node …`):
 
 | | SUMO1 | SUMO2 | SUMO3 | SUMO4 | SUMO5 |
@@ -306,7 +306,7 @@ rows `node …`):
 For scale: the edges of these surfaces are 94–326 mm long, so δ = 0.012 mm is a slope of
 about 10⁻⁴, and the tilt α is about half of that, at most 6.0·10⁻⁵ rad.
 
-The five SUMO modules now have nearly the same δ, about 0.01 mm. This is not rounding: the
+The five SUMO module types now have nearly the same δ, about 0.01 mm. This is not rounding: the
 SUMO module's outer p faces are flat, but the surfaces between them blend two flat faces that
 are neither parallel nor the same shape, and such a blend is slightly curved. Under the
 previous corner table δ ranged from 0.0010 mm (SUMO3) to 0.099 mm (SUMO1); the revision
@@ -318,7 +318,7 @@ lowered it about eightfold on SUMO1 and raised it about tenfold on SUMO3, with l
 1. **Built in.** The outer p faces are about 12° apart, and because the SUMO module fans out,
    one face's quadrilateral is about 7 mm more distorted than the other's (the difference
    of their twist vectors C₀₀ − C₁₀ − C₀₁ + C₁₁). Blending them curves the middle surface
-   by about −10 to −12 µm in every SUMO module. The revised table shows this directly, since its
+   by about −10 to −12 µm in every SUMO module type. The revised table shows this directly, since its
    I and A faces are flat; so did the previous table's SUMO4, whose I/A faces were already
    flat to about 2 µm.
 2. **Inherited from bent I/A faces.** The in-between surfaces span from the I face to the
@@ -345,7 +345,7 @@ The worst SUMO module is SUMO4:
     |T − Δt| / Δt  ≤  tan(10.62°) · tan(0.0026°) + ½ (4.5·10⁻⁵)²  ≈  8.5·10⁻⁶  =  0.00085 %
 
 That is **at most 2.5 nm on the 300 µm substrate and 0.009 nm on the 1.1 µm coat**. The
-limit is evaluated per SUMO module. Combining the worst θ (SUMO5) with the worst α (SUMO1)
+limit is evaluated per SUMO module type. Combining the worst θ (SUMO5) with the worst α (SUMO1)
 would give 0.0012 %, which is still valid but looser than necessary.
 
 ---
@@ -603,11 +603,11 @@ Everything else is the arithmetic of §4 and §5.
 | p-line direction D and offset t·D/(n̂·D) | `PlaneNodeShift`, `SumoVoxelGrid.cc:122-132` |
 | w-line offset for side walls and cap edges | `WireSideShift`, `SumoVoxelGrid.cc:134-148` |
 | corners → `G4GenericTrap` input | `CellAbout` / `MakeCell`, `SumoVoxelGrid.cc:150-181`; `halfz` at `:165`; clockwise reordering at `:154-161` |
-| 8 corners of a slab | `cellOf`, `EndcapDetectorBuilder.cc:127-135` |
-| cathode surface p_c | `pc`, `EndcapDetectorBuilder.cc:170` |
-| cathode plate | `nodeSlab` and its three calls, `EndcapDetectorBuilder.cc:172-182` |
-| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:234-251` |
-| haube front and back walls | `zSlab`, `EndcapDetectorBuilder.cc:262-272` |
-| haube side walls | `sideSlab`, `EndcapDetectorBuilder.cc:275-287` |
+| 8 corners of a slab | `cellOf`, `EndcapDetectorBuilder.cc:126-134` |
+| cathode surface p_c | `pc`, `EndcapDetectorBuilder.cc:169` |
+| cathode plate | `nodeSlab` and its three calls, `EndcapDetectorBuilder.cc:171-181` |
+| haube caps | `capSlab`, `EndcapDetectorBuilder.cc:233-250` |
+| haube front and back walls | `zSlab`, `EndcapDetectorBuilder.cc:261-271` |
+| haube side walls | `sideSlab`, `EndcapDetectorBuilder.cc:274-286` |
 | gas-face offsets | `SumoVoxelGrid.cc:39-40` (distances), `:208-224` (corners) |
 | clearance values | `DetectorConfig.hh:82-107`, `cassette_gap` at `:144` |

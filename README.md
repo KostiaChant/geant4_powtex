@@ -108,13 +108,13 @@ The beginning of the endcap table:
 
 where:
 
-	id = voxel ID, 11 digits: D T SE C P STR WI, made of the next seven columns; see docs/voxel_numbering.md.
+	id = voxel ID, 11 digits: D T SE C P STR WI, made of the next seven columns; see ./docs/voxel_numbering.md.
 
 	detector = detector system ID, = 7 for the Mantle, 8 for the frontal endcap and 9 for the rear endcap.
 
-	type = 0 for the Mantle; the type of the SUMO module, 1 to 5, for the endcaps (see docs/voxel_numbering.md).
+	type = 0 for the Mantle; the type of the SUMO module, 1 to 5, for the endcaps (see ./docs/voxel_numbering.md).
 
-	sector = position around the beam, from 0: on the Mantle the module, up to no_modulesM - 1 (`MantleConfig`), i.e. 28 for the full Mantle (29 modules); on the endcaps the azimuthal (phi) sector, up to n_sectors - 1 (`SumoConfig`), i.e. 23 for a full endcap (24 sectors).
+	sector = position around the beam, from 0: on the Mantle the Mantle module, up to no_modulesM - 1 (`MantleConfig`), i.e. 28 for the full Mantle (29 modules); on the endcaps the azimuthal (phi) sector, up to n_sectors - 1 (`SumoConfig`), i.e. 23 for a full endcap (24 sectors).
 
 	cassette = on the Mantle the segment in the Mantle module, from 0 to 7; on the endcaps the cassette in the SUMO module, from 0 to cassettes - 1 (SUMO modules of types 1 to 5 have 2, 3, 4, 6 and 8 cassettes).
 
@@ -435,9 +435,9 @@ where:
 
 	detector = detector system ID: 7 for the Mantle, 8 for the frontal and 9 for the rear endcap.
 
-	type = 0 on the Mantle; the type of the SUMO module (1 to 5) on the endcaps (see docs/voxel_numbering.md).
+	type = 0 on the Mantle; the type of the SUMO module (1 to 5) on the endcaps (see ./docs/voxel_numbering.md).
 
-	sector = position around the beam, from 0: the module on the Mantle, the phi sector on the endcaps.
+	sector = position around the beam, from 0: the Mantle module on the Mantle, the phi sector on the endcaps.
 
 	cassette = segment number (Mantle, 0 to 7) or cassette number (endcaps), from 0.
 
