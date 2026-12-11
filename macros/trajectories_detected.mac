@@ -1,46 +1,33 @@
-# Draw the tracks of the CONVERTED neutrons — those absorbed by 10B(n,alpha)7Li in the detector.
-# Whether the alpha or 7Li then deposited energy in the gas is not checked, so a drawn
-# neutron need not appear in myfile_info.txt.
+# Draw the tracks of N DETECTED neutrons: those whose alpha or 7Li deposited energy in a
+# gas voxel, so each drawn neutron is one line of myfile_info.txt.
 #
 # Shared by every macros/create_images/vis_*.mac camera macro
-# with   /control/execute macros/trajectories_converted.mac
+# with   /control/execute macros/trajectories_detected.mac
 # so the camera macros cannot drift apart. Include it AFTER /vis/drawVolume (the filters
 # need a scene) and after the camera is set, then flush and export.
 #
 # This DOES run physics: it overwrites myfile_info.txt and both lookup tables.
 #
-# One event is one neutron of the input file, so `/run/beamOn N` draws the first N
-# neutrons of it (only the converted ones survive the filters below). isotrop_reduced.dat
-# holds 11 352; to change how many appear, change N in the /run/beamOn at the end.
+# /powtex/vis/detectedToDraw N makes EventAction keep every detected event for the
+# visualization and end the run after the N-th one; /vis/drawOnlyToBeKeptEvents then
+# draws only those events. The bare /run/beamOn at the end fires all remaining neutrons
+# of the input file, so the run stops at N detected neutrons, or earlier with a WARNING
+# if the file runs out first (isotrop_reduced.dat holds 11 352 neutrons). To change how
+# many appear, change N in /powtex/vis/detectedToDraw at the end.
 #
-# Swap in noutascii_reduced.dat for the collimated incoming beam (99 neutrons, all
+# Swap in noutascii_reduced.dat for the collimated incoming beam (100 neutrons, all
 # travelling the same direction) instead of neutrons leaving the sample.
 /powtex/source/inputFile data/input/VitessDataPOWTEX/isotrop_reduced.dat
 
-# "rich" trajectories carry the extra attributes the second filter needs; plain ones
-# only expose ID / PID / PN / Ch / PDG / IMom / NTP.
-/vis/scene/add/trajectories rich
+/vis/scene/add/trajectories
 
-# Filter 1 — primaries only. PID is the PARENT id, so 0 keeps the source neutrons and
-# drops every secondary: the alpha and 7Li conversion products, and scattered neutrons.
+# Primaries only. PID is the PARENT id, so 0 keeps the source neutrons and drops every
+# secondary: the alpha and 7Li conversion products, and scattered neutrons.
 # Same filter as macros/vis_qt_single.mac.
 /vis/filtering/trajectories/create/attributeFilter
 /vis/filtering/trajectories/attributeFilter-0/setAttribute PID
 /vis/filtering/trajectories/attributeFilter-0/addValue 0
 /vis/filtering/trajectories/attributeFilter-0/active true
-
-# Filter 2 — CONVERTED neutrons only. EPN is the ending process name, so this keeps the
-# neutrons that were absorbed in the detector and drops the ones that flew straight
-# through (those end in Transportation at the world boundary).
-#
-# The value is neutronInelastic, NOT nCapture: 10B(n,alpha)7Li is an inelastic channel.
-# Measured over 400 neutrons — 172 neutronInelastic producing 169 alpha + 169 7Li pairs,
-# against only 4 nCapture — so filtering on nCapture would show almost nothing.
-# Both filters must pass, so what is drawn is "primary neutron that converted".
-/vis/filtering/trajectories/create/attributeFilter
-/vis/filtering/trajectories/attributeFilter-1/setAttribute EPN
-/vis/filtering/trajectories/attributeFilter-1/addValue neutronInelastic
-/vis/filtering/trajectories/attributeFilter-1/active true
 
 # Magenta: the only hue not already used by the detector palette (blue shielding,
 # green haube, bronze converter, bone cathode), so the tracks never read as structure.
@@ -64,4 +51,6 @@
 /vis/viewer/set/globalLineWidthScale 4
 /vis/modeling/trajectories/drawByParticleID-0/default/setLineWidth 4
 
-/run/beamOn 50
+/vis/drawOnlyToBeKeptEvents
+/powtex/vis/detectedToDraw 50
+/run/beamOn

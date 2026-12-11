@@ -1,7 +1,7 @@
 # Viewer setup shared by every macros/create_images/vis_*.mac camera macro, with
 #   /control/execute macros/create_images/shared_setup.mac
 # Run it first: it opens the viewer and draws the geometry. The camera macro then sets the
-# projection, dolly, light and viewpoint, fires the beam (macros/trajectories_converted.mac)
+# projection, dolly, light and viewpoint, fires the beam (macros/trajectories_detected.mac)
 # and exports (macros/create_images/shared_export.mac).
 #
 # Colours are set in src/PowtexConstruction.cc. The size stays at 2500 px because tracks are
