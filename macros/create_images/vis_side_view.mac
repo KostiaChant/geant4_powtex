@@ -30,8 +30,8 @@
 /vis/viewer/set/viewpointThetaPhi 90 190 deg
 
 # ---- Neutron trajectories ------------------------------------------------------
-# Tracks of 10 detected neutrons, shared with the other vis macros. The argument N in
-# /powtex/vis/detectedToDraw N in trajectories_detected.mac sets how many are drawn.
+# Tracks of N detected neutrons, shared with the other vis macros. N is set by
+# /powtex/vis/detectedToDraw N in trajectories_detected.mac.
 /control/execute macros/trajectories_detected.mac
 
 /control/execute macros/create_images/shared_export.mac
