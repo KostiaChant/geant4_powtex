@@ -32,11 +32,12 @@ trajectories.
 
 ## Before running
 
-- The macros set only the camera, lighting and export. The geometry comes from
-  `include/DetectorConfig.hh`. To expose the inside of the detector, reduce the number of
-  modules or sectors there and rebuild (`./scripts/compile_Powtex_cmake.sh`) before rendering.
-  The camera of each macro is framed for the window in the table above, so another window
-  may need a new projection angle or dolly distance.
+- Each macro sets all four `/powtex/detector/` commands before `/run/initialize`, so the
+  geometry does not depend on the defaults in `include/DetectorConfig.hh`: the Mantle modules in
+  the table above (`mantleModules <first> <count>`) and all 24 sectors of both endcaps. Leaving out modules opens the Mantle ring so the camera sees inside.
+  To show another part, change these commands (`/powtex/detector/endcapSectors` and
+  `enableMantle`/`enableEndcap` too); no rebuild is needed. The camera of each macro is framed
+  for its window, so another window may need a new projection angle or dolly distance.
 - Each macro runs `isotrop_reduced.dat` through `macros/trajectories_detected.mac` until N
   neutrons are detected (N is set there by `/powtex/vis/detectedToDraw`) and draws their tracks. This overwrites `data/intermediate_files/myfile_info.txt`,
   `MantleLookupTablePowtex.txt` and `SumoLookupTablePowtex.txt` (same folder).

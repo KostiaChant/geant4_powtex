@@ -75,7 +75,7 @@ For visualization and step-by-step debugging in interactive mode with command li
 Then execute the visualization macro (which includes a default input file):
 
 ```
-Idle> /control/execute macros/vis.mac
+PreInit> /control/execute macros/vis.mac
 ```
 
 The `vis.mac` file is pre-configured to use `noutascii_reduced.dat` (100 events), which is ideal for interactive visualization.
@@ -95,11 +95,24 @@ When no macro file is supplied, the executable will try `macros/vis_qt_single.ma
 **Alternative:** For custom input files or different running conditions, you can still set the input file interactively:
 
 ```
-Idle> /powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
-Idle> /control/execute macros/run_interactive.mac
+PreInit> /powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
+PreInit> /control/execute macros/run_interactive.mac
 ```
 
 **Important:** Use `run_interactive.mac` instead of `run.mac` when specifying input interactively. The `run.mac` file contains a hardcoded input file path that will override your interactive setting.
+
+### Choosing the parts of the detector to build
+The geometry is built by `/run/initialize`, which every macro in `macros/` calls. The `/powtex/detector/` commands before it choose what is built; after it, Geant4 refuses them:
+
+```
+/powtex/detector/enableMantle   true          # true | false
+/powtex/detector/enableEndcap   both          # frontal | rear | both | none
+/powtex/detector/mantleModules  0 1           # <first> <count> Mantle modules
+/powtex/detector/endcapSectors  both 0 2      # frontal|rear|both <first> <count> phi sectors
+/run/initialize
+```
+
+Modules and sectors are counted from 0, and `count` 0 means the whole ring (29 Mantle modules, 24 sectors per endcap). The sector numbers in the output are the same as in a full build. Without these commands the full detector is built. `run.mac` and the visualization macros build Mantle module 0 and sectors 0–1 of both endcaps. A `/run/beamOn` before `/run/initialize` prints how to build the detector and is refused: a batch macro stops there (exit code 1), an interactive session continues.
 
 ## 4. Full Analysis Pipeline
 
@@ -139,8 +152,8 @@ The input file can be specified three ways (in order of priority):
 
 3. **Interactive UI command**:
    ```
-   Idle> /powtex/source/inputFile /path/to/file.dat
-   Idle> /control/execute macros/run_interactive.mac
+   PreInit> /powtex/source/inputFile /path/to/file.dat
+   PreInit> /control/execute macros/run_interactive.mac
    ```
 
 ### 5.1 Input File Format

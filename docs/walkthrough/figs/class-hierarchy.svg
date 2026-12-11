@@ -1,4 +1,4 @@
-<svg width="900" height="870" viewBox="0 0 900 870" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+<svg width="900" height="975" viewBox="0 0 900 975" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
 <style>
 svg { color: #222; font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 text { fill: currentColor; stroke: none; font-size: 15px; }
@@ -135,4 +135,13 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <!-- EventAction reads the geometry window from PowtexConstruction -->
 <path d="M40,678 H22 V65 H37" class="dash" marker-end="url(#ah-open-ch)"/>
 <text x="0" y="0" class="base" transform="translate(16,520) rotate(-90)">reads nM, window starts</text>
+
+<!-- Powtex.cc: the run manager -->
+<path d="M20,880 H880" class="sep dash"/>
+<text x="40" y="906" class="region">MAIN — Powtex.cc</text>
+<rect x="40" y="918" width="820" height="50" rx="6" class="box"/>
+<text x="56" y="940" class="name">PowtexRunManager</text>
+<text x="56" y="959" class="base">base: G4RunManager</text>
+<text x="300" y="940" class="base">/run/beamOn before /run/initialize: says how to build the</text>
+<text x="300" y="959" class="base">detector and fails the command (a batch macro stops, exit 1)</text>
 </svg>

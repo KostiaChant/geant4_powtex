@@ -20,7 +20,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="220" y="42" class="title mono">main()  <tspan class="small" font-weight="normal">Powtex.cc</tspan></text>
 <text x="220" y="68">check that <tspan class="mono">data/intermediate_files/</tspan> exists</text>
 <text x="220" y="92">delete the hit file and both lookup tables</text>
-<text x="220" y="116"><tspan class="mono">G4RunManager::Initialize()</tspan> before the macro</text>
+<text x="220" y="116">macro: <tspan class="mono">/powtex/detector/…</tspan>, <tspan class="mono">/run/initialize</tspan></text>
 
 <!-- later: macro -->
 <rect x="660" y="15" width="225" height="115" rx="8" class="later" fill="#fff"/>

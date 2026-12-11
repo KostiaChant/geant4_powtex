@@ -9,16 +9,26 @@ class PowtexConstruction {
   +GetNoSegments() int
   +GetMantleModuleFirst() int
   +GetEndcapSectorFirst(Side side) int
+  +GetConfig() PowtexDetectorConfig
+  +SetMantleEnabled(G4bool enabled) void
   +SetEndcapsEnabled(G4bool frontal, G4bool rear) void
+  +SetMantleModuleWindow(G4int first, G4int count) void
+  +SetEndcapSectorWindow(Side side, G4int first, G4int count) void
   -config_ : PowtexDetectorConfig
   -fMaterial : G4Material*
   -messenger_ : unique_ptr~PowtexDetectorMessenger~
+}
+class PowtexRunManager {
+  +ConfirmBeamOnCondition() G4bool
 }
 class PowtexDetectorMessenger {
   +SetNewValue(G4UIcommand* command, G4String newValue)
   -fConstruction : PowtexConstruction*
   -fDetectorDirectory : G4UIdirectory*
+  -fEnableMantleCmd : G4UIcmdWithABool*
   -fEnableEndcapCmd : G4UIcmdWithAString*
+  -fMantleModulesCmd : G4UIcommand*
+  -fEndcapSectorsCmd : G4UIcommand*
 }
 class DetectorComponent {
   <<interface>>
@@ -158,9 +168,7 @@ class EventAction {
   -WriteDetection(...) void
   -fVoxelVisits : map~const G4VPhysicalVolume*, VoxelVisit~
   -fno_segments : int
-  -fmodule_first : int
-  -fsector_first_frontal : int
-  -fsector_first_rear : int
+  -fConstruction : const PowtexConstruction&
   -fMessenger : unique_ptr~EventActionMessenger~
   -fDetectedToDraw : G4int
   -fDetectedThisRun : G4int
@@ -275,6 +283,12 @@ class G4AssemblyVolume {
 class G4GenericTrap {
   <<Geant4>>
 }
+class G4UIcommand {
+  <<Geant4>>
+}
+class G4UIcmdWithABool {
+  <<Geant4>>
+}
 class G4UIcmdWithAString {
   <<Geant4>>
 }
@@ -289,6 +303,7 @@ class G4EventManager {
 }
 
 PowtexConstruction --|> G4VUserDetectorConstruction
+PowtexRunManager --|> G4RunManager
 MantleDetectorBuilder ..|> DetectorComponent : implements
 EndcapDetectorBuilder ..|> DetectorComponent : implements
 PrimaryGeneratorAction --|> G4VUserPrimaryGeneratorAction
@@ -307,8 +322,10 @@ PowtexDetectorConfig *-- MantleConfig
 PowtexDetectorConfig *-- SumoConfig
 SumoConfig *-- SumoTypeConfig : types[5]
 SumoConfig ..> SumoWorkbookData : cassette and plane counts
-PowtexDetectorMessenger ..> PowtexConstruction : SetEndcapsEnabled()
+PowtexDetectorMessenger ..> PowtexConstruction : Set...Enabled(), Set...Window()
+PowtexDetectorMessenger ..> G4UIcmdWithABool : defines /powtex/detector/enableMantle
 PowtexDetectorMessenger ..> G4UIcmdWithAString : defines /powtex/detector/enableEndcap
+PowtexDetectorMessenger ..> G4UIcommand : defines mantleModules, endcapSectors
 PowtexDetectorMessenger ..> G4UIdirectory : creates /powtex/detector
 
 PowtexConstruction ..> MantleDetectorBuilder : creates if enable_mantle
@@ -371,14 +388,14 @@ G4RunManager --> RunAction : SetUserAction()
 ```
 
 Legend:
-- Project classes: PowtexConstruction, PowtexDetectorMessenger, DetectorComponent, MantleDetectorBuilder, EndcapDetectorBuilder, PowtexMaterialsCatalog, MantleVoxelGrid, SumoVoxelGrid, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, EventAction, EventActionMessenger, RunAction, NeutronEventInformation, DefineUserGas, and the configuration structs PowtexDetectorConfig, MantleConfig, SumoConfig, SumoTypeConfig (all in `DetectorConfig.hh`).
+- Project classes: PowtexRunManager (in `Powtex.cc`), PowtexConstruction, PowtexDetectorMessenger, DetectorComponent, MantleDetectorBuilder, EndcapDetectorBuilder, PowtexMaterialsCatalog, MantleVoxelGrid, SumoVoxelGrid, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, EventAction, EventActionMessenger, RunAction, NeutronEventInformation, DefineUserGas, and the configuration structs PowtexDetectorConfig, MantleConfig, SumoConfig, SumoTypeConfig (all in `DetectorConfig.hh`).
 - `Cell` and `VoxelRecord` are plain data structs: `Cell` (nested in `SumoVoxelGrid`) is the `G4GenericTrap` input: `SumoVoxelGrid` uses it for the gas voxels, `EndcapDetectorBuilder` for the walls and cathodes; the builders fill one record per voxel from the same transforms they place, and `WriteLookupTable` (a free function in `LookupTableWriter.hh`, shared by both builders) only formats them.
 - `SumoWorldCorners` is a free function, not a class; it turns the workbook's rotation matrix of each SUMO module type into a true rotation (CLHEP `rectify()`) before placing the corners; `SumoWorkbookData` is a namespace of constants in a header generated from the CDT workbook (`python_helper_scripts/ods_to_workbook_header.py`).
-- Geant4 classes: G4VUserDetectorConstruction, G4VUserPrimaryGeneratorAction, G4VPrimaryGenerator, G4UImessenger, G4UserSteppingAction, G4UserEventAction, G4UserRunAction, G4VUserEventInformation, G4RunManager, QGSP_BERT_HP, G4Event, G4Step, G4Material, G4LogicalVolume, G4AssemblyVolume, G4GenericTrap, G4UIcmdWithAString, G4UIcmdWithAnInteger, G4UIdirectory, G4EventManager.
+- Geant4 classes: G4VUserDetectorConstruction, G4VUserPrimaryGeneratorAction, G4VPrimaryGenerator, G4UImessenger, G4UserSteppingAction, G4UserEventAction, G4UserRunAction, G4VUserEventInformation, G4RunManager, QGSP_BERT_HP, G4Event, G4Step, G4Material, G4LogicalVolume, G4AssemblyVolume, G4GenericTrap, G4UIcommand, G4UIcmdWithABool, G4UIcmdWithAString, G4UIcmdWithAnInteger, G4UIdirectory, G4EventManager.
 - `PowtexConstruction::Construct()` creates the builders as local objects: a MantleDetectorBuilder if `enable_mantle`, and one EndcapDetectorBuilder per enabled endcap side (frontal, rear). Both implement DetectorComponent.
-- `/powtex/detector/enableEndcap frontal|rear|both|none` switches the endcaps from a macro; PowtexConstruction then rebuilds the geometry at the next `/run/beamOn`.
+- The `/powtex/detector/` commands choose the parts built by `/run/initialize`, so a macro gives them before it: `enableMantle true|false`, `enableEndcap frontal|rear|both|none`, `mantleModules <first> <count>` and `endcapSectors frontal|rear|both <first> <count>`. Without them, the full detector in `DetectorConfig.hh` is built; after `/run/initialize` Geant4 refuses them. PowtexRunManager makes a `/run/beamOn` before `/run/initialize` print how to build the detector and fail, so a batch macro stops there (exit 1); an interactive session continues.
 - Primary input file can be set from macro command /powtex/source/inputFile or from command line --input-file/-f. The command-line path has precedence and locks out later macro overrides; the macro command then only rewinds to the first neutron.
 - `main()` in `Powtex.cc` creates the `/powtex/` command directory; each messenger creates only its own subdirectory.
 - `/powtex/vis/detectedToDraw N` (N > 0) makes EventAction keep each detected event for `/vis/drawOnlyToBeKeptEvents` and end the run after the N-th detected neutron; RunAction warns if a run ended with fewer.
 - One event is one neutron; NeutronEventInformation carries the neutron's index in the input file to EventAction.
-- EventAction reads the Mantle segment count, the first built Mantle module and the first built sector of each endcap once, at construction, to turn imprint numbers into absolute module and sector numbers.
+- EventAction reads the Mantle segment count once, at construction. It asks PowtexConstruction for the first built Mantle module and the first built sector of each endcap when it writes a line (the macro sets them after EventAction exists), to turn imprint numbers into absolute module and sector numbers.
