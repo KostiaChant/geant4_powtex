@@ -159,6 +159,7 @@ root -l -q 'analysis/ExportDetections.C()'
 - voxel_id (voxel ID)
 - tof [ns]
 - lambda [Å]
+- weight (neutron weight from VITESS)
 - type, sector, cassette, plane, strip, wire (the fields of the voxel ID; ranges as in
   `CreatePowtexTree.C` above)
 - x_pos, y_pos, z_pos [mm]
