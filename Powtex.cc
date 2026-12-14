@@ -24,6 +24,7 @@
 #include "G4UIcommandStatus.hh"
 #include "G4UIdirectory.hh"
 #include "G4UImanager.hh"
+#include "G4StateManager.hh"
 #include "G4UIExecutive.hh"
 
 #include "Randomize.hh"
@@ -34,8 +35,8 @@
 #include "G4VGraphicsSystem.hh"
 
 namespace {
-// How to build the detector; printed when a session starts without a macro and when
-// /run/beamOn comes before /run/initialize.
+// How to build the detector; printed when an interactive session starts with no detector
+// built and when /run/beamOn comes before /run/initialize.
 const char* const kBuildDetectorHint =
     "Choose the parts to build with /powtex/detector/enableMantle, enableEndcap,\n"
     "mantleModules and endcapSectors, then type /run/initialize.";
@@ -375,8 +376,12 @@ int main(int argc,char** argv) {
         G4cout << "Terminal interactive session selected."
                << " Skipping visualization macro auto-load."
                << G4endl;
-        G4cout << "The detector is not built yet. " << kBuildDetectorHint << G4endl;
       }
+    }
+
+    // No macro or vis macro has built the detector (e.g. no vis macro found).
+    if (G4StateManager::GetStateManager()->GetCurrentState() == G4State_PreInit) {
+      G4cout << "The detector is not built yet. " << kBuildDetectorHint << G4endl;
     }
 
     G4cout << "\nType 'exit' to end the program.\n";
