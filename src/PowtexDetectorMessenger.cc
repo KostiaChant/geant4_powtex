@@ -11,9 +11,8 @@
 #include "G4UIcommandStatus.hh"
 #include "G4UIdirectory.hh"
 #include "G4UIparameter.hh"
+#include "G4Tokenizer.hh"
 #include "G4ios.hh"
-
-#include <sstream>
 
 namespace {
 // Adds a non-negative integer parameter to a command.
@@ -116,9 +115,9 @@ void PowtexDetectorMessenger::SetNewValue(G4UIcommand* command, G4String newValu
     G4cout << "POWTEX: endcaps set to '" << newValue << "' (frontal=" << frontal
            << ", rear=" << rear << ")." << G4endl;
   } else if (command == fMantleModulesCmd) {
-    G4int first = 0;
-    G4int count = 0;
-    std::istringstream(newValue) >> first >> count;
+    G4Tokenizer next(newValue);
+    const G4int first = G4UIcommand::ConvertToInt(next());
+    const G4int count = G4UIcommand::ConvertToInt(next());
     if (!CheckWindow(command, newValue, first, count, config.mantle.no_modulesM,
                      "mantle module")) {
       return;
@@ -127,10 +126,10 @@ void PowtexDetectorMessenger::SetNewValue(G4UIcommand* command, G4String newValu
     G4cout << "POWTEX: Mantle modules set to first=" << first << ", count=" << count
            << " (0 = all)." << G4endl;
   } else if (command == fEndcapSectorsCmd) {
-    G4String which;
-    G4int first = 0;
-    G4int count = 0;
-    std::istringstream(newValue) >> which >> first >> count;
+    G4Tokenizer next(newValue);
+    const G4String which = next();
+    const G4int first = G4UIcommand::ConvertToInt(next());
+    const G4int count = G4UIcommand::ConvertToInt(next());
     if (!CheckWindow(command, newValue, first, count, config.sumo.n_sectors, "sector")) {
       return;
     }
