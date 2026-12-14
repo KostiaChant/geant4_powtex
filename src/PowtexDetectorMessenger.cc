@@ -133,7 +133,7 @@ void PowtexDetectorMessenger::SetNewValue(G4UIcommand* command, G4String newValu
     if (!CheckWindow(command, newValue, first, count, config.sumo.n_sectors, "sector")) {
       return;
     }
-    // This control flow handles "frontal", "rear" and **"both"** cases in a valid way
+
     if (which != "rear") {
       fConstruction->SetEndcapSectorWindow(EndcapDetectorBuilder::Side::kFrontal, first, count);
     }
