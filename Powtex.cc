@@ -40,19 +40,41 @@ const char* const kBuildDetectorHint =
     "Choose the parts to build with /powtex/detector/enableMantle, enableEndcap,\n"
     "mantleModules and endcapSectors, then type /run/initialize.";
 
-// G4RunManager whose /run/beamOn before /run/initialize explains how to build the
-// detector and fails the command: a batch macro stops there (exit 1), an interactive
-// session continues.
+// G4RunManager whose /run/beamOn fails the command when there is nothing to simulate:
+// before /run/initialize (it explains how to build the detector) and when the Mantle and
+// both endcaps are disabled. A batch macro stops there (exit 1), an interactive session
+// continues.
 class PowtexRunManager : public G4RunManager
 {
   public:
     G4bool ConfirmBeamOnCondition() override
     {
-      if (initializedAtLeastOnce) return G4RunManager::ConfirmBeamOnCondition();
+      if (!initializedAtLeastOnce) {
+        G4ExceptionDescription msg;
+        msg << "ERROR: the detector is not built yet. " << kBuildDetectorHint
+            << "\nThen give /run/beamOn again.";
+        return FailBeamOn(msg);
+      }
 
-      G4ExceptionDescription msg;
-      msg << "ERROR: the detector is not built yet. " << kBuildDetectorHint
-          << "\nThen give /run/beamOn again.";
+      const PowtexDetectorConfig& config =
+          static_cast<const PowtexConstruction*>(userDetector)->GetConfig();
+      if (!config.enable_mantle && !config.enable_frontal_endcap
+          && !config.enable_rear_endcap) {
+        G4ExceptionDescription msg;
+        msg << "ERROR: the detector is empty (Mantle and both endcaps disabled), so no"
+            << " simulation will run.\nInitialize a non-empty detector: in a new session,"
+            << " enable at least one part with\n/powtex/detector/enableMantle or"
+            << " enableEndcap before /run/initialize.";
+        return FailBeamOn(msg);
+      }
+
+      return G4RunManager::ConfirmBeamOnCondition();
+    }
+
+  private:
+    // Prints msg and marks /run/beamOn as failed; returns false (do not start the run).
+    static G4bool FailBeamOn(G4ExceptionDescription& msg)
+    {
       if (G4UIcommand* beamOn = G4UImanager::GetUIpointer()->FindCommand("/run/beamOn")) {
         beamOn->CommandFailed(fIllegalApplicationState, msg);
       }
