@@ -7,10 +7,8 @@
 /material/verbose 0
 /process/em/verbose 0
 
-# Parts of the detector to build (DetectorConfig.hh builds everything without these):
-# Mantle module 0 and phi sectors 0-1 of both endcaps, for quick runs.
-/powtex/detector/mantleModules 0 1
-/powtex/detector/endcapSectors both 0 2
+# Parts of the detector to build for the debugging which does not require the full detector.
+/control/execute macros/debug_window.mac
 /run/initialize
 
 /process/list
