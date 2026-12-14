@@ -169,7 +169,7 @@ Each endcap can build a part of the ring: `sector_first_frontal` / `sector_count
 and `sector_first_rear` / `sector_count_rear` select the slots
 `[first, first + count)`, with `count = 0` meaning all. A macro sets them before
 `/run/initialize` with `/powtex/detector/endcapSectors frontal|rear|both <first> <count>`
-(`macros/run.mac` builds sectors 0–1 for quick runs). Every built sector sits where it would
+(`macros/debug_window.mac` builds sectors 0–1 for quick runs). Every built sector sits where it would
 in the full ring and keeps its absolute sector number in the lookup table, so leaving
 sectors out needs no new overlap or wall checks.
 

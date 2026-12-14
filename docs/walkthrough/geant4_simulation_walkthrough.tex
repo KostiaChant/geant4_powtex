@@ -1116,7 +1116,8 @@ Mantle modules and endcap sectors are counted from 0, and \code{count} 0 means t
 ring. A window
 that does not fit the ring is refused, and the macro stops; after \code{/run/initialize}
 Geant4 refuses all four commands. Without them, the defaults in \file{DetectorConfig.hh}
-are built which correspond to the full detector. \file{macros/run.mac} builds the part shown above, through \file{macros/debug\_window.mac}. A
+are built which correspond to the full detector. \file{macros/run.mac} builds the full detector. The visualization macros build the part shown
+above, through \file{macros/debug\_window.mac}. A
 \code{/run/beamOn} before \code{/run/initialize} prints how to build the detector and
 fails (\code{PowtexRunManager} in \file{Powtex.cc}). A \code{/run/beamOn} with the Mantle
 and both endcaps disabled fails too, because no simulation would run. A batch macro stops

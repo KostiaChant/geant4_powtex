@@ -7,10 +7,9 @@
 /material/verbose 0
 /process/em/verbose 0
 
-# Parts of the detector to build for the debugging which does not require the full detector.
-/control/execute macros/debug_window.mac
-# Other parts: /powtex/detector/enableMantle true|false,
-# /powtex/detector/enableEndcap frontal|rear|both|none
+# Full detector: without /powtex/detector/ commands, /run/initialize builds the defaults
+# in DetectorConfig.hh (all 29 Mantle modules, all 24 sectors of both endcaps).
+# For a quick run, add  /control/execute macros/debug_window.mac  before /run/initialize.
 /run/initialize
 
 /process/list

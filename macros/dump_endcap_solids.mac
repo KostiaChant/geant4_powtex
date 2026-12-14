@@ -4,7 +4,8 @@
 #   POWTEX_DUMP_SOLIDS=data/intermediate_files/SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
 #
 # The dump is written by /run/initialize and holds every endcap sector built. Builds the
-# same parts as macros/run.mac, so the lookup tables written next to the dump match a run.
+# debug window of macros/debug_window.mac, so the lookup tables written next to the dump
+# match a run of any macro that uses it.
 /run/verbose 0
 /event/verbose 0
 /control/verbose 0
