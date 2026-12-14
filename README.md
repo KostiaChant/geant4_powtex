@@ -10,7 +10,7 @@ irina.stefanescu@ess.eu
 
 Tested with geant4-11.0.2 in May 2022.
 
-Current recommended environment for this repository is the Linux-64 `cxx_geant4` conda/mamba environment defined in `cpp_environment.yml`.
+The software environment (Geant4 11.4.2, ROOT, compilers, Python packages) is defined for Linux-64 in `pixi.toml` and managed with [pixi](https://pixi.sh).
 
 
 The simulation strategy is explained in detail in the following reference:
@@ -281,29 +281,37 @@ On the Mantle, the imprint number gives the sector (module) and cassette (segmen
 5 - USAGE
 --------------
 
-### 5.1 Set up mamba environment
+### 5.1 Set up the pixi environment
 
-Create the environment (one time):
-
-```bash
-mamba env create -f cpp_environment.yml
-```
-
-Activate it before building or running:
+Install pixi (one time, see https://pixi.sh for other ways):
 
 ```bash
-mamba activate cxx_geant4
+curl -fsSL https://pixi.sh/install.sh | sh
 ```
+
+Create the environment from `pixi.toml` and `pixi.lock` (one time, run in the project root):
+
+```bash
+pixi install
+```
+
+Run single commands in the environment with `pixi run <command>`, or open a shell in it before building or running:
+
+```bash
+pixi shell
+```
+
+The `dev` environment adds `clangd` for editor support: `pixi shell -e dev`.
 
 ### 5.2 Build the code
 
 Compile from the project root:
 
 ```bash
-./scripts/compile_Powtex_cmake.sh
+pixi run build
 ```
 
-This script cleans `build/`, configures CMake, builds the project, and copies the `Powtex` executable to the project root on success.
+This runs `scripts/compile_Powtex_cmake.sh`, which cleans `build/`, configures CMake, builds the project, and copies the `Powtex` executable to the project root on success. pixi skips the build while `Powtex.cc`, `CMakeLists.txt`, `src/`, `include/` and both executables are unchanged since the last build; to force a rebuild, run `./scripts/compile_Powtex_cmake.sh` inside `pixi shell`.
 
 ### 5.3 Run the simulation
 
@@ -373,8 +381,10 @@ Available sample files in `data/input/VitessDataPOWTEX/`:
 To run the full simulation and ROOT analysis chain in one command:
 
 ```bash
-./scripts/run_full_analysis.sh
+pixi run analysis
 ```
+
+This builds `Powtex` first if the code changed, then runs `scripts/run_full_analysis.sh`.
 
 This generates analysis outputs in `data/output/` including:
 - `powtex.root`
@@ -387,9 +397,9 @@ This generates analysis outputs in `data/output/` including:
 | Issue | Solution |
 |-------|----------|
 | `Powtex` command not found | Run from project root with `./Powtex` or use `./build/Powtex` |
-| Geant4 variables missing | Activate environment: `mamba activate cxx_geant4` |
-| ROOT not found | Ensure the same mamba environment is active |
-| Build fails | Clean rebuild: `rm -rf build/* && ./scripts/compile_Powtex_cmake.sh` |
+| Geant4 variables missing | Run in the pixi environment: `pixi shell` or `pixi run <command>` |
+| ROOT not found | ROOT is part of the pixi environment: run in `pixi shell` |
+| Build fails | Clean rebuild: `rm -rf build/* && pixi run build` |
 | Visualization is slow/stuck | Use `noutascii_reduced.dat` instead of large input files |
 
 

@@ -1,0 +1,42 @@
+[workspace]
+name = "geant4_powtex"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+# Build and run the simulation
+cmake = ">=3.27"
+cxx-compiler = "*"
+make = "*"
+geant4 = "==11.4.2"
+qt-main = "*"
+# Geant4's CMake configuration needs EXPAT >= 2.8.1, newer than the system one
+expat = ">=2.8.1"
+# Analysis: ROOT macros and analysis/plot_detections.ipynb
+root = ">=6.40"
+numpy = "*"
+pandas = "*"
+plotly = "*"
+nbconvert-core = "*"
+ipykernel = "*"
+# rsvg-convert for the walkthrough figures (pdflatex comes from the system)
+librsvg = "*"
+
+[feature.dev.dependencies]
+# clangd for editor support; clang provides the compiler headers clangd needs (lib/clang/<N>/include)
+clang-tools = "*"
+clang = "*"
+
+[environments]
+dev = { features = ["dev"], solve-group = "default" }
+
+[tasks]
+# Skipped while the inputs and the executables are unchanged since the last build
+build = { cmd = "./scripts/compile_Powtex_cmake.sh", inputs = [
+  "Powtex.cc",
+  "CMakeLists.txt",
+  "src/**",
+  "include/**",
+], outputs = ["build/Powtex", "Powtex"] }
+analysis = { cmd = "./scripts/run_full_analysis.sh", depends-on = ["build"] }
+walkthrough = "./docs/walkthrough/build.sh"

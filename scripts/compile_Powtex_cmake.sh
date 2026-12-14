@@ -6,7 +6,7 @@ cd build
 
 rm -r * 
 
-cmake -DGeant4_DIR=~/g4new/geant4-11.0.2-install/lib/Geant4-11.0.2 -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" ../
+cmake -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" ../
 echo "   "
 echo "compiling Powtex.cc........"
 echo "   "
@@ -21,6 +21,7 @@ then
 	echo "done!....!"
 else
     echo "compilation failed!"
+    exit 1
 fi
 
 cd ..

@@ -21,7 +21,7 @@ The workbook is not in git. Without it the corners come from SumoWorkbookData.hh
 
 Write the lookup table first (geometry only, ~1 s), then run, both from the repository root:
   ./Powtex macros/dump_endcap_solids.mac
-  mamba run -n cxx_geant4 python python_helper_scripts/sumo_voxel_map.py
+  pixi run python python_helper_scripts/sumo_voxel_map.py
 """
 
 from __future__ import annotations

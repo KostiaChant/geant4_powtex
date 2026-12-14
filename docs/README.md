@@ -35,7 +35,7 @@ This folder contains architecture diagrams and geometry notes for the POWTEX Gea
 6. geant4_simulation_walkthrough.pdf
 - Purpose: Step-by-step walkthrough of the Geant4 simulation code (detector construction, hit recording, output files), as a LaTeX-generated document with figures.
 - Focus: Materials, configuration, Mantle shells, gas voxels, assembly and placement, lookup tables, hit recording, and a short endcap overview that points to endcap_geometry.md.
-- Source: `walkthrough/geant4_simulation_walkthrough.tex` and the figures in `walkthrough/figs/*.svg`; rebuild the PDF with `walkthrough/build.sh` (needs `pdflatex` from TeX Live and `rsvg-convert` from the `cxx_geant4` environment which gets installed because `root` depends on `librsvg`).
+- Source: `walkthrough/geant4_simulation_walkthrough.tex` and the figures in `walkthrough/figs/*.svg`; rebuild the PDF with `pixi run walkthrough`, which runs `walkthrough/build.sh` (needs `pdflatex` from TeX Live and `rsvg-convert` from `librsvg` in the pixi environment).
 
 ## Visual conventions
 

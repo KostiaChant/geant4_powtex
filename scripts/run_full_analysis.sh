@@ -28,17 +28,7 @@ echo "Checking dependencies..."
 if ! command -v root &> /dev/null; then
     echo "  ✗ ERROR: ROOT is not installed or not in PATH"
     echo ""
-    echo "ROOT is required for data analysis. Please install it:"
-    echo ""
-    echo "Option 1: Install via conda:"
-    echo "  conda activate cxx_geant4"
-    echo "  conda install -c conda-forge root"
-    echo ""
-    echo "Option 2: Install from source:"
-    echo "  See: https://root.cern/install/"
-    echo ""
-    echo "Option 3: Source existing ROOT installation:"
-    echo "  source /path/to/root/bin/thisroot.sh"
+    echo "Run this script in the pixi environment: pixi run analysis"
     echo ""
     exit 1
 else
@@ -49,8 +39,7 @@ fi
 # Check if Geant4 environment variables are set
 if [ -z "$G4ENSDFSTATEDATA" ]; then
     echo "  ⚠ WARNING: Geant4 environment not fully configured"
-    echo "    Please activate your Geant4 environment:"
-    echo "    conda activate cxx_geant4"
+    echo "    Run this script in the pixi environment: pixi run analysis"
     echo ""
 fi
 
@@ -59,7 +48,7 @@ echo ""
 # Check if executable exists
 if [ ! -f "./build/Powtex" ]; then
     echo "Error: Powtex executable not found in ./build/"
-    echo "Please compile first using: ./scripts/compile_Powtex_cmake.sh"
+    echo "Please compile first using: pixi run build"
     exit 1
 fi
 

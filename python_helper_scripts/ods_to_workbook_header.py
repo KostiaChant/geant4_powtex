@@ -4,7 +4,7 @@ the SUMO module origin and the Xs/Ys/Zs axis points, copied unchanged (only the 
 canonical, see below). ``SumoWorldCorners.cc`` turns them into world corners, with the SUMO module
 rotation made orthonormal by CLHEP's rectify().
 
-Self-contained: needs only numpy and the standard library (e.g. the ``cxx_geant4`` env).
+Self-contained: needs only numpy and the standard library (e.g. the pixi environment).
 
 Every voxel of the endcap is an exact trilinear cell of 8 envelope corners per SUMO module type (the
 sensitive volume's outer corners, "Eckpunkte" VIL..HAR). The values come from the ``Main``
