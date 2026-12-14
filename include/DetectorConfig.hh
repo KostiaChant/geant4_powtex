@@ -29,7 +29,7 @@ struct MantleConfig
 
   // Segment/module layout.
   G4int nM = 8;                  // segments (cassettes) per module
-  // 29 in the IDF; to build fewer, use the module window below
+  // 29 in the IDF; to build fewer, use the Mantle module window below
   G4int no_modulesM = 29;        // FULL ring: modules around the beam axis in mantle
   G4int n_stripsM = 192;         // strips per segment (mirrored around center)
   G4int n_wiresM = 16;           // wire layers per segment depth

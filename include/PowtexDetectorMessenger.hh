@@ -17,9 +17,9 @@
 //   /powtex/detector/endcapSectors both 0 2      # frontal|rear|both <first> <count>
 //
 // Without a command, the values in DetectorConfig.hh are built (the full detector).
-// A module or sector window that does not fit the ring is refused, so the macro stops at
-// that line. Built modules and sectors keep their place in the full ring, and the recorded
-// sector numbers are absolute.
+// A mantle module or endcap sector window that does not fit the ring is refused, so the
+// macro stops at that line. Built mantle modules and endcap sectors keep their place in the
+// full ring, and the recorded sector numbers are absolute.
 //******************************************************************************
 #ifndef PowtexDetectorMessenger_h
 #define PowtexDetectorMessenger_h 1

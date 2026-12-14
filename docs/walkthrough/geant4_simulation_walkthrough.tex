@@ -195,7 +195,7 @@ Figure~\ref{fig:classes} shows the classes and how they relate.
   \caption{Classes of the geometry, of the run-time actions and the run manager. Filled
   diamond: ownership; hollow triangle: inheritance; dashed arrow: use. \code{EventAction}
   reads the number of segments from \code{PowtexConstruction} when it is created, and the
-  module and sector window starts each time it writes a line.}
+  mantle module and endcap sector window starts each time it writes a line.}
   \label{fig:classes}
 \end{figure}
 
@@ -1112,7 +1112,8 @@ no rebuild:
 /powtex/detector/endcapSectors  both 0 2   # frontal|rear|both <first> <count>
 /run/initialize
 \end{lstlisting}
-Modules and sectors are counted from 0, and \code{count} 0 means the whole ring. A window
+Mantle modules and endcap sectors are counted from 0, and \code{count} 0 means the whole
+ring. A window
 that does not fit the ring is refused, and the macro stops; after \code{/run/initialize}
 Geant4 refuses all four commands. Without them, the defaults in \file{DetectorConfig.hh}
 are built which correspond to the full detector. \file{macros/run.mac} builds the part shown above. A

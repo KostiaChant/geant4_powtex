@@ -9,7 +9,7 @@
 /control/verbose 0
 /process/em/verbose 0
 
-# Mantle only, modules 0-1, so the test covers a module-to-module neighbour.
+# Mantle only, mantle modules 0-1, so the test covers two neighbouring mantle modules.
 /powtex/detector/enableEndcap none
 /powtex/detector/mantleModules 0 2
 

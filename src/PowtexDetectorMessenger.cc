@@ -35,8 +35,8 @@ G4bool CheckWindow(G4UIcommand* command, const G4String& value, G4int first, G4i
 
   G4ExceptionDescription msg;
   msg << command->GetCommandPath() << " " << value << ": " << unit << "s [" << first << ", "
-      << first + built << ") do not fit the " << ringSize << "-" << unit
-      << " ring. first + count must be <= " << ringSize << " (count 0 = the whole ring).";
+      << first + built << ") do not fit the ring of " << ringSize << " " << unit
+      << "s. first + count must be <= " << ringSize << " (count 0 = the whole ring).";
   command->CommandFailed(fParameterOutOfRange, msg);
   return false;
 }
@@ -72,7 +72,7 @@ PowtexDetectorMessenger::PowtexDetectorMessenger(PowtexConstruction* constructio
   fMantleModulesCmd = new G4UIcommand("/powtex/detector/mantleModules", this);
   fMantleModulesCmd->SetGuidance(
       "Build the Mantle modules [first, first + count) of the ring (0-based).\n"
-      "count 0 = the whole ring. The built modules keep their place in the full ring,\n"
+      "count 0 = the whole ring. The built mantle modules keep their place in the full ring,\n"
       "and the recorded sector numbers are absolute.");
   AddCountParameter(fMantleModulesCmd, "first", "first module to build (0-based)");
   AddCountParameter(fMantleModulesCmd, "count", "number of modules, 0 = the whole ring");
@@ -119,7 +119,8 @@ void PowtexDetectorMessenger::SetNewValue(G4UIcommand* command, G4String newValu
     G4int first = 0;
     G4int count = 0;
     std::istringstream(newValue) >> first >> count;
-    if (!CheckWindow(command, newValue, first, count, config.mantle.no_modulesM, "module")) {
+    if (!CheckWindow(command, newValue, first, count, config.mantle.no_modulesM,
+                     "mantle module")) {
       return;
     }
     fConstruction->SetMantleModuleWindow(first, count);
