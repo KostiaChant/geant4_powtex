@@ -92,7 +92,7 @@ or
 
 When no macro file is supplied, the executable will try `macros/vis_qt_single.mac` first for a GUI session and fall back to `macros/vis.mac` if needed.
 
-**Alternative:** For custom input files or different running conditions, you can still set the input file interactively:
+**Alternative:** For custom input files or different running conditions, you can still set the input file interactively in a session started with `./Powtex --cli`, which waits with the detector not yet built:
 
 ```
 PreInit> /powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
@@ -101,8 +101,10 @@ PreInit> /control/execute macros/run_interactive.mac
 
 **Important:** Use `run_interactive.mac` instead of `run.mac` when specifying input interactively. The `run.mac` file contains a hardcoded input file path that will override your interactive setting.
 
+The GUI session has already built the detector through `vis_qt_single.mac`, so `run_interactive.mac` and `vis.mac` stop there at their `/powtex/detector/` commands. In the GUI, change the input file with `/powtex/source/inputFile` and start the run with `/run/beamOn`.
+
 ### Choosing the parts of the detector to build
-The geometry is built by `/run/initialize`, which every macro in `macros/` calls. The `/powtex/detector/` commands before it choose what is built; after it, Geant4 refuses them:
+The geometry is built by `/run/initialize`, which every top-level macro in `macros/` calls. The `/powtex/detector/` commands before it choose what is built; after it, Geant4 refuses them:
 
 ```
 /powtex/detector/enableMantle   true          # true | false
@@ -112,7 +114,7 @@ The geometry is built by `/run/initialize`, which every macro in `macros/` calls
 /run/initialize
 ```
 
-Mantle modules and endcap sectors are counted from 0, and `count` 0 means the whole ring (29 Mantle modules, 24 sectors per endcap). The sector numbers in the output are the same as in a full build. Without these commands the full detector is built. `run.mac` builds the full detector. The visualization macros, `run_interactive.mac` and `run_endcap_test.mac` build Mantle modules 0–1 and sectors 0–1 of both endcaps, set once in `macros/debug_window.mac`. A `/run/beamOn` before `/run/initialize` prints how to build the detector and is refused, and so is a `/run/beamOn` with the Mantle and both endcaps disabled: a batch macro stops there (exit code 1), an interactive session continues.
+Mantle modules and endcap sectors are counted from 0, and `count` 0 means the whole ring (29 Mantle modules, 24 sectors per endcap), so it needs `first` 0. The sector numbers in the output are the same as in a full build. Without these commands the full detector is built. `run.mac` builds the full detector. `vis.mac`, `vis_qt_single.mac`, `run_interactive.mac`, `run_endcap_test.mac` and `dump_endcap_solids.mac` build Mantle modules 0–1 and sectors 0–1 of both endcaps, set once in `macros/debug_window.mac`. A `/run/beamOn` before `/run/initialize` prints how to build the detector and is refused, and so is a `/run/beamOn` with the Mantle and both endcaps disabled: a batch macro stops there (exit code 1), an interactive session continues.
 
 ## 4. Full Analysis Pipeline
 

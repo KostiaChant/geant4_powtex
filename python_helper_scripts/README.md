@@ -31,8 +31,8 @@ POWTEX_DUMP_SOLIDS=data/intermediate_files/SumoSolidDump.txt ./Powtex macros/dum
 ```
 
 This writes `MantleLookupTablePowtex.txt`, `SumoLookupTablePowtex.txt` and `SumoSolidDump.txt`
-into `data/intermediate_files/`, for the parts that `dump_endcap_solids.mac` builds (Mantle module 0
-and sectors 0–1 of both endcaps, set by its `/powtex/detector/` commands). Both endcap files hold
+into `data/intermediate_files/`, for the parts that `dump_endcap_solids.mac` builds (Mantle modules 0–1
+and sectors 0–1 of both endcaps, set in `macros/debug_window.mac`, which it executes). Both endcap files hold
 the sides that are built: frontal (`_EF_`), rear (`_ER_`), or both; `check_wall_closure.py` compares
 every side it finds. All three files
 are overwritten on each geometry build.

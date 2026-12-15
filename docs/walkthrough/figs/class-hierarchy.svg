@@ -142,6 +142,6 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <rect x="40" y="918" width="820" height="50" rx="6" class="box"/>
 <text x="56" y="940" class="name">PowtexRunManager</text>
 <text x="56" y="959" class="base">base: G4RunManager</text>
-<text x="300" y="940" class="base">/run/beamOn before /run/initialize: says how to build the</text>
-<text x="300" y="959" class="base">detector and fails the command (a batch macro stops, exit 1)</text>
+<text x="300" y="940" class="base">/run/beamOn before /run/initialize, or with no part enabled:</text>
+<text x="300" y="959" class="base">says how to build the detector and fails (a batch macro stops, exit 1)</text>
 </svg>

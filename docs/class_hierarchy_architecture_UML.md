@@ -304,6 +304,7 @@ class G4EventManager {
 
 PowtexConstruction --|> G4VUserDetectorConstruction
 PowtexRunManager --|> G4RunManager
+PowtexRunManager ..> PowtexConstruction : GetConfig() before beamOn
 MantleDetectorBuilder ..|> DetectorComponent : implements
 EndcapDetectorBuilder ..|> DetectorComponent : implements
 PrimaryGeneratorAction --|> G4VUserPrimaryGeneratorAction
@@ -369,7 +370,7 @@ PrimaryGenerator ..> NeutronEventInformation : attaches to the event
 
 SteppingAction ..> G4Step : inspects step state
 SteppingAction ..> EventAction : AddGasStep() for alpha/7Li gas steps
-EventAction ..> PowtexConstruction : reads segment count and window starts at construction
+EventAction ..> PowtexConstruction : reads segment count at construction, window starts per line
 EventAction ..> NeutronEventInformation : reads neutron index
 EventAction *-- EventActionMessenger : owns
 EventActionMessenger ..> EventAction : SetDetectedToDraw()
