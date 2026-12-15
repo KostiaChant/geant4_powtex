@@ -39,7 +39,7 @@ struct MantleConfig
   /// module_count == 0 means "all" (use enable_mantle to build none). Recorded module
   /// numbers (the sector of the voxel ID) are absolute, e.g, first=14, count=15 writes
   /// sectors 14..28. Set from a macro with /powtex/detector/mantleModules <first> <count>.
-  /// MantleDetectorBuilder rejects first < 0, count < 0, or first + count > no_modulesM.
+  /// MantleDetectorBuilder rejects a window that fails WindowFitsRing() (end of file).
   G4int module_first = 0;
   G4int module_count = 0;
 
@@ -126,7 +126,7 @@ struct SumoConfig
   /// sector_count_* == 0 means "all" (use enable_*_endcap to build none). Recorded sector
   /// numbers are absolute: first=12, count=12 writes sectors 12..23. Set from a macro with
   /// /powtex/detector/endcapSectors frontal|rear|both <first> <count>.
-  /// EndcapDetectorBuilder rejects first < 0, count < 0, or first + count > n_sectors.
+  /// EndcapDetectorBuilder rejects a window that fails WindowFitsRing() (end of file).
   G4int sector_first_frontal = 0;
   G4int sector_count_frontal = 0;
   G4int sector_first_rear    = 0;
@@ -160,5 +160,14 @@ struct PowtexDetectorConfig
   G4bool enable_frontal_endcap = true;
   G4bool enable_rear_endcap = true;
 };
+
+/// True if the window [first, first + count) lies inside a ring of ringSize slots (Mantle
+/// modules or endcap sectors). count 0 = the whole ring, so it needs first 0. Checked by
+/// PowtexDetectorMessenger for the macro commands and by both builders.
+inline G4bool WindowFitsRing(G4int first, G4int count, G4int ringSize)
+{
+  const G4int built = (count == 0) ? ringSize : count;
+  return first >= 0 && count >= 0 && first + built <= ringSize;
+}
 
 #endif

@@ -9,7 +9,9 @@ class PowtexConstruction {
   +GetNoSegments() int
   +GetMantleModuleFirst() int
   +GetEndcapSectorFirst(Side side) int
-  +GetConfig() PowtexDetectorConfig
+  +GetMantleRingSize() int
+  +GetEndcapRingSize() int
+  +BuildsAnyPart() G4bool
   +SetMantleEnabled(G4bool enabled) void
   +SetEndcapsEnabled(G4bool frontal, G4bool rear) void
   +SetMantleModuleWindow(G4int first, G4int count) void
@@ -304,7 +306,7 @@ class G4EventManager {
 
 PowtexConstruction --|> G4VUserDetectorConstruction
 PowtexRunManager --|> G4RunManager
-PowtexRunManager ..> PowtexConstruction : GetConfig() before beamOn
+PowtexRunManager ..> PowtexConstruction : BuildsAnyPart() before beamOn
 MantleDetectorBuilder ..|> DetectorComponent : implements
 EndcapDetectorBuilder ..|> DetectorComponent : implements
 PrimaryGeneratorAction --|> G4VUserPrimaryGeneratorAction
@@ -323,7 +325,7 @@ PowtexDetectorConfig *-- MantleConfig
 PowtexDetectorConfig *-- SumoConfig
 SumoConfig *-- SumoTypeConfig : types[5]
 SumoConfig ..> SumoWorkbookData : cassette and plane counts
-PowtexDetectorMessenger ..> PowtexConstruction : Set...Enabled(), Set...Window()
+PowtexDetectorMessenger ..> PowtexConstruction : Get...RingSize(), Set...Enabled(), Set...Window()
 PowtexDetectorMessenger ..> G4UIcmdWithABool : defines /powtex/detector/enableMantle
 PowtexDetectorMessenger ..> G4UIcmdWithAString : defines /powtex/detector/enableEndcap
 PowtexDetectorMessenger ..> G4UIcommand : defines mantleModules, endcapSectors

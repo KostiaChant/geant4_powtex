@@ -58,9 +58,14 @@ class PowtexConstruction : public G4VUserDetectorConstruction
     /// EventAction adds this to recover the absolute sector number.
     int GetEndcapSectorFirst(EndcapDetectorBuilder::Side side) const;
 
-    /// Configuration the next Construct() builds (PowtexDetectorMessenger checks the
-    /// requested windows against the ring sizes in it).
-    const PowtexDetectorConfig& GetConfig() const;
+    /// Number of Mantle modules in the full ring (MantleConfig::no_modulesM).
+    int GetMantleRingSize() const;
+
+    /// Number of phi sectors in the full ring of each endcap (SumoConfig::n_sectors).
+    int GetEndcapRingSize() const;
+
+    /// True if the next Construct() builds at least one part: the Mantle or an endcap.
+    G4bool BuildsAnyPart() const;
 
     // Setters for PowtexDetectorMessenger. The geometry is built by /run/initialize, so
     // they take effect only when called before it (the commands are PreInit only).
