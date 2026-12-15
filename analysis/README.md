@@ -25,9 +25,9 @@ data/intermediate_files/myfile_info.txt                     →  [1]  CreatePowt
 data/intermediate_files/MantelLookupTablePowtex.txt
 data/intermediate_files/SumoLookupTablePowtex.txt           →  [2]  ReadLookupTables.C     →  data/output/powtex_lookup.root
          ↓
-data/output/powtex.root                                     →  [3]  analysis_powtex.C      →  data/output/powtex_new + data/output/powtex_new_cal.root
+data/output/powtex.root + data/output/powtex_lookup.root    →  [3]  ComputeScattering.C    →  data/output/powtex.root (adds tree powtex_new) + data/output/powtex_new_cal.root
          ↓
-data/output/powtex.root + data/output/powtex_new_cal.root   →  [4]  Extract_branches.C     →  data/output/detections.csv
+data/output/powtex.root + data/output/powtex_new_cal.root   →  [4]  ExportDetections.C     →  data/output/detections.csv
 ```
 
 ## Scripts
@@ -42,7 +42,7 @@ data/output/powtex.root + data/output/powtex_new_cal.root   →  [4]  Extract_br
 
 **Usage**:
 ```bash
-root -l -q 'analysis/CreatePowtexTree.C'
+root -l -q 'analysis/CreatePowtexTree.C()'
 ```
 
 **Data fields**:
@@ -78,7 +78,7 @@ endcap is enabled; both endcaps share it). A missing file is skipped.
 
 **Usage**:
 ```bash
-root -l -q 'analysis/ReadLookupTables.C'
+root -l -q 'analysis/ReadLookupTables.C()'
 ```
 
 **Lookup table structure**: both text files have the columns
@@ -87,7 +87,7 @@ centre in mm); the tree has one branch per column.
 
 ---
 
-### 3. analysis_powtex.C
+### 3. ComputeScattering.C
 
 **Purpose**: Main physics analysis pipeline - processes raw events (Mantel and/or endcap) and
 calculates scattering observables.
@@ -102,7 +102,7 @@ calculates scattering observables.
 
 **Usage**:
 ```bash
-root -l -q 'analysis/analysis_powtex.C'
+root -l -q 'analysis/ComputeScattering.C()'
 ```
 
 **Processing steps**:
@@ -111,8 +111,8 @@ root -l -q 'analysis/analysis_powtex.C'
    voxel with the largest energy deposit
 3. Applies energy resolution smearing (10% FWHM Gaussian)
 4. Calculates physics quantities:
-   - `twotheta`: Scattering angle θ (degrees)
-   - `phi`: Azimuthal angle φ (degrees)
+   - `twotheta`: Scattering angle 2θ (degrees)
+   - `phi`: Azimuthal angle φ about the beam axis (degrees, −180…180)
    - `lambda`: Neutron wavelength (Å)
    - `d_spacing`: Crystal d-spacing (Å)
 5. Creates calibration tree with voxel center coordinates, found in `powtex_lookup.root` by the
@@ -138,7 +138,7 @@ root -l -q 'analysis/analysis_powtex.C'
 
 ---
 
-### 4. Extract_branches.C
+### 4. ExportDetections.C
 
 **Purpose**: Exports processed ROOT data to CSV format for external analysis. No detector-specific
 logic — it dumps whatever combination of Mantel/endcap events is in `powtex_new`.
@@ -151,7 +151,7 @@ logic — it dumps whatever combination of Mantel/endcap events is in `powtex_ne
 
 **Usage**:
 ```bash
-root -l -q 'analysis/Extract_branches.C'
+root -l -q 'analysis/ExportDetections.C()'
 ```
 
 **CSV columns**:
@@ -159,6 +159,7 @@ root -l -q 'analysis/Extract_branches.C'
 - voxel_id (voxel ID)
 - tof [ns]
 - lambda [Å]
+- weight (neutron weight from VITESS)
 - type, sector, cassette, plane, strip, wire (the fields of the voxel ID; ranges as in
   `CreatePowtexTree.C` above)
 - x_pos, y_pos, z_pos [mm]
@@ -175,9 +176,6 @@ two, or all three detector types are present, and reports which are absent. Also
 actual-vs-voxel-center distance statistics per detector type, since Mantel and the SUMO endcaps
 have different voxel geometries.
 
-**Requires**: `pandas`, `plotly` — not installed in the `cxx_geant4` environment used to build/run
-Powtex; use a separate Python environment (e.g. `powtex-venv`) that has them.
-
 ---
 
 ## Quick Start
@@ -189,7 +187,7 @@ Run the complete analysis pipeline:
 ./scripts/run_full_analysis.sh
 ```
 
-This runs all steps automatically and moves output files to `data/output/`.
+This runs all steps automatically; the output files are written to `data/output/`.
 
 ### Option 2: Manual Step-by-Step
 
@@ -198,21 +196,19 @@ This runs all steps automatically and moves output files to `data/output/`.
 ./build/Powtex macros/run.mac
 
 # 2. Convert to ROOT
-root -l -q 'analysis/CreatePowtexTree.C'
+root -l -q 'analysis/CreatePowtexTree.C()'
 
 # 3. Build the voxel lookup table (Mantel and endcaps)
-root -l -q 'analysis/ReadLookupTables.C'
+root -l -q 'analysis/ReadLookupTables.C()'
 
 # 4. Run physics analysis
-root -l -q 'analysis/analysis_powtex.C'
+root -l -q 'analysis/ComputeScattering.C()'
 
-# 5. Move the ROOT files to data/output/ (Extract_branches.C reads them from there)
-mv -f powtex*.root data/output/
-
-# 6. Export to CSV
-root -l -q 'analysis/Extract_branches.C'
-mv -f detections.csv data/output/
+# 5. Export to CSV
+root -l -q 'analysis/ExportDetections.C()'
 ```
+
+Every macro writes its output straight into `data/output/`.
 
 ---
 
@@ -238,10 +234,10 @@ tree->Draw("d_spacing_c>>h(3500,0,7)", "cweight", "hist");
 tree->Draw("twotheta_c:lambda_c>>h(1000,0,10,200,0,200)", "cweight", "colz");
 
 // Angular distribution
-tree->Draw("phi_c:twotheta_c>>h(180,0,180,180,-90,90)", "cweight", "colz");
+tree->Draw("phi_c:twotheta_c>>h(180,0,180,360,-180,180)", "cweight", "colz");
 
-// Time-of-flight spectrum
-tree->Draw("ntof>>h(1000,0,100)", "cweight", "hist");
+// Time-of-flight spectrum (ntof in ns, typically a few ms to tens of ms)
+tree->Draw("ntof>>h(1000,0,5e7)", "cweight", "hist");
 
 // Position distributions
 tree->Draw("nposy:nposx>>h", "nweight", "colz");
@@ -249,7 +245,30 @@ tree->Draw("nposz:nposx>>h", "nweight", "colz");
 
 // Restrict to one detector: ndetector 7=Mantel, 8=Frontal Endcap, 9=Rear Endcap
 tree->Draw("d_spacing_c>>h(3500,0,7)", "cweight*(ndetector==8)", "hist");
+
+// d-spacing in a 2theta window around 90 degrees
+tree->Draw("d_spacing_c>>h(3500,0,7)", "cweight*(twotheta_c>85 && twotheta_c<95)", "ehist");
+
+// 2theta against phi (e.g. for the biosample input)
+tree->Draw("twotheta:phi>>h(720,-180,180,360,0,180)", "nweight", "colz");
+
+// Strip against wire; hit positions in 3D
+tree->Draw("nstrip:nwire");
+tree->Draw("nposz:nposx:nposy");
+
+// Voxel centres on top of the hit positions
+tree->Draw("nposx:nposz");
+tree->Draw("nvoxel_x:nvoxel_z", "", "same");
+
+// Voxel centre minus hit position, per quantity
+tree->Draw("lambda_c-lambda>>h(1000,-0.01,0.01)", "cweight");
+tree->Draw("twotheta_c-twotheta>>h(1000,-1,1)", "cweight");
+tree->Draw("rad_c-rad>>h(500,-25,25)", "cweight");
+tree->Draw("d_spacing_c-d_spacing>>h(2000,-0.05,0.05)", "cweight");
 ```
+
+To fit a peak, draw the spectrum without the `hist` option, otherwise the
+fit function is not drawn.
 
 ---
 
@@ -259,8 +278,8 @@ tree->Draw("d_spacing_c>>h(3500,0,7)", "cweight*(ndetector==8)", "hist");
 |------|-------------|--------|--------------|---------|
 | 1 | data/intermediate_files/myfile_info.txt | CreatePowtexTree.C | powtex.root | Raw data → ROOT |
 | 2 | data/intermediate_files/MantelLookupTablePowtex.txt, SumoLookupTablePowtex.txt | ReadLookupTables.C | powtex_lookup.root | Voxel centre coordinates, by voxel ID |
-| 3 | data/output/powtex.root + lookup(s) | analysis_powtex.C | powtex_new + cal | Physics analysis |
-| 4 | data/output/powtex_new + cal | Extract_branches.C | detections.csv | Export to text |
+| 3 | data/output/powtex.root, powtex_lookup.root | ComputeScattering.C | powtex.root (tree powtex_new), powtex_new_cal.root | Physics analysis |
+| 4 | data/output/powtex.root (tree powtex_new), powtex_new_cal.root | ExportDetections.C | detections.csv | Export to text |
 
 ---
 
@@ -269,39 +288,43 @@ tree->Draw("d_spacing_c>>h(3500,0,7)", "cweight*(ndetector==8)", "hist");
 ### Scattering Angle (2θ)
 ```cpp
 rad = sqrt(x² + y² + z²)
-twotheta = 180 - acos(-z/rad) * 180/π
+twotheta = acos(z/rad) * 180/π
 ```
 
 ### Azimuthal Angle (φ)
 ```cpp
-phi = 2 * atan(x/rad) * 180/π
+phi = atan2(y, x) * 180/π
 ```
+φ is the angle about the beam axis (z), from −180° to 180°: 0° along +x, 90° along +y, so it
+increases counter-clockwise when seen looking back along the beam (toward −z).
 
 ### Neutron Wavelength (λ)
 ```cpp
 lambda = (h/m_n) * tof / (L_0 + rad)
 ```
 Where:
-- h = Planck constant
+- h = Planck constant (`TMath::H()`)
 - m_n = neutron mass
-- L_0 = 41410 mm (sample-to-source distance; `L0` in `include/const_for_POWTEX.h`)
+- L_0 = 41410 mm (source-to-sample distance; `kSourceToSampleDistance` in `analysis/AnalysisConstants.h`)
 - rad = sample-to-detector distance
 
 ### d-spacing
 ```cpp
-d_spacing = λ / (2 * sin(θ))
+d_spacing = λ / (2 * sin(twotheta/2))
 ```
-(Bragg's law)
+(Bragg's law, with θ = twotheta/2)
 
 ---
 
 ## Notes
 
 - All scripts must be run from the project root directory
+- A script whose input file is missing prints which script to run first and exits with code 1
 - Include paths are relative: `../include/`
 - Energy resolution: 10% FWHM Gaussian smearing applied
 - No double-counting removal is needed: each line of `myfile_info.txt` is one detected neutron
-- The lookup table provides voxel center coordinates for improved position resolution
+- The lookup table provides the voxel centre coordinates, i.e. the position a real detector would
+  report; the `_c` quantities therefore show the resolution the voxel size allows
 - Mantel (`enable_mantel`), frontal endcap (`enable_frontal_endcap`), and rear endcap
   (`enable_rear_endcap`) can each be enabled or disabled independently in
   `include/DetectorConfig.hh`. The analysis pipeline handles every combination gracefully —
@@ -313,15 +336,19 @@ d_spacing = λ / (2 * sin(θ))
 
 ## Dependencies
 
-- ROOT (to be tested with ROOT 6+!)
+- ROOT 6 (tested with ROOT 6.40, from the `cxx_geant4` environment)
 - Geant4 output files
 - Header files in `../include/`:
-  - `const_for_POWTEX.h` - Physical constants and the source-to-sample distance `L0`
   - `PowtexShared.hh` - Detector IDs, detector names, the voxel ID and the paths of Geant4's
     output files (`data/intermediate_files/...`); the same header the Geant4 code includes. The
     paths are repeated at the top of `scripts/run_full_analysis.sh`
+- `analysis/AnalysisConstants.h` - the neutron mass `kNeutronMass`, the metre-to-angstrom factor
+  `kMetreToAngstrom` and the source-to-sample distance `kSourceToSampleDistance`; Planck's
+  constant and pi come from `TMath`
+- `analysis/AnalysisHelpers.h` - the paths of the analysis outputs (`data/output/...`, repeated
+  at the top of `scripts/run_full_analysis.sh`) and `OpenTreeOrExit()`, which opens an input tree
+  or stops the macro with a message naming the macro to run first (ROOT-only, not used by Geant4)
 - For `plot_detections.ipynb`: Jupyter, `pandas`, `plotly` (add `nbconvert` if running it headless)
-  — not in the `cxx_geant4` env; use a separate Python environment that has them (e.g. `powtex-venv`)
 
 ---
 
@@ -339,13 +366,9 @@ d_spacing = λ / (2 * sin(θ))
 - Expected and benign when that detector is disabled. Only worth investigating if you expected
   that detector to be enabled.
 
-**Error: "Cannot find tree powtex_ev"**
-- Run `CreatePowtexTree.C` first
-- Check that `data/output/powtex.root` was created successfully
-
-**Error: "Include file not found"**
-- Verify header files exist in `../include/` relative to analysis directory
-- Check file permissions
+**"ERROR: no tree powtex_ev in data/output/powtex.root; run analysis/CreatePowtexTree.C first."**
+- Every macro prints this kind of message when its input tree is missing; run the macro it
+  names, then the failed one again
 
 **No events in output**
 - Check simulation ran successfully
