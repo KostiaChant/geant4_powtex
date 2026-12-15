@@ -7,7 +7,7 @@ direction LR
 class PowtexConstruction {
   +Construct() G4VPhysicalVolume*
   +GetNoSegments() int
-  +GetMantelModuleFirst() int
+  +GetMantleModuleFirst() int
   +GetEndcapSectorFirst(Side side) int
   +SetEndcapsEnabled(G4bool frontal, G4bool rear) void
   -config_ : PowtexDetectorConfig
@@ -24,12 +24,12 @@ class DetectorComponent {
   <<interface>>
   +Construct(G4LogicalVolume* world) void
 }
-class MantelDetectorBuilder {
-  +MantelDetectorBuilder(MantelConfig, PowtexMaterialsCatalog, MantelVisualization)
+class MantleDetectorBuilder {
+  +MantleDetectorBuilder(MantleConfig, PowtexMaterialsCatalog, MantleVisualization)
   +Construct(G4LogicalVolume* world) void
-  -config_ : MantelConfig
+  -config_ : MantleConfig
   -materials_ : PowtexMaterialsCatalog
-  -vis_ : MantelVisualization
+  -vis_ : MantleVisualization
   -module_first_ : G4int
   -module_count_ : G4int
 }
@@ -59,8 +59,8 @@ class PowtexMaterialsCatalog {
   -nconv_mat_ : G4Material*
   -world_mat_ : G4Material*
 }
-class MantelVoxelGrid {
-  +MantelVoxelGrid(G4int strip_count_half, G4int wire_count)
+class MantleVoxelGrid {
+  +MantleVoxelGrid(G4int strip_count_half, G4int wire_count)
   +Build(...) void
   +StripCountHalf() G4int
   +WireCount() G4int
@@ -179,13 +179,13 @@ class DefineUserGas {
   +ConstructUserGas(...)
 }
 class PowtexDetectorConfig {
-  +mantel : MantelConfig
+  +mantle : MantleConfig
   +sumo : SumoConfig
-  +enable_mantel : G4bool
+  +enable_mantle : G4bool
   +enable_frontal_endcap : G4bool
   +enable_rear_endcap : G4bool
 }
-class MantelConfig {
+class MantleConfig {
   +Bthick, Althick : G4double
   +shieldz, tilt_theta : G4double
   +nM : G4int
@@ -270,7 +270,7 @@ class G4UIdirectory {
 }
 
 PowtexConstruction --|> G4VUserDetectorConstruction
-MantelDetectorBuilder ..|> DetectorComponent : implements
+MantleDetectorBuilder ..|> DetectorComponent : implements
 EndcapDetectorBuilder ..|> DetectorComponent : implements
 PrimaryGeneratorAction --|> G4VUserPrimaryGeneratorAction
 PrimaryGenerator --|> G4VPrimaryGenerator
@@ -283,7 +283,7 @@ NeutronEventInformation --|> G4VUserEventInformation
 
 PowtexConstruction *-- PowtexDetectorConfig : owns
 PowtexConstruction *-- PowtexDetectorMessenger : owns
-PowtexDetectorConfig *-- MantelConfig
+PowtexDetectorConfig *-- MantleConfig
 PowtexDetectorConfig *-- SumoConfig
 SumoConfig *-- SumoTypeConfig : types[5]
 SumoConfig ..> SumoWorkbookData : cassette and plane counts
@@ -291,18 +291,18 @@ PowtexDetectorMessenger ..> PowtexConstruction : SetEndcapsEnabled()
 PowtexDetectorMessenger ..> G4UIcmdWithAString : defines /powtex/detector/enableEndcap
 PowtexDetectorMessenger ..> G4UIdirectory : creates /powtex/detector
 
-PowtexConstruction ..> MantelDetectorBuilder : creates if enable_mantel
+PowtexConstruction ..> MantleDetectorBuilder : creates if enable_mantle
 PowtexConstruction ..> EndcapDetectorBuilder : creates one per enabled side
 PowtexConstruction ..> PowtexMaterialsCatalog : builds materials
 PowtexMaterialsCatalog ..> DefineUserGas : uses for gas setup
 PowtexMaterialsCatalog ..> G4Material : configures materials
 
-MantelDetectorBuilder ..> MantelConfig : reads
-MantelDetectorBuilder ..> PowtexMaterialsCatalog : uses
-MantelDetectorBuilder ..> MantelVoxelGrid : builds gas voxels
-MantelDetectorBuilder ..> WriteLookupTable : writes MantelLookupTablePowtex.txt
-MantelDetectorBuilder ..> G4AssemblyVolume : segment and module assemblies
-MantelDetectorBuilder ..> VoxelRecord : fills one per voxel
+MantleDetectorBuilder ..> MantleConfig : reads
+MantleDetectorBuilder ..> PowtexMaterialsCatalog : uses
+MantleDetectorBuilder ..> MantleVoxelGrid : builds gas voxels
+MantleDetectorBuilder ..> WriteLookupTable : writes MantleLookupTablePowtex.txt
+MantleDetectorBuilder ..> G4AssemblyVolume : segment and module assemblies
+MantleDetectorBuilder ..> VoxelRecord : fills one per voxel
 
 EndcapDetectorBuilder ..> SumoConfig : reads
 EndcapDetectorBuilder ..> PowtexMaterialsCatalog : uses
@@ -317,7 +317,7 @@ EndcapDetectorBuilder ..> G4GenericTrap : wall and cathode solids from Cell
 SumoVoxelGrid ..> Cell : MakeCell() returns
 WriteLookupTable ..> VoxelRecord : one row each
 
-MantelVoxelGrid ..> G4LogicalVolume : creates gas voxels
+MantleVoxelGrid ..> G4LogicalVolume : creates gas voxels
 SumoVoxelGrid ..> G4LogicalVolume : creates gas voxels
 
 PrimaryGeneratorAction *-- PrimaryGenerator : owns
@@ -345,12 +345,12 @@ G4RunManager --> RunAction : SetUserAction()
 ```
 
 Legend:
-- Project classes: PowtexConstruction, PowtexDetectorMessenger, DetectorComponent, MantelDetectorBuilder, EndcapDetectorBuilder, PowtexMaterialsCatalog, MantelVoxelGrid, SumoVoxelGrid, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, EventAction, RunAction, NeutronEventInformation, DefineUserGas, and the configuration structs PowtexDetectorConfig, MantelConfig, SumoConfig, SumoTypeConfig (all in `DetectorConfig.hh`).
+- Project classes: PowtexConstruction, PowtexDetectorMessenger, DetectorComponent, MantleDetectorBuilder, EndcapDetectorBuilder, PowtexMaterialsCatalog, MantleVoxelGrid, SumoVoxelGrid, PrimaryGeneratorAction, PrimaryGenerator, PrimaryGeneratorMessenger, SteppingAction, EventAction, RunAction, NeutronEventInformation, DefineUserGas, and the configuration structs PowtexDetectorConfig, MantleConfig, SumoConfig, SumoTypeConfig (all in `DetectorConfig.hh`).
 - `Cell` and `VoxelRecord` are plain data structs: `Cell` (nested in `SumoVoxelGrid`) is the `G4GenericTrap` input: `SumoVoxelGrid` uses it for the gas voxels, `EndcapDetectorBuilder` for the walls and cathodes; the builders fill one record per voxel from the same transforms they place, and `WriteLookupTable` (a free function in `LookupTableWriter.hh`, shared by both builders) only formats them.
 - `SumoWorldCorners` is a free function, not a class; it turns the workbook's module matrix into a true rotation (CLHEP `rectify()`) before placing the corners; `SumoWorkbookData` is a namespace of constants in a header generated from the CDT workbook (`python_helper_scripts/ods_to_workbook_header.py`).
 - Geant4 classes: G4VUserDetectorConstruction, G4VUserPrimaryGeneratorAction, G4VPrimaryGenerator, G4UImessenger, G4UserSteppingAction, G4UserEventAction, G4UserRunAction, G4VUserEventInformation, G4RunManager, QGSP_BERT_HP, G4Event, G4Step, G4Material, G4LogicalVolume, G4AssemblyVolume, G4GenericTrap, G4UIcmdWithAString, G4UIdirectory.
-- `PowtexConstruction::Construct()` creates the builders as local objects: a MantelDetectorBuilder if `enable_mantel`, and one EndcapDetectorBuilder per enabled endcap side (frontal, rear). Both implement DetectorComponent.
+- `PowtexConstruction::Construct()` creates the builders as local objects: a MantleDetectorBuilder if `enable_mantle`, and one EndcapDetectorBuilder per enabled endcap side (frontal, rear). Both implement DetectorComponent.
 - `/powtex/detector/enableEndcap frontal|rear|both|none` switches the endcaps from a macro; PowtexConstruction then rebuilds the geometry at the next `/run/beamOn`.
 - Primary input file can be set from macro command /powtex/source/inputFile or from command line --input-file/-f. The command-line path has precedence and locks out later macro overrides; the macro command then only rewinds to the first neutron.
 - One event is one neutron; NeutronEventInformation carries the neutron's index in the input file to EventAction.
-- EventAction reads the Mantel segment count, the first built Mantel module and the first built sector of each endcap once, at construction, to turn imprint numbers into absolute module and sector numbers.
+- EventAction reads the Mantle segment count, the first built Mantle module and the first built sector of each endcap once, at construction, to turn imprint numbers into absolute module and sector numbers.

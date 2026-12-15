@@ -1,6 +1,6 @@
 # Voxel numbering and the voxel ID
 
-Every gas voxel of the Mantel and of the two endcaps has a unique 11-digit **voxel ID**. The
+Every gas voxel of the Mantle and of the two endcaps has a unique 11-digit **voxel ID**. The
 simulation writes it in `myfile_info.txt` (one line per detected neutron) and in both lookup
 tables; the ROOT analysis finds a voxel's centre by it, and `detections.csv` lists it (column `voxel_id`). This
 page defines the ID and where each of its numberings starts.
@@ -11,7 +11,7 @@ page defines the ID and where each of its numberings starts.
 together as one number. For example, `94014100312` is detector 9, type 4, sector 01,
 cassette 4, plane 1, strip 003, wire 12.
 
-| Field | Digits | Mantel | Frontal endcap | Rear endcap |
+| Field | Digits | Mantle | Frontal endcap | Rear endcap |
 |---|---|---|---|---|
 | D — detector | 1 | 7 | 8 | 9 |
 | T — type | 1 | 0 | SUMO type 1–5 | SUMO type 1–5 |
@@ -23,13 +23,13 @@ cassette 4, plane 1, strip 003, wire 12.
 
 [^cassettes]: SUMO types 1–5 have 2, 3, 4, 6 and 8 cassettes.
 
-Every field starts at 0, except the type: 0 marks the Mantel, and the SUMO types keep the
+Every field starts at 0, except the type: 0 marks the Mantle, and the SUMO types keep the
 numbers 1–5 of the CDT design documents. The ID is computed by
 `PowtexDetectorIds::VoxelId()` in `include/PowtexShared.hh`, the header that the Geant4 code
 and the ROOT macros share. The ranges above are for the full detector (`no_modulesM = 29`,
 `n_sectors = 24`); the sector numbers stay the same when only part of the ring is built.
 
-Older names of the same quantities: the Mantel **sector** is the *module*, the Mantel
+Older names of the same quantities: the Mantle **sector** is the *module*, the Mantle
 **cassette** the *segment*, and the **plane** of both detectors the *counter* (cathode side,
 the `_P` field of the volume name).
 
@@ -43,9 +43,9 @@ the sample; then φ increases counter-clockwise. The polar angle 2θ is measured
 The positions below were measured from the voxel centres in the lookup tables of a
 full-ring build.
 
-## Mantel (detector 7)
+## Mantle (detector 7)
 
-![Mantel sectors, cassettes and planes](walkthrough/figs/mantel-sector-numbering.svg)
+![Mantle sectors, cassettes and planes](walkthrough/figs/mantle-sector-numbering.svg)
 
 - **Sector** (module): 29 modules around the beam. Sector 0 is centred at φ = −49.8°; the
   number increases counter-clockwise seen from +z, by 10.08° per sector, up to sector 28 at
@@ -61,7 +61,7 @@ full-ring build.
   2θ = 45°); strips 95 and 96 meet at z = 0 (2θ = 90°).
 - **Wire**: wire 0 is nearest the sample, wire 15 farthest away (depth).
 
-![Strips and wires of a Mantel segment](walkthrough/figs/jalousie-voxel-grid.svg)
+![Strips and wires of a Mantle segment](walkthrough/figs/jalousie-voxel-grid.svg)
 
 ## Endcaps (detectors 8 and 9)
 
@@ -89,14 +89,14 @@ full-ring build.
 
 ![One endcap cassette: strips and the two cathode sides](walkthrough/figs/endcap-cassette-layers.svg)
 
-**Strip and wire mean different things on the two detectors.** On the Mantel the strip
+**Strip and wire mean different things on the two detectors.** On the Mantle the strip
 measures the scattering angle 2θ and the wire the depth; on the endcaps the strip measures
 the depth and the wire the scattering angle. Both follow the CDT naming of the real
 detectors.
 
 ## Where the numbers come from
 
-| Field | Mantel | Endcaps |
+| Field | Mantle | Endcaps |
 |---|---|---|
 | detector | `_MA_` in the volume name | `_EF_` / `_ER_` in the volume name |
 | type | always 0 | `_T<N>` |
@@ -107,12 +107,12 @@ detectors.
 `YY` is the imprint number in the physical volume name `av_XX_impr_YY_<logical name>_pv_ZZ`
 that `G4AssemblyVolume::MakeImprint()` gives every placed voxel; it starts at 1. On the
 endcaps each cassette is one assembly, imprinted once per sector, so `YY` counts the sectors.
-On the Mantel one module imprint advances `YY` `nM` + 1 times (`nM` = 8 segments per module,
-`MantelConfig`): once for the module, then once for each nested segment assembly, since
+On the Mantle one module imprint advances `YY` `nM` + 1 times (`nM` = 8 segments per module,
+`MantleConfig`): once for the module, then once for each nested segment assembly, since
 `MakeImprint` advances the counter of the parent assembly. The window start is the first
-sector built (`module_first` on the Mantel, `sector_first_frontal` / `sector_first_rear` on the
+sector built (`module_first` on the Mantle, `sector_first_frontal` / `sector_first_rear` on the
 endcaps): `YY` restarts at 1 in every build, however few sectors it covers.
 
 `EventAction::WriteDetection` (`src/tracking/EventAction.cc`) decodes a detection;
-`MantelDetectorBuilder` and `EndcapDetectorBuilder` fill the lookup tables from the same
+`MantleDetectorBuilder` and `EndcapDetectorBuilder` fill the lookup tables from the same
 numbers they place the volumes with.

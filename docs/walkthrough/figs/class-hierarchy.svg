@@ -7,7 +7,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 .base { font-size: 13px; fill: #666; }
 .region { font-size: 14px; font-weight: bold; fill: #666; letter-spacing: 0.5px; }
 .box { fill: #f4f4f4; }
-.mantel { stroke: #2f6fb5; } .mantel-f { fill: #eaf1fa; }
+.mantle { stroke: #2f6fb5; } .mantle-f { fill: #eaf1fa; }
 .endcap { stroke: #2e8b57; } .endcap-f { fill: #e9f5ee; }
 .dash { stroke-dasharray: 6 4; }
 .sep { stroke: #bbb; }
@@ -27,7 +27,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M40,90 H370" class="sep"/>
 <text x="56" y="112" class="mono">Construct() : G4VPhysicalVolume*</text>
 <text x="56" y="134" class="mono">GetNoSegments()</text>
-<text x="56" y="156" class="mono">GetMantelModuleFirst(), …</text>
+<text x="56" y="156" class="mono">GetMantleModuleFirst(), …</text>
 
 <!-- right column -->
 <rect x="520" y="35" width="340" height="40" rx="6" class="box"/>
@@ -57,16 +57,16 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <!-- builders -->
 <path d="M220,345 V320 H680 V345"/>
 <path d="M450,320 V289" marker-end="url(#tri-ch)"/>
-<rect x="40" y="345" width="360" height="42" rx="6" class="mantel mantel-f" stroke-width="2"/>
-<text x="220" y="372" class="name" text-anchor="middle">MantelDetectorBuilder</text>
+<rect x="40" y="345" width="360" height="42" rx="6" class="mantle mantle-f" stroke-width="2"/>
+<text x="220" y="372" class="name" text-anchor="middle">MantleDetectorBuilder</text>
 <rect x="500" y="345" width="360" height="42" rx="6" class="endcap endcap-f" stroke-width="2"/>
 <text x="680" y="372" class="name" text-anchor="middle">EndcapDetectorBuilder</text>
 
-<!-- Mantel helpers -->
+<!-- Mantle helpers -->
 <path d="M70,387 V430" class="dash"/>
 <path d="M70,430 H97" class="dash" marker-end="url(#ah-open-ch)"/>
-<rect x="100" y="410" width="300" height="40" rx="6" class="mantel-f mantel"/>
-<text x="116" y="435" class="name">MantelVoxelGrid</text>
+<rect x="100" y="410" width="300" height="40" rx="6" class="mantle-f mantle"/>
+<text x="116" y="435" class="name">MantleVoxelGrid</text>
 
 <!-- Endcap helpers -->
 <path d="M530,387 V505" class="dash"/>

@@ -6,7 +6,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 .title { font-size: 16px; font-weight: bold; }
 .small { font-size: 13px; fill: #555; }
 .box { fill: #f4f4f4; }
-.mantel { stroke: #2f6fb5; } .mantel-f { fill: #eaf1fa; } .mantel-t { fill: #2f6fb5; }
+.mantle { stroke: #2f6fb5; } .mantle-f { fill: #eaf1fa; } .mantle-t { fill: #2f6fb5; }
 .endcap { stroke: #2e8b57; } .endcap-f { fill: #e9f5ee; } .endcap-t { fill: #2e8b57; }
 .file { stroke: #c46a1a; } .file-f { fill: #fbf0e4; } .file-t { fill: #a5550f; }
 .later { stroke: #777; stroke-dasharray: 6 4; }
@@ -42,13 +42,13 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M410,278 V298 H225 V322" marker-end="url(#ah-flow)"/>
 <path d="M410,298 H675 V322" marker-end="url(#ah-flow)"/>
 
-<!-- Mantel builder -->
-<rect x="20" y="325" width="410" height="268" rx="8" class="mantel mantel-f" stroke-width="2"/>
-<text x="38" y="352" class="title mono mantel-t">MantelDetectorBuilder::Construct()</text>
-<text x="38" y="374" class="small">if enable_mantel</text>
+<!-- Mantle builder -->
+<rect x="20" y="325" width="410" height="268" rx="8" class="mantle mantle-f" stroke-width="2"/>
+<text x="38" y="352" class="title mono mantle-t">MantleDetectorBuilder::Construct()</text>
+<text x="38" y="374" class="small">if enable_mantle</text>
 <g>
-<text x="38" y="404">1  trapezoid sizes from <tspan class="mono">MantelConfig</tspan></text>
-<text x="38" y="430">2  <tspan class="mono">MantelVoxelGrid::Build()</tspan>: 6 144 gas LVs</text>
+<text x="38" y="404">1  trapezoid sizes from <tspan class="mono">MantleConfig</tspan></text>
+<text x="38" y="430">2  <tspan class="mono">MantleVoxelGrid::Build()</tspan>: 6 144 gas LVs</text>
 <text x="38" y="456">3  shells: haube, B₄C lining, cathode, shield</text>
 <text x="38" y="482">4  segment assembly ← shells + gas voxels</text>
 <text x="38" y="508">5  module assembly ← <tspan class="mono">nM</tspan> segments</text>
@@ -72,14 +72,14 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="505" y="579" class="small">rows for WriteLookupTable()</text>
 </g>
 
-<path d="M225,593 V625" class="mantel" marker-end="url(#ah-flow)"/>
+<path d="M225,593 V625" class="mantle" marker-end="url(#ah-flow)"/>
 <path d="M675,593 V625" class="endcap" marker-end="url(#ah-flow)"/>
 
 <!-- files -->
 <path d="M85,628 H350 L365,643 V685 H85 Z" class="file file-f"/>
 <path d="M350,628 V643 H365" class="file"/>
-<text x="102" y="656" class="mono file-t">MantelLookupTablePowtex.txt</text>
-<text x="102" y="676" class="small">one row per Mantel gas voxel</text>
+<text x="102" y="656" class="mono file-t">MantleLookupTablePowtex.txt</text>
+<text x="102" y="676" class="small">one row per Mantle gas voxel</text>
 
 <path d="M520,628 H815 L830,643 V685 H520 Z" class="file file-f"/>
 <path d="M815,628 V643 H830" class="file"/>

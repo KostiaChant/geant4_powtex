@@ -51,11 +51,11 @@ private:
   // pointer identifies the voxel.
   std::map<const G4VPhysicalVolume*, VoxelVisit> fVoxelVisits;
 
-  // Number of segments per module in Mantel
+  // Number of segments per module in Mantle
   int fno_segments;
-  // First ring module the Mantel builds (MantelConfig::module_first). The imprint
+  // First ring module the Mantle builds (MantleConfig::module_first). The imprint
   // counter is local to the build, running from 1 however narrow the window is, so the
-  // absolute 0-based Mantel sector is the decoded module index plus this.
+  // absolute 0-based Mantle sector is the decoded module index plus this.
   int fmodule_first;
   // First ring slot each endcap builds (SumoConfig::sector_first_frontal / _rear).
   // G4AssemblyVolume's imprint counter is per-assembly and therefore local to one side,

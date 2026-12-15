@@ -63,9 +63,9 @@ The detector setup is defined/constructed in the refactored class hierarchy by u
 The *PowtexConstruction.cc* file contains the PowtexConstruction() class which is responsible for the construction and placement of the detector in the world volume. The detector construction has been refactored into modular classes for better maintainability:
 
 - **PowtexMaterialsCatalog** (PowtexMaterialsCatalog.hh/cc): Centralized material creation and management
-- **MantelDetectorBuilder** (MantelDetectorBuilder.hh/cc): Builds the Mantel detector geometry and lookup tables
-- **MantelVoxelGrid** (MantelVoxelGrid.hh/cc): Helper container for building Jalousie-style gas voxels
-- **WriteLookupTable** (LookupTableWriter.hh/cc): Writes the Mantel and endcap voxel lookup tables used by analysis scripts
+- **MantleDetectorBuilder** (MantleDetectorBuilder.hh/cc): Builds the geometry and lookup table of the Mantle detector (called *Mantel*, German for mantle, in the CDT documents)
+- **MantleVoxelGrid** (MantleVoxelGrid.hh/cc): Helper container for building Jalousie-style gas voxels
+- **WriteLookupTable** (LookupTableWriter.hh/cc): Writes the Mantle and endcap voxel lookup tables used by analysis scripts
 - **DetectorConfig** (DetectorConfig.hh): Configuration structures for detector geometry parameters
 - **DetectorComponent** (DetectorComponent.hh): Lightweight interface for detector subcomponents
 
@@ -73,16 +73,16 @@ The old inline implementation files (PowtexMantelConstruct.icc, PowtexMaterials.
 
 In the real detector the common cathode separating the two wire counters in the detector  segment is segmented into strips that cover the same solid angle with respect to the sample position. The gas voxels are being built taking into account the geometry of the real detector voxels (determined by the wire pitch and strip size) and the symmetry of the system. The strips have trapezoidal shapes and their size increases from the center of the segment to the edges (as their location from the sample increases). Also, the strips belonging to the same wire counter (same side of the cathode) are  mirrored with respect to the line that defines the cathode center. The voxels in the second counter (the other side of the cathode) are also a mirrored copy with respect to the cathode plane of the voxels in the first counter. Therefore, out of the 6144 voxels of a detector segment one has to create only 192/2 x 16 = 1536 individual voxels volumes. The sensitive area of the segment will be filled with gas voxels belonging to 4 groups. Thus, in the geometry construction class  the naming 'top left' and  'top right' refer to the voxels filling the upper counter, left and right of the cathode center, respectively, (just remember that in the POWTEX Mantle detector the segments are mounted in horizontal position). The naming  'bottom left' and 'bottom right' refers to the bottom counter (located below the cathode), left and right of the cathode center, respectively. Each gas voxel is named `GasLayer_MA_S<sss>_W<ww>_P<p>` (see section 4): the strip number S runs from 0 to 191 across the segment (95 down to 0 from the centre to the edge in the right half, 96 to 191 in the left half), the wire number W from 0 (closest to the sample) to 15, and the plane (counter) P is 1 for the top counter and 0 for the bottom one.
 
-	The number of detector modules in the frame can be modified by changing the value of the variable `no_modulesM` in the `MantelConfig` struct in `DetectorConfig.hh`.
+	The number of detector modules in the frame can be modified by changing the value of the variable `no_modulesM` in the `MantleConfig` struct in `DetectorConfig.hh`.
 
 **Generation of the voxel lookup table**
 
 In order to convert the data from the TOF space to the wavelength space one needs to know the precise location in the coordinate space of the voxel in which the neutron was detected. Each time the code is executed, it writes two lookup tables with the x-, y- and z- coordinates of the centers of the gas voxels with respect to the origin of the reference system (i.e., the sample position) into `data/intermediate_files/`:
 
-- *MantelLookupTablePowtex.txt*: the Mantel voxels;
+- *MantleLookupTablePowtex.txt*: the Mantle voxels;
 - *SumoLookupTablePowtex.txt*: the voxels of both endcaps in one file.
 
-Both tables have the same columns. The beginning of the Mantel table:
+Both tables have the same columns. The beginning of the Mantle table:
 
  |     id      | detector | type | sector | cassette | plane | strip | wire |  x-voxel  |  y-voxel  |  z-voxel  |
  |-------------|----------|------|--------|----------|-------|-------|------|-----------|-----------|-----------|
@@ -114,7 +114,7 @@ where:
 
 	type = 0 for the Mantle; the SUMO type, 1 to 5, for the endcaps.
 
-	sector = position around the beam, from 0: on the Mantle the module, up to no_modulesM - 1 (`MantelConfig`), i.e. 28 for the full Mantle (29 modules); on the endcaps the azimuthal (phi) sector, up to n_sectors - 1 (`SumoConfig`), i.e. 23 for a full endcap (24 sectors).
+	sector = position around the beam, from 0: on the Mantle the module, up to no_modulesM - 1 (`MantleConfig`), i.e. 28 for the full Mantle (29 modules); on the endcaps the azimuthal (phi) sector, up to n_sectors - 1 (`SumoConfig`), i.e. 23 for a full endcap (24 sectors).
 
 	cassette = on the Mantle the segment in the module, from 0 to 7; on the endcaps the cassette in the SUMO type, from 0 to cassettes - 1 (SUMO types 1 to 5 have 2, 3, 4, 6 and 8 cassettes).
 
@@ -254,7 +254,7 @@ In the code, the steps described above are handled by the SteppingAction() class
 
 To write out which voxel was hit, the code decodes the name of the voxel's physical volume. This name is generated automatically by the MakeImprint() method of the AssemblyVolume() class, which places the various volumes in the world volume. For the gas voxels, the name looks like this:
 
-		av_XX_impr_YY_GasLayer_MA_S096_W03_P1_pv_ZZ          (Mantel)
+		av_XX_impr_YY_GasLayer_MA_S096_W03_P1_pv_ZZ          (Mantle)
 		av_XX_impr_YY_GasLayer_EF_T3_C02_S07_W11_P1_pv_ZZ    (endcap)
 
 where:
@@ -267,7 +267,7 @@ where:
 
 			where:
 					GasLayer - name of the gas voxel logical volume
-					MA, EF, ER - detector: Mantel, frontal endcap, rear endcap
+					MA, EF, ER - detector: Mantle, frontal endcap, rear endcap
 					T - SUMO type 1 to 5 (endcap only)
 					C - cassette, from 0 (endcap only)
 					S - strip, from 0
@@ -276,7 +276,7 @@ where:
 
 The other volumes follow the same scheme, `<part>_<MA|EF|ER>[_T<N>_C<cc>][_P<p>]`, with the parts `Haube`, `Converter Haube`, `Cathode Substrate`, `Converter Cathode` and `Shielding`; the endcap housing walls add `_plo/_phi` (caps), `_wlo/_whi` (side walls) or `_slo/_shi` (front and back walls).
 
-On the Mantel, the imprint number gives the sector (module) and cassette (segment) number of the gas voxel that is entered by the charged particle escaping the Boron layer; on the endcaps it gives the sector. The strip, wire and counter (plane) come from the logical volume name. Together they are part of the information on the detected neutron that is saved in the output ascii file *(myfile_info.txt)* and it will be further processed offline with the help of ROOT scripts.
+On the Mantle, the imprint number gives the sector (module) and cassette (segment) number of the gas voxel that is entered by the charged particle escaping the Boron layer; on the endcaps it gives the sector. The strip, wire and counter (plane) come from the logical volume name. Together they are part of the information on the detected neutron that is saved in the output ascii file *(myfile_info.txt)* and it will be further processed offline with the help of ROOT scripts.
 
 5 - USAGE
 --------------
@@ -488,7 +488,7 @@ If you want to check the content of the *powtex.root* file:
 
 	root[..] .q           (quit ROOT)
 
-The script *ReadLookupTables.C* reads in the voxel lookup tables (Mantel and endcaps) generated during the execution of the code and creates the rootfile powtex_lookup that contains one root tree in which the entries are the individual detector voxels, found by their voxel ID. This script is executed in the same way as the previous one.
+The script *ReadLookupTables.C* reads in the voxel lookup tables (Mantle and endcaps) generated during the execution of the code and creates the rootfile powtex_lookup that contains one root tree in which the entries are the individual detector voxels, found by their voxel ID. This script is executed in the same way as the previous one.
 
 The script *ComputeScattering.C* reads in the powtex.root and powtex_lookup.root files. This script does several things:
 	- it uses the position and TOF information for each detected neutron to calculate the distance from the sample (variable *rad*), the 2theta and phi angles, the wavelength lambda and the d_spacing.

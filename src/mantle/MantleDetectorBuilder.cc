@@ -1,9 +1,9 @@
 //******************************************************************************
-// MantelDetectorBuilder.cc
+// MantleDetectorBuilder.cc
 //******************************************************************************
-#include "mantel/MantelDetectorBuilder.hh"
+#include "mantle/MantleDetectorBuilder.hh"
 
-#include "mantel/MantelVoxelGrid.hh"
+#include "mantle/MantleVoxelGrid.hh"
 #include "LookupTableWriter.hh"
 
 #include "G4AssemblyVolume.hh"
@@ -25,30 +25,30 @@
 #include <memory>
 #include <vector>
 
-MantelDetectorBuilder::MantelDetectorBuilder(const MantelConfig& config,
+MantleDetectorBuilder::MantleDetectorBuilder(const MantleConfig& config,
                                              const PowtexMaterialsCatalog& materials,
-                                             const MantelVisualization& vis)
+                                             const MantleVisualization& vis)
     : config_(config), materials_(materials), vis_(vis),
       module_first_(config.module_first), module_count_(config.module_count)
 {
-  if (module_count_ == 0) module_count_ = config_.no_modulesM;  // 0 = all (see MantelConfig)
+  if (module_count_ == 0) module_count_ = config_.no_modulesM;  // 0 = all (see MantleConfig)
 
   if (module_first_ < 0 || module_count_ < 0 ||
       module_first_ + module_count_ > config_.no_modulesM) {
     G4ExceptionDescription msg;
-    msg << "Mantel module window [" << module_first_ << ", "
+    msg << "Mantle module window [" << module_first_ << ", "
         << module_first_ + module_count_ << ") does not fit the " << config_.no_modulesM
-        << "-module ring. Check MantelConfig::module_first/module_count in "
+        << "-module ring. Check MantleConfig::module_first/module_count in "
         << "DetectorConfig.hh.";
-    G4Exception("MantelDetectorBuilder::MantelDetectorBuilder", "Powtex_Mantel001",
+    G4Exception("MantleDetectorBuilder::MantleDetectorBuilder", "Powtex_Mantle001",
                 FatalException, msg);
   }
 }
 
-void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
+void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
 {
   G4cout << "   " << G4endl;
-  G4cout << " *******The Powtex Mantel detector*******" << G4endl;
+  G4cout << " *******The Powtex Mantle detector*******" << G4endl;
   G4cout << "   " << G4endl;
   G4cout << "   " << G4endl;
 
@@ -163,7 +163,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   T14h = G4ThreeVector(config_.Bthick / cos(theta_x + config_.tilt_theta * deg) / 2, 0., 0.);
 
   // Gas voxel templates for the Jalousie detector geometry.
-  MantelVoxelGrid mantelVoxels(config_.n_stripsM / 2, config_.n_wiresM);
+  MantleVoxelGrid mantleVoxels(config_.n_stripsM / 2, config_.n_wiresM);
 
   // Available gas width after removing cathode substrate and converter layers.
   G4double xx1 = (Gx1 - 2 * CathConvX1 - 3 * CathSubstrX1);
@@ -181,7 +181,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   G4cout << "   " << G4endl;
 
   // Build gas voxels for all strip/wire indices in one segment.
-  mantelVoxels.Build(config_.dist_det,
+  mantleVoxels.Build(config_.dist_det,
                      config_.dthetaM,
                      xx1,
                      ixx,
@@ -203,7 +203,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   G4VSolid* Trd3 = new G4Trd("Gas Box", Gx1, Gx2, Gy1, Gy2, Gz);
   // Volume names: <part>_MA[_P<p>], as on the endcaps. P1 is the cathode coat on the +y
   // side of the cathode (facing the top gas bank), P0 the one on -y (bottom bank).
-  const G4String tag = G4String("_") + PowtexDetectorIds::kMantelTag;
+  const G4String tag = G4String("_") + PowtexDetectorIds::kMantleTag;
   const G4String nameHaube = "Haube" + tag;
   const G4String nameHaubeConverter = "Converter Haube" + tag;
   const G4String nameCathodeSubstrate = "Cathode Substrate" + tag;
@@ -280,7 +280,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
       std::vector<G4double>(config_.n_wiresM + 1, 0.));
 
   for (G4int j = 1; j <= config_.n_wiresM; j++) {
-    voxelZZM[1][j] = 0.5 * mantelVoxels.GLx2[1][j];
+    voxelZZM[1][j] = 0.5 * mantleVoxels.GLx2[1][j];
     voxelXXM[j] = config_.Althick + config_.Bthick + (j - 1) * izz + izz / 2;
   }
 
@@ -288,7 +288,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
 
   for (G4int j = 1; j <= config_.n_wiresM; j++) {
     for (G4int voxel = 1; voxel < config_.n_stripsM / 2; voxel++) {
-      voxelZZM[voxel + 1][j] = voxelZZM[voxel][j] + mantelVoxels.GLx2[voxel + 1][j];
+      voxelZZM[voxel + 1][j] = voxelZZM[voxel][j] + mantleVoxels.GLx2[voxel + 1][j];
     }
   }
 
@@ -315,29 +315,29 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
       TGL.setY(voxelYu);
       TGL.setZ(voxelZZM[voxel][j]);
 
-      assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLtopleft[voxel][j], TGL, rotGL_raw);
-      localVoxels.push_back({1, mantelVoxels.LeftStrip(voxel), j - 1,
+      assemblySegment->AddPlacedVolume(mantleVoxels.logicTrdGLtopleft[voxel][j], TGL, rotGL_raw);
+      localVoxels.push_back({1, mantleVoxels.LeftStrip(voxel), j - 1,
                              G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(-voxelYd);
       TGL.setZ(voxelZZM[voxel][j]);
 
-      assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLbottomleft[voxel][j], TGL, rotGL_raw);
-      localVoxels.push_back({0, mantelVoxels.LeftStrip(voxel), j - 1,
+      assemblySegment->AddPlacedVolume(mantleVoxels.logicTrdGLbottomleft[voxel][j], TGL, rotGL_raw);
+      localVoxels.push_back({0, mantleVoxels.LeftStrip(voxel), j - 1,
                              G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(voxelYu);
       TGL.setZ(-voxelZZM[voxel][j]);
 
-      assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLtopright[voxel][j], TGL, rotGL_raw);
-      localVoxels.push_back({1, mantelVoxels.RightStrip(voxel), j - 1,
+      assemblySegment->AddPlacedVolume(mantleVoxels.logicTrdGLtopright[voxel][j], TGL, rotGL_raw);
+      localVoxels.push_back({1, mantleVoxels.RightStrip(voxel), j - 1,
                              G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(-voxelYd);
       TGL.setZ(-voxelZZM[voxel][j]);
 
-      assemblySegment->AddPlacedVolume(mantelVoxels.logicTrdGLbottomright[voxel][j], TGL, rotGL_raw);
-      localVoxels.push_back({0, mantelVoxels.RightStrip(voxel), j - 1,
+      assemblySegment->AddPlacedVolume(mantleVoxels.logicTrdGLbottomright[voxel][j], TGL, rotGL_raw);
+      localVoxels.push_back({0, mantleVoxels.RightStrip(voxel), j - 1,
                              G4Transform3D(*rotGL_raw, TGL)});
     }
   }
@@ -346,7 +346,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   // gas banks, the central cathode between them, and the two haube walls outside.
   // GLy1 is the G4Trap half-length spanning BOTH banks before the cathode cut, so a
   // bank is GLy1 + CathSubstrX1; the lower bank keeps one Bthick more.
-  const G4double gasBankTop = mantelVoxels.GLy1[1][config_.n_wiresM] + CathSubstrX1;
+  const G4double gasBankTop = mantleVoxels.GLy1[1][config_.n_wiresM] + CathSubstrX1;
   const G4double gasBankBottom = gasBankTop + config_.Bthick;
   const G4double centralCathode = config_.Althick + 2 * config_.Bthick;
   const G4double haubeWalls = 2 * (config_.Althick + config_.Bthick);
@@ -363,7 +363,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   // 2*Alx2 = 22.8 mm at its outer face. Thickness and available arc both grow with
   // radius, but not at the same rate, so one radius binds — the outer one. A pitch that
   // fits at a smaller radius (e.g. seg_middle) overlaps further out: at 1.125 deg the
-  // outer arc is 20.71 mm for a 22.8 mm wedge, which macros/check_mantel_overlaps.mac
+  // outer arc is 20.71 mm for a 22.8 mm wedge, which macros/check_mantle_overlaps.mac
   // reports as a 151 um haube-to-haube overlap. seg_dist is therefore the air gap at
   // the outer face, where the walls are closest; the result is 1.24913 deg.
   const G4double r_outer = config_.dist_det + 2 * Alz;
@@ -437,8 +437,8 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
       const G4Transform3D moduleSegment = moduleTransforms[m] * segmentTransforms[s];
       for (const LocalVoxel& v : localVoxels) {
         const G4ThreeVector centre = (moduleSegment * v.transform).getTranslation();
-        records.push_back({PowtexDetectorIds::kMantel,
-                           PowtexDetectorIds::kMantelType,
+        records.push_back({PowtexDetectorIds::kMantle,
+                           PowtexDetectorIds::kMantleType,
                            module_first_ + static_cast<G4int>(m),
                            static_cast<G4int>(s),
                            v.side,
@@ -454,7 +454,7 @@ void MantelDetectorBuilder::Construct(G4LogicalVolume* world)
   // These centres equal the placed gas volumes exactly (compared through
   // G4AssemblyVolume::GetVolumesIterator(): same count, 0 mm difference). Repeat that
   // comparison after changing this loop.
-  WriteLookupTable(PowtexDetectorIds::kMantelLookupTableFile, records, "Mantel");
+  WriteLookupTable(PowtexDetectorIds::kMantleLookupTableFile, records, "Mantle");
 
   // Visualization attributes for quick geometry debugging.
   // Using raw new (not deleted) because they have to outlive the logical volumes.

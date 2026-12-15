@@ -10,7 +10,7 @@
 /control/verbose 0
 /process/em/verbose 0
 
-# Default config already has frontal=true, rear=false, mantel=false.
+# Default config already has frontal=true, rear=false, mantle=false.
 # Explicit for clarity:
 /powtex/detector/enableEndcap frontal
 

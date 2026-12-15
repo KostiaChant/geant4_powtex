@@ -54,8 +54,8 @@ text { fill: currentColor; stroke: none; font-size: 17px; }
 
 <!-- face labels -->
 <text x="20" y="40">face at <tspan class="it">−dz</tspan></text>
-<text x="20" y="62" class="small">Mantel: inner face, toward the sample</text>
+<text x="20" y="62" class="small">Mantle: inner face, toward the sample</text>
 <path d="M120,72 L190,240" class="dim"/>
 <text x="590" y="300" text-anchor="middle">face at <tspan class="it">+dz</tspan></text>
-<text x="590" y="322" text-anchor="middle" class="small">Mantel: outer face</text>
+<text x="590" y="322" text-anchor="middle" class="small">Mantle: outer face</text>
 </svg>

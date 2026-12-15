@@ -13,12 +13,12 @@
 
 namespace PowtexDetectorIds
 {
-  constexpr int kMantel        = 7;
+  constexpr int kMantle        = 7;
   constexpr int kEndcapFrontal = 8;
   constexpr int kEndcapRear    = 9;
 
   /// Short tags in volume names.
-  constexpr const char* kMantelTag        = "MA";
+  constexpr const char* kMantleTag        = "MA";
   constexpr const char* kEndcapFrontalTag = "EF";
   constexpr const char* kEndcapRearTag    = "ER";
 
@@ -26,15 +26,15 @@ namespace PowtexDetectorIds
   inline const char* DetectorName(int detector)
   {
     switch (detector) {
-      case kMantel:        return "mantel";
+      case kMantle:        return "mantle";
       case kEndcapFrontal: return "endcap_front";
       case kEndcapRear:    return "endcap_rear";
       default:             return "unknown";
     }
   }
 
-  /// The type field of a Mantel voxel; endcap voxels carry their SUMO type 1..5.
-  constexpr int kMantelType = 0;
+  /// The type field of a Mantle voxel; endcap voxels carry their SUMO type 1..5.
+  constexpr int kMantleType = 0;
 
   /// 11-digit voxel ID: D T SE C P STR WI (digits per field: 1 1 2 1 1 3 2):
   /// detector, type, sector, cassette, plane (cathode side), strip, wire.
@@ -47,8 +47,8 @@ namespace PowtexDetectorIds
 
   inline const std::string kIntermediateDir = "data/intermediate_files";
   inline const std::string kHitsFile = kIntermediateDir + "/myfile_info.txt";
-  inline const std::string kMantelLookupTableFile =
-      kIntermediateDir + "/MantelLookupTablePowtex.txt";
+  inline const std::string kMantleLookupTableFile =
+      kIntermediateDir + "/MantleLookupTablePowtex.txt";
   inline const std::string kSumoLookupTableFile =
       kIntermediateDir + "/SumoLookupTablePowtex.txt";
 }

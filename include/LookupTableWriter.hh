@@ -1,7 +1,7 @@
 //******************************************************************************
 // LookupTableWriter.hh
 //
-// Writes the voxel lookup tables used by the analysis scripts. The Mantel and
+// Writes the voxel lookup tables used by the analysis scripts. The Mantle and
 // the endcaps write the same columns, so ReadLookupTables.C reads both files
 // into one tree.
 //******************************************************************************
@@ -15,16 +15,16 @@
 
 /// One lookup-table row: a gas-voxel centre in world coordinates.
 ///
-/// Filled by MantelDetectorBuilder and EndcapDetectorBuilder from the same transforms
+/// Filled by MantleDetectorBuilder and EndcapDetectorBuilder from the same transforms
 /// they place the voxels with, so a row cannot describe a place where no volume was put.
 /// The writer only formats; it does no geometry.
 struct VoxelRecord
 {
-  G4int detector;  ///< detector id (PowtexDetectorIds::kMantel, kEndcapFrontal, kEndcapRear)
-  G4int type;      ///< PowtexDetectorIds::kMantelType (0) for the Mantel, SUMO type 1..5
-  G4int sector;    ///< absolute sector, independent of the build window: Mantel module
+  G4int detector;  ///< detector id (PowtexDetectorIds::kMantle, kEndcapFrontal, kEndcapRear)
+  G4int type;      ///< PowtexDetectorIds::kMantleType (0) for the Mantle, SUMO type 1..5
+  G4int sector;    ///< absolute sector, independent of the build window: Mantle module
                    ///< 0..no_modulesM-1, endcap phi sector 0..n_sectors-1
-  G4int cassette;  ///< Mantel segment 0..nM-1, endcap cassette within the SUMO type
+  G4int cassette;  ///< Mantle segment 0..nM-1, endcap cassette within the SUMO type
   G4int plane;     ///< cathode side 0/1, as _P in the volume name
   G4int strip;     ///< strip, as _S in the volume name
   G4int wire;      ///< wire, as _W in the volume name

@@ -22,7 +22,7 @@ using Side = EndcapDetectorBuilder::Side;
 
 EventAction::EventAction(const PowtexConstruction& construction)
     : fno_segments(construction.GetNoSegments()),
-      fmodule_first(construction.GetMantelModuleFirst()),
+      fmodule_first(construction.GetMantleModuleFirst()),
       fsector_first_frontal(construction.GetEndcapSectorFirst(Side::kFrontal)),
       fsector_first_rear(construction.GetEndcapSectorFirst(Side::kRear))
 {}
@@ -89,7 +89,7 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
   const G4int imp_no = atoi(str_vol.substr(pos3 + 1, 3).c_str());
 
   // Voxel fields from the logical-volume name:
-  //   GasLayer_MA_S<sss>_W<ww>_P<p>                 Mantel
+  //   GasLayer_MA_S<sss>_W<ww>_P<p>                 Mantle
   //   GasLayer_<EF|ER>_T<N>_C<cc>_S<ss>_W<ww>_P<p>   endcap
   // field("S") is the integer after "_S"; atoi stops at the next '_'.
   auto field = [&](const char* key) {
@@ -101,16 +101,16 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
 
   // Detector tags as volume-name needles, built once from the shared tag constants so
   // the builders and this decoder cannot drift apart.
-  static const G4String mantel_needle = G4String("_") + PowtexDetectorIds::kMantelTag + "_";
+  static const G4String mantle_needle = G4String("_") + PowtexDetectorIds::kMantleTag + "_";
   static const G4String frontal_needle =
       G4String("_") + PowtexDetectorIds::kEndcapFrontalTag + "_";
   static const G4String rear_needle = G4String("_") + PowtexDetectorIds::kEndcapRearTag + "_";
   const G4bool is_frontal_endcap = vname.find(frontal_needle) != G4String::npos;
   const G4bool is_rear_endcap = vname.find(rear_needle) != G4String::npos;
 
-  if (vname.find(mantel_needle) != G4String::npos) {  // Mantel
-    detector = PowtexDetectorIds::kMantel;
-    type = PowtexDetectorIds::kMantelType;
+  if (vname.find(mantle_needle) != G4String::npos) {  // Mantle
+    detector = PowtexDetectorIds::kMantle;
+    type = PowtexDetectorIds::kMantleType;
     // Convert the linear imprint index into sector (ring module) and cassette (segment).
     // One module imprint advances the counter (fno_segments + 1) times: once
     // for the module-level call, then once per nested segment assembly, since

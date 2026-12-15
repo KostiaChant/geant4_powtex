@@ -218,7 +218,7 @@ int main(int argc,char** argv) {
   RemoveOutputFileIfPresent(PowtexDetectorIds::kHitsFile.c_str());
 
 
-  RemoveOutputFileIfPresent(PowtexDetectorIds::kMantelLookupTableFile.c_str());
+  RemoveOutputFileIfPresent(PowtexDetectorIds::kMantleLookupTableFile.c_str());
 
   RemoveOutputFileIfPresent(PowtexDetectorIds::kSumoLookupTableFile.c_str());
 

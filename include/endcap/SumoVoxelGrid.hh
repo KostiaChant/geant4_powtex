@@ -17,11 +17,11 @@
 // parallel local z — exactly G4GenericTrap's requirement — so the trilinear
 // cell is reproduced exactly (no shape approximation).
 //
-// CONSTANT-THICKNESS walls (Mantel generalization): every structural face
+// CONSTANT-THICKNESS walls (Mantle generalization): every structural face
 // (cathode, converter coats, haube walls) is an envelope face quad OFFSET by a
 // distance t. Each corner moves along its OWN lattice line (∂r/∂p for node quads,
 // ∂r/∂w for side quads — both ⊥ to local z) by t · D/(n̂·D) — the /cosθ offset
-// of MantelDetectorBuilder, per corner. For a slab between offsets t1 and t2, the
+// of MantleDetectorBuilder, per corner. For a slab between offsets t1 and t2, the
 // distance from each point of one face to the other face, along the local normal
 // at that point, is |t2 − t1| to within 1e-5 relative (docs/thickness_proof.md
 // §5). Staying on lattice lines means a face never strays out of its own (s,w)

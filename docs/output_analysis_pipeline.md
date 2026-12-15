@@ -10,7 +10,7 @@ flowchart TB
 
   subgraph USER_SIM["Project-specific simulation code (this repository)"]
     MAIN["Powtex.cc"]
-    DET["PowtexConstruction + MantelDetectorBuilder"]
+    DET["PowtexConstruction + MantleDetectorBuilder"]
     STEP["SteppingAction"]
     EVA["EventAction\none line per detected neutron"]
     PGA["PrimaryGeneratorAction"]
@@ -27,7 +27,7 @@ flowchart TB
 
   subgraph SIMOUT["Simulation outputs (data/intermediate_files/)"]
     HITTXT["myfile_info.txt"]
-    LOOKUPTXT["MantelLookupTablePowtex.txt"]
+    LOOKUPTXT["MantleLookupTablePowtex.txt"]
     SUMOLOOKUPTXT["SumoLookupTablePowtex.txt"]
   end
 

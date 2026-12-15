@@ -33,7 +33,7 @@ void CreatePowtexTree()
   //   step_no  number of that step in the reaction product's track
   //   coat     origin of the reaction product: 10 cathode coating, 20 housing coating
   //   id ... wire  voxel ID and its fields (docs/voxel_numbering.md):
-  //            detector 7 Mantel, 8 frontal endcap, 9 rear endcap; type 0 Mantel,
+  //            detector 7 Mantle, 8 frontal endcap, 9 rear endcap; type 0 Mantle,
   //            SUMO type 1..5 on the endcaps; sector, cassette, plane (cathode side 0/1),
   //            strip, wire, all 0-based
   //   weight   neutron weight from VITESS
