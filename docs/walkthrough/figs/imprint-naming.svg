@@ -80,7 +80,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="500" y="390" class="f3" text-anchor="middle">S</text>
 <text x="550" y="390" class="f3" text-anchor="middle">W</text>
 <text x="600" y="390" class="f3" text-anchor="middle">P</text>
-<text x="420" y="412" class="small">EF → detector 8, ER → 9;  T → SUMO type 1–5 (module column)</text>
+<text x="420" y="412" class="small">EF → detector 8, ER → 9;  T → SUMO module type 1–5</text>
 <text x="420" y="430" class="small">C → cassette (0-based);  P → plane: counter (side 0/1)</text>
 <text x="420" y="448" class="small">S, W → voxel = 100·S + W  (here 711)</text>
 </svg>

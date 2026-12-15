@@ -14,20 +14,28 @@ cassette 4, plane 1, strip 003, wire 12.
 | Field | Digits | Mantle | Frontal endcap | Rear endcap |
 |---|---|---|---|---|
 | D — detector | 1 | 7 | 8 | 9 |
-| T — type | 1 | 0 | SUMO type 1–5 | SUMO type 1–5 |
+| T — type | 1 | 0 | SUMO module type 1–5 | SUMO module type 1–5 |
 | SE — sector | 2 | 00–28 | 00–23 | 00–23 |
 | C — cassette | 1 | 0–7 | 0 … cassettes − 1 [^cassettes] | 0 … cassettes − 1 [^cassettes] |
 | P — plane | 1 | 0–1 | 0–1 | 0–1 |
 | STR — strip | 3 | 000–191 | 000–015 | 000–015 |
 | WI — wire | 2 | 00–15 | 00–15 | 00–15 |
 
-[^cassettes]: SUMO types 1–5 have 2, 3, 4, 6 and 8 cassettes.
+[^cassettes]: SUMO modules of types 1–5 have 2, 3, 4, 6 and 8 cassettes.
 
-Every field starts at 0, except the type: 0 marks the Mantle, and the SUMO types keep the
-numbers 1–5 of the CDT design documents. The ID is computed by
+Every field starts at 0, except the type: 0 marks the Mantle, and the SUMO module types keep
+the numbers 1–5 of the CDT design documents. The ID is computed by
 `PowtexDetectorIds::VoxelId()` in `include/PowtexShared.hh`, the header that the Geant4 code
 and the ROOT macros share. The ranges above are for the full detector (`no_modulesM = 29`,
 `n_sectors = 24`); the sector numbers stay the same when only part of the ring is built.
+
+**What the type means.** The Mantle is a ring of 29 identical Mantle modules, so all of them
+have type 0. Each endcap sector holds five SUMO modules of different shapes and sizes, SUMO1 to
+SUMO5, and these are the SUMO module types 1–5. A type therefore names a design, not one placed
+detector part: every sector of an endcap holds one SUMO module of each type, and the detector
+and sector fields tell these copies apart. The endcap code keeps the word for
+the per-type quantities (`SumoTypeConfig`, `SumoConfig::types[5]`, `sumoT`, and the `T` of the
+volume names).
 
 Older names of the same quantities: the Mantle **sector** is the *module*, the Mantle
 **cassette** the *segment*, and the **plane** of both detectors the *counter* (cathode side,
@@ -72,20 +80,21 @@ full-ring build.
   number increases counter-clockwise seen from +z. The two endcaps are mirror images through
   the x = 0 plane, so **seen from the sample** both count counter-clockwise. Between sectors
   23 and 0 the ring is open (84° between their centres, around φ = −90°).
-- **Type**: the SUMO type 1–5 inside a sector, from inner to outer: the voxel centres lie at
-  2θ ≈ 11°, 17.5°, 24°, 31° and 38° on the frontal endcap, and at 180° minus these on the rear.
-- **Cassette**: 0 … cassettes − 1 inside a SUMO type. Cassettes run in the opposite direction
+- **Type**: the type 1–5 of the SUMO module inside a sector, from inner to outer: the voxel
+  centres lie at 2θ ≈ 11°, 17.5°, 24°, 31° and 38° on the frontal endcap, and at 180° minus these
+  on the rear.
+- **Cassette**: 0 … cassettes − 1 inside a SUMO module. Cassettes run in the opposite direction
   to the sector numbers: seen from the sample, clockwise.
 - **Plane**: the two gas sides of the cathode in a cassette. Plane 1 is on the side of the
   next cassette. In the endcap geometry code and its documents, cassette *K* holds the anode
-  planes 2*K* and 2*K* + 1 of its SUMO type; the plane of the ID is the anode plane within the
+  planes 2*K* and 2*K* + 1 of its SUMO module; the plane of the ID is the anode plane within the
   cassette, so the anode plane number is 2 · cassette + plane.
 - **Strip**: depth, away from the sample (CDT workbook: *vorne* → *hinten*, front → back).
   Strip 0 is at the front, nearest the sample, strip 15 at the back.
-- **Wire**: across the SUMO type, from inner to outer (CDT workbook: *innen* → *außen*); wire 0
+- **Wire**: across the SUMO module, from inner to outer (CDT workbook: *innen* → *außen*); wire 0
   has the smallest 2θ.
 
-![SUMO types, cassettes and planes](walkthrough/figs/endcap-type-numbering.svg)
+![SUMO modules, cassettes and planes](walkthrough/figs/endcap-type-numbering.svg)
 
 ![One endcap cassette: strips and the two cathode sides](walkthrough/figs/endcap-cassette-layers.svg)
 

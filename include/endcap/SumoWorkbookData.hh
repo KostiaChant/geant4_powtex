@@ -4,7 +4,7 @@
 // Regenerate with:  python python_helper_scripts/ods_to_workbook_header.py
 // Source of truth:  data/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods
 //
-// Workbook values from which each SUMO type (SUMO1..5) is built, copied
+// Workbook values from which each SUMO module type (SUMO1..5) is built, copied
 // unchanged from the Main sheet (in mm). SumoWorldCorners.cc turns them into
 // the 8 world-frame sensitive-volume corners:
 //   world = Ry(+90 deg) * Rx(-90 deg) * (origin + R * local),
@@ -15,8 +15,8 @@
 // frame has the beam along x and z up, the Geant4 world has the beam along z and
 // y up. It maps CDT as x -> -z, y -> -x, z -> +y (Rx is applied first).
 //
-// Origin and axis points are in the CDT frame (beam=x); local corners in the SUMO type
-// frame. Corner index 0..7 = [VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR]; with
+// Origin and axis points are in the CDT frame (beam=x); local corners in the
+// SUMO module frame. Corner index 0..7 = [VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR]; with
 // (is,iw,ip) = (strip V/H, wire I/A, plane L/R) in {0,1}, index = is*4 + iw*2 + ip.
 // The Main sheet lists them in another order; each row names its Main row.
 //******************************************************************************
@@ -25,13 +25,13 @@
 
 namespace SumoWorkbookData
 {
-  /// Cassettes per SUMO type (SUMO1..5).
+  /// Cassettes per SUMO module type (SUMO1..5).
   constexpr int kSumoCassettes[5] = {2, 3, 4, 6, 8};
 
-  /// Anode planes per SUMO type (= 2 * cassettes).
+  /// Anode planes per SUMO module type (= 2 * cassettes).
   constexpr int kSumoNPlanes[5] = {4, 6, 8, 12, 16};
 
-  /// [type][x,y,z]: SUMO type origin (Ortsvektor), CDT frame.
+  /// [type][x,y,z]: SUMO module origin (Ortsvektor), CDT frame.
   constexpr double kSumoOrigin[5][3] = {
     {  -1186.191,     181.457,       86.86},  // SUMO1, Main row 74
     {  -1162.773,     327.451,      104.59},  // SUMO2, Main row 75
@@ -40,7 +40,7 @@ namespace SumoWorkbookData
     {  -1156.699,      847.76,      186.48},  // SUMO5, Main row 78
   };
 
-  /// [type][Xs,Ys,Zs][x,y,z]: a point on each SUMO type axis, CDT frame.
+  /// [type][Xs,Ys,Zs][x,y,z]: a point on each SUMO module axis, CDT frame.
   constexpr double kSumoAxisPoints[5][3][3] = {
     {  // SUMO1
       {  -1187.739,     182.945,       78.12},  // Xs, Main row 81
@@ -69,7 +69,7 @@ namespace SumoWorkbookData
     },
   };
 
-  /// [type][corner 0..7][x,y,z]: sensitive-volume corners, SUMO type frame.
+  /// [type][corner 0..7][x,y,z]: sensitive-volume corners, SUMO module frame.
   constexpr double kSumoLocalCorners[5][8][3] = {
     {  // SUMO1
       {     -10.95,      -46.76,       331.0},  // VIL, Main row 81

@@ -18,7 +18,7 @@ G4ThreeVector PointMm(const double (&p)[3])
 G4RotationMatrix RectifiedRotation(const G4ThreeVector& x, const G4ThreeVector& y,
                                    const G4ThreeVector& z)
 {
-  // HepRep3x3 is row-major, so each column is one SUMO type axis. This constructor does not
+  // HepRep3x3 is row-major, so each column is one SUMO module axis. This constructor does not
   // check orthonormality
   G4RotationMatrix rotation(CLHEP::HepRep3x3(x.x(), y.x(), z.x(),
                                              x.y(), y.y(), z.y(),

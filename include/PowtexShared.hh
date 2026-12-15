@@ -33,7 +33,7 @@ namespace PowtexDetectorIds
     }
   }
 
-  /// The type field of a Mantle voxel; endcap voxels carry their SUMO type 1..5.
+  /// The type field of a Mantle voxel; endcap voxels carry their SUMO module's type 1..5.
   constexpr int kMantleType = 0;
 
   /// 11-digit voxel ID: D T SE C P STR WI (digits per field: 1 1 2 1 1 3 2):

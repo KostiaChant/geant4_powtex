@@ -102,7 +102,7 @@ The key is `(module, segment, counter, detector ID)`. What these fields mean per
 | `counter` | counter 1/2 | cathode side 0/1 |
 | `sector` (not in key) | always 1 | phi sector 1–24 |
 
-For the Mantle the key names one physical counter. For the endcap, SUMO type and cassette repeat
+For the Mantle the key names one physical counter. For the endcap, SUMO module type and cassette repeat
 identically in every phi sector, so the key names up to 24 separate places at once. `vsec` is
 missing from the comparison.
 

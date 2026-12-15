@@ -3,7 +3,7 @@
 The POWTEX endcaps are two rings of detectors, one at each end of the Mantle cylinder, along
 the cylinder axis. Each ring has 24 identical sectors, 12° apart, around the beam axis; they
 span 288° centre to centre, and the remaining 84° (behind the instrument housing) are left
-empty. One sector holds five SUMO types, SUMO1 to SUMO5, with 2, 3, 4, 6 and 8 cassettes. 
+empty. One sector holds five SUMO modules, SUMO1 to SUMO5, with 2, 3, 4, 6 and 8 cassettes. 
 SUMO1 is the smallest and is placed nearest to the axis, SUMO5 is the largest and is placed farthest from the axis.
 
 A SUMO cassette works like a Mantle segment: an aluminium housing ("Haube") with an aluminium
@@ -22,14 +22,14 @@ Contents: [What the C++ builds](#what-the-c-builds) ·
 
 ## What the C++ builds
 
-Each SUMO type is described by **8 corner points**: the corners of its sensitive volume, in
+Each SUMO module is described by **8 corner points**: the corners of its sensitive volume, in
 world coordinates. The shape they span is a box with uneven, non-parallel sides. The builder
 splits it into a 16 × 16 grid of strips × wires per cathode side, and two sides per cassette,
 by linear interpolation along all three edge directions (*trilinear* interpolation). Every gas
 voxel is one cell of that split.
 
 Nothing is fitted, and no cassette needs its own rotation: the slight fan-out from one
-cassette to the next follows from the uneven shape by itself. Five SUMO types × 8 corners
+cassette to the next follows from the uneven shape by itself. Five SUMO module types × 8 corners
 = **40 points** produce all 11,776 voxels of one sector, both their centres and their shapes.
 
 "Sensitive volume" means the region designated as sensitive to neutrons, not the gas or any
@@ -51,13 +51,13 @@ data/POWTEX SUMOx - Voxelpositionen - Rev 16Sep2026.ods     CDT workbook (not in
   ▼
 include/endcap/SumoWorkbookData.hh                          workbook values unchanged (in git):
   │                                                         local corners, origin, Xs/Ys/Zs points
-  ├──► Python checks: read_headers.read_envelope            same corners, raw SUMO type matrix
+  ├──► Python checks: read_headers.read_envelope            same corners, raw SUMO module matrix
   │
   │  src/endcap/SumoWorldCorners.cc                         during detector construction:
   │                                                         rectify the rotation, then
   │                                                         Ry(+90°)·Rx(−90°) to beam = z
   ▼
-8 world-frame corners per SUMO type
+8 world-frame corners per SUMO module type
   │  SumoVoxelGrid / EndcapDetectorBuilder
   ▼
 SumoLookupTablePowtex.txt, SumoSolidDump.txt                compared with the Python checks
@@ -68,8 +68,8 @@ SumoLookupTablePowtex.txt, SumoSolidDump.txt                compared with the Py
 > the "source of truth", but on any machine without it the **header itself is the
 > source**. Do not edit it by hand anyway: it is meant to be regenerated.
 
-**The rotation of each SUMO type is made orthonormal in C++.** The workbook gives each SUMO type frame
-as an origin and three points on its axes, all typed with 3 decimals. The unit vectors
+**The rotation of each SUMO module type is made orthonormal in C++.** The workbook gives the
+frame of each SUMO module type as an origin and three points on its axes, all typed with 3 decimals. The unit vectors
 from the origin to those points are therefore not exactly perpendicular (`|MᵀM − I|` up to
 1·10⁻³ for SUMO3, ~5·10⁻⁵ for the others). `SumoWorldCorners.cc` makes that matrix a true
 rotation with CLHEP's `rectify()` (one step of `M ← (M + M⁻ᵀ)/2`, then an exact rotation
@@ -85,7 +85,7 @@ removed on 2026-10-19 (issue #4); they are in git up to commit `f325bbd`.
 
 ### Two errors in the workbook, avoided by reading a different sheet
 
-Each SUMO type has its own sheet, `Sumo1` … `Sumo5`, with a hand-typed table of corners
+Each SUMO module has its own sheet, `Sumo1` … `Sumo5`, with a hand-typed table of corners
 ("Eckpunkte", rows 24–31). Two of these tables are wrong:
 
 - **SUMO5:** the values of corners `VIR` and `VAL` are swapped (~158 mm if left alone).
@@ -94,14 +94,14 @@ Each SUMO type has its own sheet, `Sumo1` … `Sumo5`, with a hand-typed table o
 The `Main` sheet holds the same corners as a local block plus its own live rotation and
 translation formulas, and has neither error. So `ods_to_workbook_header.py` reads the `Main`
 sheet, and nothing needs patching. Checked against the 2018 revision, the `Main` sheet's
-values with the raw SUMO type matrix reproduced the old Mantid file to within 0.0083 mm (voxel
+values with the raw SUMO module matrix reproduced the old Mantid file to within 0.0083 mm (voxel
 centres) and 0.0155 mm (voxel shapes) for all five types. The C++ build does not: with the
 orthonormal rotation (see above), its voxels differ from that file by about the rotation
 shift, up to ~0.18 mm for SUMO3 and ~11–21 µm for the others.
 
 ## The trilinear recipe
 
-Given a SUMO type's 8 corners (keyed `VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR` — see the
+Given a SUMO module's 8 corners (keyed `VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR` — see the
 corner-index convention below), build the **node lattice**:
 
 ```
@@ -122,8 +122,8 @@ parameters `(s, w, p) ∈ [0,1]³` (strip, wire, plane).
   The voxel ID's `plane` field (0/1, [voxel_numbering.md](voxel_numbering.md)) is the anode plane
   within the cassette, the cathode side `_P` of the volume name: `P = 2K + plane`.
 
-The recipe needs **no per-SUMO-type fit parameters** and **no per-cassette placement
-transform**: all 23 cassettes' voxels follow from one set of 8 corners per SUMO type, already in
+The recipe needs **no per-SUMO-module-type fit parameters** and **no per-cassette placement
+transform**: all 23 cassettes' voxels follow from one set of 8 corners per SUMO module type, already in
 world coordinates (see placement below).
 
 The C++ trilinear sum is `LocalCorner` in `src/endcap/SumoVoxelGrid.cc`; independent Python
@@ -149,9 +149,9 @@ in {0, 1}: `VIL, VIR, VAL, VAR, HIL, HIR, HAL, HAR`.
 `SumoWorldCorners` returns the corners in the **world (Geant4) frame — beam=z, up=y** —
 for the **phi=0, forward-endcap reference sector**: it applies the single rotation
 `Ry(+90°)·Rx(-90°)` once to the workbook's beam=x corners. The Python checks compute
-corners in the same frame (with the raw SUMO type matrix, see above).
+corners in the same frame (with the raw SUMO module matrix, see above).
 
-To build a full endcap from the one reference sector per SUMO type:
+To build a full endcap from the reference sector, which holds one SUMO module of each type:
 
 - **24 azimuthal copies**: `phi_i = -60° + i·12°`, `i = 0..23`. World rotation for copy
   `i` is `Rz(-phi_i)` about the beam axis (the workbook's x-axis maps to world −z under
@@ -190,8 +190,8 @@ None of the checks runs a simulation; how to run them is in
   other two checks do not compare the headers with the workbook.
 
 All three rebuild from the corners `read_headers.read_envelope` computes from
-`SumoWorkbookData.hh` with the raw SUMO type matrix. `check_wall_closure.py` and
-`sumo_voxel_map.py` therefore allow each SUMO type its own rotation shift on top of their
+`SumoWorkbookData.hh` with the raw SUMO module matrix. `check_wall_closure.py` and
+`sumo_voxel_map.py` therefore allow each SUMO module type its own rotation shift on top of their
 usual tolerance, computed from `SumoWorkbookData.hh` by `read_headers.read_workbook_corners`
 (up to ~0.19 mm for SUMO3, ~11–21 µm for the others). An error in the C++ smaller than that
 shift goes unnoticed. `verify_constant_thickness.py` checks the raw shape, not the built one.
