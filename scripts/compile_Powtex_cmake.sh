@@ -6,6 +6,7 @@ cd build
 
 rm -r * 
 
+# pixi sets CONDA_PREFIX to the active environment's folder, e.g. .pixi/envs/default
 cmake -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" ../
 echo "   "
 echo "compiling Powtex.cc........"
