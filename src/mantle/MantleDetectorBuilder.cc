@@ -124,10 +124,12 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   G4cout << "Gz [mm] = " << Gz << G4endl;
   G4cout << "         " << G4endl;
 
-  // Cathode substrate and coating dimensions with configurable clearances.
+  // Cathode substrate and coating dimensions. Along the height they end margin short of the
+  // haube's B4C lining; along the depth they span the gas between the front and back lining,
+  // gas_conv_gap short at each end
   G4double CathSubstrY1 = By1 - config_.margin;
   G4double CathSubstrY2 = By2 - config_.margin;
-  G4double CathSubstrZ = Bz - config_.marginz;
+  G4double CathSubstrZ = Gz - config_.gas_conv_gap;
 
   G4double CathConvY1 = CathSubstrY1;
   G4double CathConvY2 = CathSubstrY2;

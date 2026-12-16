@@ -359,8 +359,8 @@ struct MantleConfig
 
   // Clearances
   G4double margin   = 10. * mm;   // cathode vs. gas wall, along the segment height
-  G4double marginz  = 3. * mm;    // cathode vs. gas wall, along the depth
   G4double margintb = 1.5 * mm;   // reserved for studies, not used
+  G4double gas_conv_gap = 1. * um; // gas and cathode vs. B4C lining
   G4double seg_dist = 0.4 * mm;   // gap between segments at their outer face
 };
 \end{lstlisting}
@@ -442,16 +442,14 @@ voxels of Section~\ref{sec:voxels} are. Inside the housing, every point outside 
 outside the cathode is the world material, vacuum. Across the thickness, the voxels reach
 the B$_4$C lining up to \code{gas\_conv\_gap} $=1$\,\textmu m (gas section B; gas section T, one
 \code{Bthick} thinner, up to 2.1\,\textmu m) along the whole depth. Along the depth, the
-wire layers reach the front and back lining up to the same 1\,\textmu m. The marked regions:
+wire layers and the cathode reach the front and back lining up to the same 1\,\textmu m.
+The marked regions:
 \begin{itemize}[nosep]
-  \item[\ding{172}] The cathode ends \code{marginz} $=3$\,mm before the haube at both depth
-  ends. The gas sections stop at the cathode faces over the whole depth, so where the cathode is
-  missing, the 0.3\,mm slab between the gas sections is vacuum.
-  \item[\ding{173}] Beyond strip 96: the strips cover $\pm45^\circ$ seen from the sample, but
+  \item[\ding{172}] Beyond strip 96: the strips cover $\pm45^\circ$ seen from the sample, but
   the side walls lean out further, so the vacuum is about 50\,mm wide at the inner face and
   90\,mm at the outer face.
-  \item[\ding{174}] The cathode ends \code{margin} $=10$\,mm before the haube along the
-  height, inside the vacuum of \ding{173}.
+  \item[\ding{173}] The cathode ends \code{margin} $=10$\,mm before the haube along the
+  height, inside the vacuum of \ding{172}.
 \end{itemize}
 Neighbouring strip voxels are also separated by vacuum slits up to 0.07\,mm wide, too thin to
 draw. All sizes were measured on the built geometry with
@@ -460,12 +458,12 @@ draw. All sizes were measured on the built geometry with
 The endcap cassette (Figure~\ref{fig:shells-endcap}, Section~\ref{sec:endcap}) has none of
 these regions:
 \begin{itemize}[nosep]
-  \item[\ding{175}] The cathode spans the whole cassette and ends on the B$_4$C lining of the
+  \item[\ding{174}] The cathode spans the whole cassette and ends on the B$_4$C lining of the
   front, back and side walls, with no gap.
-  \item[\ding{176}] The gas voxels fill the cassette. The only vacuum is in the 1\,\textmu m
+  \item[\ding{175}] The gas voxels fill the cassette. The only vacuum is in the 1\,\textmu m
   numerical clearances of \code{SumoConfig} (to the cathode, the lining and the neighbouring
   voxels), far thinner than the range of an alpha or a $^7$Li ion.
-  \item[\ding{177}] Neighbouring cassettes sit \code{cassette\_gap} $=1$\,\textmu m apart,
+  \item[\ding{176}] Neighbouring cassettes sit \code{cassette\_gap} $=1$\,\textmu m apart,
   each with its own cap walls.
 \end{itemize}
 The endcap has no shield. Its strips divide the depth and its wires the radial width; in the
@@ -527,12 +525,13 @@ Gy2 = By2 - Bthick / cos(theta_y);     Gx2 = Bx2 - Bthick / cos(theta_x);
 Gz  = Bz  - Bthick;
 \end{lstlisting}
 
-The cathode keeps clear of the gas walls by \code{margin} along the height and
-\code{marginz} along the depth:
+The cathode keeps clear of the gas walls by \code{margin} along the height. Along the depth
+it spans the gas up to \code{gas\_conv\_gap} from the front and back lining, like the wire
+layers:
 
 \begin{lstlisting}
 CathSubstrY1 = By1 - margin;   CathSubstrY2 = By2 - margin;
-CathSubstrZ  = Bz - marginz;
+CathSubstrZ  = Gz - gas_conv_gap;
 CathSubstrX1 = Althick / 2;    // half-thickness of the Al cathode
 CathConvX1   = Bthick / 2;     // half-thickness of each B4C coat
 \end{lstlisting}

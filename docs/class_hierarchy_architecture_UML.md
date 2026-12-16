@@ -216,7 +216,7 @@ class MantleConfig {
   +module_first, module_count : G4int
   +n_stripsM, n_wiresM : G4int
   +dist_det, dthetaM : G4double
-  +margin, marginz, margintb : G4double
+  +margin, margintb, gas_conv_gap : G4double
   +seg_dist : G4double
 }
 class SumoConfig {
