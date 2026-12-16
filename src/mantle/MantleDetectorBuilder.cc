@@ -166,23 +166,27 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
 
   // Each gas voxel starts as a G4Trap whose half-length across the segment thickness
   // (pDy, stored as GLy) spans both gas sections; the cathode cut in MantleVoxelGrid keeps one
-  // gas section. gasTrapHalfThicknessInner is that half-length at the segment's inner face (front
-  // of wire 0), gasTrapHalfThicknessOuter is the half-length at its outer face, and
+  // gas section. gasTrapHalfThicknessInner is that half-length at the front of wire 0,
+  // gasTrapHalfThicknessOuter at the back of the last wire layer, and
   // gasTrapHalfThicknessStep is its growth per wire layer.
   //
-  // Measured from the cathode's mid-plane, the -y gas section's outer face lies at
-  // Althick + 2*Bthick + GLy (the +y gas section's one Bthick closer). The lining's inner surface
-  // lies at Gx1 at the inner face and Gx2 at the outer face, linear in between, so GLy follows
-  // it with the slope (outer - inner) / (2*Gz). Every wire layer then ends gas_conv_gap short
-  // of the lining, whatever the layer depth.
-  G4double gasTrapHalfThicknessInner =
-      Gx1 - config_.Althick - 2 * config_.Bthick - config_.gas_conv_gap;
-  G4double gasTrapHalfThicknessOuter =
-      Gx2 - config_.Althick - 2 * config_.Bthick - config_.gas_conv_gap;
-  // Depth of one wire layer along the segment (radial direction).
-  G4double wireLayerDepth = 2 * Gz / config_.n_wiresM - 0.1 * mm; // margin to avoid overlaps
+  // Along the depth, the wire layers fill the gas between the front and back B4C linings, with
+  // gas_conv_gap left at each end, in equal layers of depth wireLayerDepth.
+  const G4double wireStackDepth = 2 * Gz - 2 * config_.gas_conv_gap;
+  G4double wireLayerDepth = wireStackDepth / config_.n_wiresM;
+  // Across the thickness, the -y gas section's outer face lies at Althick + 2*Bthick + GLy
+  // from the cathode's mid-plane (the +y gas section's one Bthick closer). The side lining's
+  // inner surface lies at Gx1 at the front lining and Gx2 at the back one, linear in between, so
+  // GLy follows it, gas_conv_gap short, from one end of the wire stack to the other.
+  const G4double liningSlope = (Gx2 - Gx1) / (2 * Gz);  // growth of Gx per unit depth
+  G4double gasTrapHalfThicknessInner = Gx1 + liningSlope * config_.gas_conv_gap
+                                       - config_.Althick - 2 * config_.Bthick
+                                       - config_.gas_conv_gap;
+  G4double gasTrapHalfThicknessOuter = Gx2 - liningSlope * config_.gas_conv_gap
+                                       - config_.Althick - 2 * config_.Bthick
+                                       - config_.gas_conv_gap;
   G4double gasTrapHalfThicknessStep =
-      (gasTrapHalfThicknessOuter - gasTrapHalfThicknessInner) * wireLayerDepth / (2 * Gz);
+      (gasTrapHalfThicknessOuter - gasTrapHalfThicknessInner) / config_.n_wiresM;
 
   G4cout << "strips " << config_.n_stripsM / 2 - 1 << " and " << config_.n_stripsM / 2
          << " are at the centre of the segment, 0 and " << config_.n_stripsM - 1
@@ -294,7 +298,8 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
 
   for (G4int j = 1; j <= config_.n_wiresM; j++) {
     voxelZZM[1][j] = 0.5 * mantleVoxels.GLx2[1][j];
-    voxelXXM[j] = config_.Althick + config_.Bthick + (j - 1) * wireLayerDepth + wireLayerDepth / 2;
+    voxelXXM[j] = config_.Althick + config_.Bthick + config_.gas_conv_gap
+                  + (j - 1) * wireLayerDepth + wireLayerDepth / 2;
   }
 
   G4cout << "   " << G4endl;

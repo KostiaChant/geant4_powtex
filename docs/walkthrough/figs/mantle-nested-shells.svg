@@ -28,18 +28,17 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M145.0,450.0 L365.0,450.0 L420.0,90.0 L90.0,90.0 Z" class="al"/>
 <path d="M151.8,442.0 L358.2,442.0 L410.8,98.0 L99.2,98.0 Z" class="b4c"/>
 <path d="M154.3,439.0 L355.7,439.0 L407.3,101.0 L102.7,101.0 Z" class="vac"/>
-<path d="M248.0,439.0 L154.3,439.0 L104.1,110.0 L248.0,110.0 Z" class="gas"/>
-<path d="M262.0,439.0 L355.7,439.0 L405.9,110.0 L262.0,110.0 Z" class="gas"/>
-<path d="M151.2,418.4 H248 M262,418.4 H358.8 M148.0,397.9 H248 M262,397.9 H362.0 M144.9,377.3 H248 M262,377.3 H365.1 M141.8,356.8 H248 M262,356.8 H368.2 M138.6,336.2 H248 M262,336.2 H371.4 M135.5,315.6 H248 M262,315.6 H374.5 M132.3,295.1 H248 M262,295.1 H377.7 M129.2,274.5 H248 M262,274.5 H380.8 M126.0,253.9 H248 M262,253.9 H384.0 M122.9,233.4 H248 M262,233.4 H387.1 M119.8,212.8 H248 M262,212.8 H390.2 M116.6,192.2 H248 M262,192.2 H393.4 M113.5,171.7 H248 M262,171.7 H396.5 M110.3,151.1 H248 M262,151.1 H399.7 M107.2,130.6 H248 M262,130.6 H402.8 " class="wire"/>
+<path d="M248.0,439.0 L154.3,439.0 L102.7,101.0 L248.0,101.0 Z" class="gas"/>
+<path d="M262.0,439.0 L355.7,439.0 L407.3,101.0 L262.0,101.0 Z" class="gas"/>
+<path d="M151.1,417.9 H248 M262,417.9 H358.9 M147.9,396.8 H248 M262,396.8 H362.1 M144.6,375.6 H248 M262,375.6 H365.4 M141.4,354.5 H248 M262,354.5 H368.6 M138.2,333.4 H248 M262,333.4 H371.8 M135.0,312.2 H248 M262,312.2 H375.1 M131.7,291.1 H248 M262,291.1 H378.3 M128.5,270.0 H248 M262,270.0 H381.5 M125.3,248.9 H248 M262,248.9 H384.7 M122.1,227.8 H248 M262,227.8 H387.9 M118.8,206.6 H248 M262,206.6 H391.2 M115.6,185.5 H248 M262,185.5 H394.4 M112.4,164.4 H248 M262,164.4 H397.6 M109.2,143.2 H248 M262,143.2 H400.9 M105.9,122.1 H248 M262,122.1 H404.1 " class="wire"/>
 <rect x="248" y="118" width="3" height="304" class="b4c"/>
 <rect x="251" y="118" width="8" height="304" class="al"/>
 <rect x="259" y="118" width="3" height="304" class="b4c"/>
 <text x="187" y="241" text-anchor="middle" font-weight="bold">gas section</text><text x="187" y="260" text-anchor="middle" font-weight="bold">B</text>
 <text x="323" y="241" text-anchor="middle" font-weight="bold">gas section</text><text x="323" y="260" text-anchor="middle" font-weight="bold">T</text>
 <text x="205" y="433" text-anchor="middle" class="small">wire 1</text>
-<text x="205" y="125" text-anchor="middle" class="small">wire 16</text>
-<path d="M445.0,108.0 L375.0,105.0" class="lead"/><circle cx="445.0" cy="108.0" r="9" class="mk"/><text x="445.0" y="112.5" text-anchor="middle" class="mkt">1</text>
-<path d="M289.0,470.0 L255.0,431.0" class="lead"/><circle cx="289.0" cy="470.0" r="9" class="mk"/><text x="289.0" y="474.5" text-anchor="middle" class="mkt">2</text>
+<text x="205" y="116" text-anchor="middle" class="small">wire 16</text>
+<path d="M289.0,470.0 L255.0,431.0" class="lead"/><circle cx="289.0" cy="470.0" r="9" class="mk"/><text x="289.0" y="474.5" text-anchor="middle" class="mkt">1</text>
 <path d="M62,90 V450" class="dim" marker-start="url(#ah-dim-sc)" marker-end="url(#ah-dim-sc)"/>
 <path d="M56,90 H86 M56,450 H141" class="dim"/>
 <text x="56" y="274" text-anchor="end" class="small">255 mm</text>
@@ -55,15 +54,15 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M550.0,450.0 L850.0,450.0 L900.0,90.0 L500.0,90.0 Z" class="al"/>
 <path d="M556.9,442.0 L843.1,442.0 L890.9,98.0 L509.1,98.0 Z" class="b4c"/>
 <path d="M559.5,439.0 L840.5,439.0 L887.5,101.0 L512.5,101.0 Z" class="vac"/>
-<path d="M575.5,439.0 L824.5,439.0 L856.2,110.0 L543.8,110.0 Z" class="gas"/>
-<path d="M700.0,439 L700.0,110 M684.4,439 L680.5,110 M668.9,439 L660.9,110 M653.3,439 L641.4,110 M637.7,439 L621.9,110 M622.2,439 L602.4,110 M606.6,439 L582.8,110 M591.0,439 L563.3,110 M700.0,439 L700.0,110 M715.6,439 L719.5,110 M731.1,439 L739.1,110 M746.7,439 L758.6,110 M762.3,439 L778.1,110 M777.8,439 L797.6,110 M793.4,439 L817.2,110 M809.0,439 L836.7,110 M573.5,418.4 H826.5 M571.5,397.9 H828.5 M569.5,377.3 H830.5 M567.5,356.8 H832.5 M565.6,336.2 H834.4 M563.6,315.6 H836.4 M561.6,295.1 H838.4 M559.6,274.5 H840.4 M557.6,253.9 H842.4 M555.7,233.4 H844.3 M553.7,212.8 H846.3 M551.7,192.2 H848.3 M549.7,171.7 H850.3 M547.7,151.1 H852.3 M545.8,130.6 H854.2 " class="wire" stroke-opacity="0.75"/>
+<path d="M575.5,439.0 L824.5,439.0 L857.1,101.0 L542.9,101.0 Z" class="gas"/>
+<path d="M700.0,439 L700.0,101 M684.4,439 L680.4,101 M668.9,439 L660.7,101 M653.3,439 L641.1,101 M637.7,439 L621.5,101 M622.2,439 L601.9,101 M606.6,439 L582.1,101 M591.0,439 L562.5,101 M700.0,439 L700.0,101 M715.6,439 L719.6,101 M731.1,439 L739.3,101 M746.7,439 L758.9,101 M762.3,439 L778.5,101 M777.8,439 L798.1,101 M793.4,439 L817.9,101 M809.0,439 L837.5,101 M573.5,417.9 H826.5 M571.4,396.8 H828.6 M569.4,375.6 H830.6 M567.4,354.5 H832.6 M565.3,333.4 H834.7 M563.3,312.2 H836.7 M561.3,291.1 H838.7 M559.2,270.0 H840.8 M557.2,248.9 H842.8 M555.1,227.8 H844.9 M553.1,206.6 H846.9 M551.1,185.5 H848.9 M549.0,164.4 H851.0 M547.0,143.2 H853.0 M545.0,122.1 H855.0 " class="wire" stroke-opacity="0.75"/>
 <path d="M565.1,422.0 L834.9,422.0 L877.1,118.0 L522.9,118.0 Z" class="cathline"/>
 <text x="579.5" y="433" class="small">strip 96</text>
 <text x="820.5" y="433" text-anchor="end" class="small">strip 96</text>
 <text x="696" y="433" text-anchor="end" class="small">1</text>
 <text x="704" y="433" class="small">1</text>
-<circle cx="537.4" cy="200.0" r="9" class="mk"/><text x="537.4" y="204.5" text-anchor="middle" class="mkt">3</text>
-<path d="M847.5,280.0 L849.1,320.0" class="lead"/><circle cx="847.5" cy="280.0" r="9" class="mk"/><text x="847.5" y="284.5" text-anchor="middle" class="mkt">4</text>
+<circle cx="537.4" cy="200.0" r="9" class="mk"/><text x="537.4" y="204.5" text-anchor="middle" class="mkt">2</text>
+<path d="M847.5,280.0 L849.1,320.0" class="lead"/><circle cx="847.5" cy="280.0" r="9" class="mk"/><text x="847.5" y="284.5" text-anchor="middle" class="mkt">3</text>
 <path d="M640,515 V462" marker-end="url(#ah-sc)"/>
 <text x="650" y="500" class="small">from the sample</text>
 <path d="M720,520 H760" marker-end="url(#ah-sc)"/>

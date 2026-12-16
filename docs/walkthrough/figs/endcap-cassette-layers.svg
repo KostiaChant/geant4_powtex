@@ -43,10 +43,10 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="317" y="250" text-anchor="middle" font-weight="bold">side P0</text>
 <text x="203" y="433" text-anchor="middle" class="small">strip S00</text>
 <text x="203" y="116" text-anchor="middle" class="small">strip S15</text>
-<path d="M289.0,470.0 L257.3,437.0" class="lead"/><circle cx="289.0" cy="470.0" r="9" class="mk"/><text x="289.0" y="474.5" text-anchor="middle" class="mkt">5</text>
-<path d="M417.0,108.0 L270.7,103.0" class="lead"/><circle cx="417.0" cy="108.0" r="9" class="mk"/><text x="417.0" y="112.5" text-anchor="middle" class="mkt">5</text>
-<circle cx="315.0" cy="330.0" r="9" class="mk"/><text x="315.0" y="334.5" text-anchor="middle" class="mkt">6</text>
-<path d="M121.0,190.0 L143.8,190.0" class="lead"/><circle cx="121.0" cy="190.0" r="9" class="mk"/><text x="121.0" y="194.5" text-anchor="middle" class="mkt">7</text>
+<path d="M289.0,470.0 L257.3,437.0" class="lead"/><circle cx="289.0" cy="470.0" r="9" class="mk"/><text x="289.0" y="474.5" text-anchor="middle" class="mkt">4</text>
+<path d="M417.0,108.0 L270.7,103.0" class="lead"/><circle cx="417.0" cy="108.0" r="9" class="mk"/><text x="417.0" y="112.5" text-anchor="middle" class="mkt">4</text>
+<circle cx="315.0" cy="330.0" r="9" class="mk"/><text x="315.0" y="334.5" text-anchor="middle" class="mkt">5</text>
+<path d="M121.0,190.0 L143.8,190.0" class="lead"/><circle cx="121.0" cy="190.0" r="9" class="mk"/><text x="121.0" y="194.5" text-anchor="middle" class="mkt">6</text>
 <text x="109" y="172" text-anchor="middle" class="small">next cassette</text>
 <text x="255" y="70" text-anchor="middle" class="small">no shield behind the endcap</text>
 <path d="M62,90 V450" class="dim" marker-start="url(#ah-dim-sc)" marker-end="url(#ah-dim-sc)"/>
@@ -65,7 +65,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <path d="M586.1,437.5 L813.9,437.5 L851.1,102.5 L548.9,102.5 Z" class="cathline"/>
 <text x="588.8" y="433" class="small">W00</text>
 <text x="811.2" y="433" text-anchor="end" class="small">W15</text>
-<path d="M887.0,150.0 L846.3,150.0" class="lead"/><circle cx="887.0" cy="150.0" r="9" class="mk"/><text x="887.0" y="154.5" text-anchor="middle" class="mkt">5</text>
+<path d="M887.0,150.0 L846.3,150.0" class="lead"/><circle cx="887.0" cy="150.0" r="9" class="mk"/><text x="887.0" y="154.5" text-anchor="middle" class="mkt">4</text>
 <path d="M640,515 V462" marker-end="url(#ah-sc)"/>
 <text x="650" y="500" class="small">from the sample</text>
 <path d="M720,520 H760" marker-end="url(#ah-sc)"/>
