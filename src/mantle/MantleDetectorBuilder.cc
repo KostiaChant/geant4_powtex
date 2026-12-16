@@ -164,11 +164,17 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   // Gas voxel templates for the Jalousie detector geometry.
   MantleVoxelGrid mantleVoxels(config_.n_stripsM / 2, config_.n_wiresM);
 
-  // Available gas width after removing cathode substrate and converter layers.
-  G4double xx1 = (Gx1 - 2 * CathConvX1 - 3 * CathSubstrX1);
-  G4double xx2 = (Gx2 - 2 * CathConvX2 - 3 * CathSubstrX2);
-  G4double ixx = (xx2 - xx1) / 2 / config_.n_wiresM;  // wire pitch
-  G4double izz = 2 * Gz / config_.n_wiresM - 0.1 * mm; // margin to avoid overlaps
+  // Each gas voxel starts as a G4Trap whose half-length across the segment thickness
+  // (pDy, stored as GLy) spans both gas banks; the cathode cut in MantleVoxelGrid keeps one
+  // bank. gasTrapHalfThicknessInner is that half-length at the segment's inner face (front
+  // of wire 0), gasTrapHalfThicknessOuter the same formula at its outer face, and
+  // gasTrapHalfThicknessStep is its growth per wire layer.
+  G4double gasTrapHalfThicknessInner = (Gx1 - 2 * CathConvX1 - 3 * CathSubstrX1);
+  G4double gasTrapHalfThicknessOuter = (Gx2 - 2 * CathConvX2 - 3 * CathSubstrX2);
+  G4double gasTrapHalfThicknessStep =
+      (gasTrapHalfThicknessOuter - gasTrapHalfThicknessInner) / 2 / config_.n_wiresM;
+  // Depth of one wire layer along the segment (radial direction).
+  G4double wireLayerDepth = 2 * Gz / config_.n_wiresM - 0.1 * mm; // margin to avoid overlaps
 
   G4cout << "strips " << config_.n_stripsM / 2 - 1 << " and " << config_.n_stripsM / 2
          << " are at the centre of the segment, 0 and " << config_.n_stripsM - 1
@@ -176,15 +182,15 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   G4cout << "wire 0 is closest to the sample, wire " << config_.n_wiresM - 1
          << " is closest to the shielding." << G4endl;
   G4cout << "   " << G4endl;
-  G4cout << "depth of a voxel (izz) is " << izz * mm << G4endl;
+  G4cout << "depth of a voxel (wireLayerDepth) is " << wireLayerDepth * mm << G4endl;
   G4cout << "   " << G4endl;
 
   // Build gas voxels for all strip/wire indices in one segment.
   mantleVoxels.Build(config_.dist_det,
                      config_.dthetaM,
-                     xx1,
-                     ixx,
-                     izz,
+                     gasTrapHalfThicknessInner,
+                     gasTrapHalfThicknessStep,
+                     wireLayerDepth,
                      rotTa.get(),
                      T14t,
                      T14b,
@@ -280,7 +286,7 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
 
   for (G4int j = 1; j <= config_.n_wiresM; j++) {
     voxelZZM[1][j] = 0.5 * mantleVoxels.GLx2[1][j];
-    voxelXXM[j] = config_.Althick + config_.Bthick + (j - 1) * izz + izz / 2;
+    voxelXXM[j] = config_.Althick + config_.Bthick + (j - 1) * wireLayerDepth + wireLayerDepth / 2;
   }
 
   G4cout << "   " << G4endl;

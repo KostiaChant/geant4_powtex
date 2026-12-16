@@ -58,9 +58,9 @@ MantleVoxelGrid::MantleVoxelGrid(G4int strip_count_half, G4int wire_count)
 
 void MantleVoxelGrid::Build(G4double dist_det,
                             G4double dtheta,
-                            G4double xx1,
-                            G4double ixx,
-                            G4double izz,
+                            G4double gasTrapHalfThicknessInner,
+                            G4double gasTrapHalfThicknessStep,
+                            G4double wireLayerDepth,
                             G4RotationMatrix* rotTa,
                             const G4ThreeVector& cut_top,
                             const G4ThreeVector& cut_bottom,
@@ -77,11 +77,12 @@ void MantleVoxelGrid::Build(G4double dist_det,
 
   for (G4int i = 1; i <= strip_count_half_; i++) {
     for (G4int j = 1; j <= wire_count_; j++) {
-      GLz[i][j] = izz / 2;
-      GLy1[i][j] = xx1 + (j - 1) * ixx;
-      GLy2[i][j] = xx1 + j * ixx;
-      GLx1[i][j] = (dist_det + (j - 1) * izz) * (tan(i * dtheta) - tan((i - 1) * dtheta));
-      GLx2[i][j] = (dist_det + j * izz) * (tan(i * dtheta) - tan((i - 1) * dtheta));
+      GLz[i][j] = wireLayerDepth / 2;
+      GLy1[i][j] = gasTrapHalfThicknessInner + (j - 1) * gasTrapHalfThicknessStep;
+      GLy2[i][j] = gasTrapHalfThicknessInner + j * gasTrapHalfThicknessStep;
+      GLx1[i][j] =
+          (dist_det + (j - 1) * wireLayerDepth) * (tan(i * dtheta) - tan((i - 1) * dtheta));
+      GLx2[i][j] = (dist_det + j * wireLayerDepth) * (tan(i * dtheta) - tan((i - 1) * dtheta));
 
       G4Trap* trdGLleft = new G4Trap(
           "Gas Layers",

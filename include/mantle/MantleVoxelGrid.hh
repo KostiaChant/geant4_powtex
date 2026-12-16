@@ -26,9 +26,9 @@ class MantleVoxelGrid
 
     void Build(G4double dist_det,
                G4double dtheta,
-               G4double xx1,
-               G4double ixx,
-               G4double izz,
+               G4double gasTrapHalfThicknessInner,
+               G4double gasTrapHalfThicknessStep,
+               G4double wireLayerDepth,
                G4RotationMatrix* rotTa,
                const G4ThreeVector& cut_top,
                const G4ThreeVector& cut_bottom,

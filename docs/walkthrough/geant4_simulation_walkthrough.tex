@@ -444,9 +444,9 @@ outside the cathode is the world material, vacuum. The marked regions:
   \item[\ding{172}] Between each gas bank and the B$_4$C lining, along the thickness:
   0.15\,mm at the inner face, growing to 2.0\,mm at the outer face. The voxels start
   \code{Althick}/2 short of the lining, and their width grows with depth at half the rate of
-  the housing's (\code{ixx} $=(\code{xx2}-\code{xx1})/2/\code{n\_wiresM}$ per wire layer).
+  the housing's (\code{gasTrapHalfThicknessStep} $=(\code{gasTrapHalfThicknessOuter}-\code{gasTrapHalfThicknessInner})/2/\code{n\_wiresM}$ per wire layer).
   \item[\ding{173}] Behind wire 16: 1.6\,mm, because each wire layer is 0.1\,mm thinner than
-  its share of the depth (\code{izz}).
+  its share of the depth (\code{wireLayerDepth}).
   \item[\ding{174}] The cathode ends \code{marginz} $=3$\,mm before the haube at both depth
   ends. The gas banks stop at the cathode faces over the whole depth, so where the cathode is
   missing, the 0.3\,mm slab between the banks is vacuum.
@@ -600,21 +600,24 @@ $= 96-i$ give the strip number, here and for the lookup table.
 Each voxel is a \code{G4Trap}. Its depth is the gas depth divided into 16 layers, with a
 0.1\,mm allowance against overlaps:
 \[
-  \code{izz} = \frac{2\,\code{Gz}}{\code{n\_wiresM}} - 0.1\,\text{mm} \approx 15.80\,\text{mm}.
+  \code{wireLayerDepth} = \frac{2\,\code{Gz}}{\code{n\_wiresM}} - 0.1\,\text{mm} \approx 15.80\,\text{mm}.
 \]
 The width along the strip axis is chosen so that every strip subtends the same angle
 $\Delta\theta = \code{dthetaM}$ seen from the sample, at the inner ($x_1$) and outer ($x_2$)
 face of the voxel:
 
 \begin{lstlisting}
-GLx1[i][j] = (dist_det + (j - 1) * izz) * (tan(i * dtheta) - tan((i - 1) * dtheta));
-GLx2[i][j] = (dist_det +  j      * izz) * (tan(i * dtheta) - tan((i - 1) * dtheta));
-GLy1[i][j] = xx1 + (j - 1) * ixx;     // half-lengths across both gas banks
-GLy2[i][j] = xx1 +  j      * ixx;
+GLx1[i][j] =
+    (dist_det + (j - 1) * wireLayerDepth) * (tan(i * dtheta) - tan((i - 1) * dtheta));
+GLx2[i][j] =
+    (dist_det + j * wireLayerDepth) * (tan(i * dtheta) - tan((i - 1) * dtheta));
+// half-lengths across both gas banks
+GLy1[i][j] = gasTrapHalfThicknessInner + (j - 1) * gasTrapHalfThicknessStep;
+GLy2[i][j] = gasTrapHalfThicknessInner + j * gasTrapHalfThicknessStep;
 \end{lstlisting}
 
-Here \code{xx1} $= \code{Gx1} - 2\,\code{CathConvX1} - 3\,\code{CathSubstrX1}$ is the
-half-width at the inner face, and \code{ixx} its growth per wire layer. The trap is inclined by
+Here \code{gasTrapHalfThicknessInner} $= \code{Gx1} - 2\,\code{CathConvX1} - 3\,\code{CathSubstrX1}$ is the
+half-width at the inner face, and \code{gasTrapHalfThicknessStep} its growth per wire layer. The trap is inclined by
 $\mp i\,\Delta\theta$ (left / right half) so that its sides point to the sample.
 
 The trap first spans both gas banks. Subtracting a \code{G4Box} cutter placed at
