@@ -2,7 +2,8 @@
 
 Reference implementations and checks of the detector geometry. None of them is needed to
 build or run the simulation, except `ods_to_workbook_header.py`, which generates
-`include/endcap/SumoWorkbookData.hh` (read by the C++ and the checks). All need only numpy. Run them from the repository root:
+`include/endcap/SumoWorkbookData.hh` (read by the C++ and the checks). All need only numpy. Run them from the repository
+root:
 
 ```bash
 PY="pixi run python"

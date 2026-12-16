@@ -188,7 +188,7 @@ Run the complete analysis pipeline:
 pixi run analysis
 ```
 
-This builds `Powtex` if the code changed and runs `scripts/run_full_analysis.sh`, which runs all steps automatically; the output files are written to `data/output/`.
+This builds `Powtex` if the code changed and runs `scripts/run_full_analysis.sh`, which runs all steps automatically. The output files are written to `data/output/`.
 
 ### Option 2: Manual Step-by-Step
 

@@ -311,7 +311,7 @@ Compile from the project root:
 pixi run build
 ```
 
-This runs `scripts/compile_Powtex_cmake.sh`, which cleans `build/`, configures CMake, builds the project, and copies the `Powtex` executable to the project root on success. pixi skips the build while `Powtex.cc`, `CMakeLists.txt`, `src/`, `include/`, this script and both executables are unchanged since the last build; to force a rebuild, run `./scripts/compile_Powtex_cmake.sh` inside `pixi shell`.
+This runs `scripts/compile_Powtex_cmake.sh`, which cleans `build/`, configures CMake, builds the project, and copies the `Powtex` executable to the project root on success. pixi skips the build while `Powtex.cc`, `CMakeLists.txt`, `src/`, `include/`, this script and both executables are unchanged since the last build. To force a rebuild, run `./scripts/compile_Powtex_cmake.sh` inside `pixi shell`.
 
 ### 5.3 Run the simulation
 
