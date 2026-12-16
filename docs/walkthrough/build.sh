@@ -5,9 +5,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-for tool in pdflatex rsvg-convert; do
-  command -v "$tool" >/dev/null || { echo "ERROR: $tool not found (run it with: pixi run walkthrough)" >&2; exit 1; }
-done
+command -v pdflatex >/dev/null || {
+  echo "ERROR: pdflatex not found (install TeX Live from your system's package manager)" >&2; exit 1; }
+command -v rsvg-convert >/dev/null || {
+  echo "ERROR: rsvg-convert not found (run it with: pixi run walkthrough)" >&2; exit 1; }
 
 mkdir -p build/figs
 for svg in figs/*.svg; do
