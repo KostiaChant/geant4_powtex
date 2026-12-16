@@ -34,8 +34,8 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <rect x="248" y="118" width="3" height="304" class="b4c"/>
 <rect x="251" y="118" width="8" height="304" class="al"/>
 <rect x="259" y="118" width="3" height="304" class="b4c"/>
-<text x="200" y="250" text-anchor="middle" font-weight="bold">bank B</text>
-<text x="310" y="250" text-anchor="middle" font-weight="bold">bank T</text>
+<text x="187" y="241" text-anchor="middle" font-weight="bold">gas section</text><text x="187" y="260" text-anchor="middle" font-weight="bold">B</text>
+<text x="323" y="241" text-anchor="middle" font-weight="bold">gas section</text><text x="323" y="260" text-anchor="middle" font-weight="bold">T</text>
 <text x="205" y="433" text-anchor="middle" class="small">wire 1</text>
 <text x="205" y="125" text-anchor="middle" class="small">wire 16</text>
 <path d="M445.0,108.0 L375.0,105.0" class="lead"/><circle cx="445.0" cy="108.0" r="9" class="mk"/><text x="445.0" y="112.5" text-anchor="middle" class="mkt">1</text>
@@ -68,7 +68,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="650" y="500" class="small">from the sample</text>
 <path d="M720,520 H760" marker-end="url(#ah-sc)"/>
 <text x="765" y="524" class="small">height (beam axis)</text>
-<text x="700" y="22" text-anchor="middle" class="title">cut parallel to the cathode, through bank T</text>
+<text x="700" y="22" text-anchor="middle" class="title">cut parallel to the cathode, through gas section T</text>
 <rect x="20" y="556" width="26" height="14" class="al"/>
 <text x="52" y="568" class="small">Al5083</text>
 <rect x="112.0" y="556" width="26" height="14" class="b4c"/>

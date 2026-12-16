@@ -153,6 +153,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="798.0" y="279.0" text-anchor="middle" xml:space="preserve">P0 BL</text>
 <rect x="826" y="246" width="56" height="56" fill="#fbf0e4" class="q"/>
 <text x="854.0" y="279.0" text-anchor="middle" xml:space="preserve">P0 BR</text>
-<text x="826" y="330" text-anchor="middle" class="small">T, B: gas bank on either</text>
-<text x="826" y="348" text-anchor="middle" class="small">side of the cathode</text>
+<text x="826" y="330" text-anchor="middle" class="small">T, B: gas section</text>
+<text x="826" y="348" text-anchor="middle" class="small">on either side</text>
+<text x="826" y="366" text-anchor="middle" class="small">of the cathode</text>
 </svg>

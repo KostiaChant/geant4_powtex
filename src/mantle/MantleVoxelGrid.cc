@@ -22,7 +22,7 @@
 namespace
 {
 // Gas voxel name GasLayer_MA_S<sss>_W<ww>_P<p>: segment strip and wire (both 0-based) and
-// the gas bank: P1 on the +y side of the cathode in the segment frame (top), P0 on -y (bottom).
+// the gas section: P1 on the +y side of the cathode in the segment frame (top), P0 on -y (bottom).
 G4String GasVoxelName(G4int strip, G4int wire, G4int side)
 {
   char name[48];

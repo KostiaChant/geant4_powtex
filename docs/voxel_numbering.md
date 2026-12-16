@@ -61,9 +61,9 @@ full-ring build.
   φ = −90°).
 - **Cassette** (segment): 8 per sector, numbered 0–7 counter-clockwise seen from +z, like the
   sectors: cassette 7 of sector *i* is next to cassette 0 of sector *i* + 1.
-- **Plane** (counter): the two gas banks on either side of the cathode. Plane 1 is the top
-  bank (volume name `_P1`), on the counter-clockwise side, towards the next cassette; plane 0
-  is the bottom bank (`_P0`).
+- **Plane** (counter): the two gas sections on either side of the cathode. Plane 1 is the top
+  gas section (volume name `_P1`), on the counter-clockwise side, towards the next cassette; plane 0
+  is the bottom gas section (`_P0`).
 - **Strip**: 192 strips along the beam, each covering the same angle seen from the sample.
   Strip 0 is at the backward end (z < 0, 2θ = 135°), strip 191 at the forward end (z > 0,
   2θ = 45°); strips 95 and 96 meet at z = 0 (2θ = 90°).

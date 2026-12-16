@@ -165,13 +165,13 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   MantleVoxelGrid mantleVoxels(config_.n_stripsM / 2, config_.n_wiresM);
 
   // Each gas voxel starts as a G4Trap whose half-length across the segment thickness
-  // (pDy, stored as GLy) spans both gas banks; the cathode cut in MantleVoxelGrid keeps one
-  // bank. gasTrapHalfThicknessInner is that half-length at the segment's inner face (front
+  // (pDy, stored as GLy) spans both gas sections; the cathode cut in MantleVoxelGrid keeps one
+  // gas section. gasTrapHalfThicknessInner is that half-length at the segment's inner face (front
   // of wire 0), gasTrapHalfThicknessOuter is the half-length at its outer face, and
   // gasTrapHalfThicknessStep is its growth per wire layer.
   //
-  // Measured from the cathode's mid-plane, the -y bank's outer face lies at
-  // Althick + 2*Bthick + GLy (the +y bank's one Bthick closer). The lining's inner surface
+  // Measured from the cathode's mid-plane, the -y gas section's outer face lies at
+  // Althick + 2*Bthick + GLy (the +y gas section's one Bthick closer). The lining's inner surface
   // lies at Gx1 at the inner face and Gx2 at the outer face, linear in between, so GLy follows
   // it with the slope (outer - inner) / (2*Gz). Every wire layer then ends gas_conv_gap short
   // of the lining, whatever the layer depth.
@@ -215,7 +215,7 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   G4VSolid* Trd2 = new G4Trd("B Box", Bx1, Bx2, By1, By2, Bz);
   G4VSolid* Trd3 = new G4Trd("Gas Box", Gx1, Gx2, Gy1, Gy2, Gz);
   // Volume names: <part>_MA[_P<p>], as on the endcaps. P1 is the cathode coat on the +y
-  // side of the cathode (facing the top gas bank), P0 the one on -y (bottom bank).
+  // side of the cathode (facing the top gas section), P0 the one on -y (bottom gas section).
   const G4String tag = G4String("_") + PowtexDetectorIds::kMantleTag;
   const G4String nameHaube = "Haube" + tag;
   const G4String nameHaubeConverter = "Converter Haube" + tag;
@@ -282,8 +282,8 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
 
   assemblySegment->AddPlacedVolume(logicBShield, Th, rotT13_raw);
 
-  G4double voxelYd = 4 * CathConvX1 + 2 * CathSubstrX1; // lower bank offset
-  G4double voxelYu = 2 * CathConvX1 + 2 * CathSubstrX1; // upper bank offset
+  G4double voxelYd = 4 * CathConvX1 + 2 * CathSubstrX1; // lower gas section offset
+  G4double voxelYu = 2 * CathConvX1 + 2 * CathSubstrX1; // upper gas section offset
 
   G4cout << "   " << G4endl;
 
@@ -313,7 +313,7 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   // placed instead of recomputing the placement from a second copy of the maths.
   struct LocalVoxel
   {
-    G4int side;   // gas bank: 1 top (TL/TR), 0 bottom (BL/BR), as _P in the volume name
+    G4int side;   // gas section: 1 top (TL/TR), 0 bottom (BL/BR), as _P in the volume name
     G4int strip;  // segment strip, 0-based
     G4int wire;   // wire, 0-based
     G4Transform3D transform;
@@ -356,14 +356,14 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   }
 
   // Transverse width of one segment, summed over the parts actually placed: the two
-  // gas banks, the central cathode between them, and the two haube walls outside.
-  // GLy1 is the G4Trap half-length spanning BOTH banks before the cathode cut, so a
-  // bank is GLy1 + CathSubstrX1; the lower bank keeps one Bthick more.
-  const G4double gasBankTop = mantleVoxels.GLy1[1][config_.n_wiresM] + CathSubstrX1;
-  const G4double gasBankBottom = gasBankTop + config_.Bthick;
+  // gas sections, the central cathode between them, and the two haube walls outside.
+  // GLy1 is the G4Trap half-length spanning BOTH gas sections before the cathode cut, so a
+  // gas section is GLy1 + CathSubstrX1; the lower gas section keeps one Bthick more.
+  const G4double gasSectionTop = mantleVoxels.GLy1[1][config_.n_wiresM] + CathSubstrX1;
+  const G4double gasSectionBottom = gasSectionTop + config_.Bthick;
   const G4double centralCathode = config_.Althick + 2 * config_.Bthick;
   const G4double haubeWalls = 2 * (config_.Althick + config_.Bthick);
-  G4double distY_seg = gasBankTop + gasBankBottom + centralCathode + haubeWalls;
+  G4double distY_seg = gasSectionTop + gasSectionBottom + centralCathode + haubeWalls;
 
   G4cout << "distY_seg (mm) = " << distY_seg * mm << G4endl;
 

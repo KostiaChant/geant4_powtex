@@ -110,7 +110,7 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
   };
   const G4int strip = field("S");
   const G4int wire = field("W");
-  const G4int plane = field("P");  // cathode side (gas bank) 0/1
+  const G4int plane = field("P");  // cathode side (gas section) 0/1
 
   // Detector tags as volume-name needles, built once from the shared tag constants so
   // the builders and this decoder cannot drift apart.
