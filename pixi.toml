@@ -37,6 +37,7 @@ build = { cmd = "./scripts/compile_Powtex_cmake.sh", inputs = [
   "CMakeLists.txt",
   "src/**",
   "include/**",
+  "scripts/compile_Powtex_cmake.sh",
 ], outputs = ["build/Powtex", "Powtex"] }
 analysis = { cmd = "./scripts/run_full_analysis.sh", depends-on = ["build"] }
 walkthrough = "./docs/walkthrough/build.sh"
