@@ -439,22 +439,20 @@ Shield Box & Shielding\_MA & natural B$_4$C, 5\,cm deep, behind the outer face \
 
 The gas does not fill the housing. The gas box \code{Trd3} is never placed; only the gas
 voxels of Section~\ref{sec:voxels} are. Inside the housing, every point outside a voxel and
-outside the cathode is the world material, vacuum. The marked regions:
+outside the cathode is the world material, vacuum. Across the thickness, the voxels reach
+the B$_4$C lining up to \code{gas\_conv\_gap} $=1$\,\textmu m (bank B; bank T, one
+\code{Bthick} thinner, up to 2.1\,\textmu m) along the whole depth. The marked regions:
 \begin{itemize}[nosep]
-  \item[\ding{172}] Between each gas bank and the B$_4$C lining, along the thickness:
-  0.15\,mm at the inner face, growing to 2.0\,mm at the outer face. The voxels start
-  \code{Althick}/2 short of the lining, and their width grows with depth at half the rate of
-  the housing's (\code{gasTrapHalfThicknessStep} $=(\code{gasTrapHalfThicknessOuter}-\code{gasTrapHalfThicknessInner})/2/\code{n\_wiresM}$ per wire layer).
-  \item[\ding{173}] Behind wire 16: 1.6\,mm, because each wire layer is 0.1\,mm thinner than
+  \item[\ding{172}] Behind wire 16: 1.6\,mm, because each wire layer is 0.1\,mm thinner than
   its share of the depth (\code{wireLayerDepth}).
-  \item[\ding{174}] The cathode ends \code{marginz} $=3$\,mm before the haube at both depth
+  \item[\ding{173}] The cathode ends \code{marginz} $=3$\,mm before the haube at both depth
   ends. The gas banks stop at the cathode faces over the whole depth, so where the cathode is
   missing, the 0.3\,mm slab between the banks is vacuum.
-  \item[\ding{175}] Beyond strip 96: the strips cover $\pm45^\circ$ seen from the sample, but
+  \item[\ding{174}] Beyond strip 96: the strips cover $\pm45^\circ$ seen from the sample, but
   the side walls lean out further, so the vacuum is about 50\,mm wide at the inner face and
   90\,mm at the outer face.
-  \item[\ding{176}] The cathode ends \code{margin} $=10$\,mm before the haube along the
-  height, inside the vacuum of \ding{175}.
+  \item[\ding{175}] The cathode ends \code{margin} $=10$\,mm before the haube along the
+  height, inside the vacuum of \ding{174}.
 \end{itemize}
 Neighbouring strip voxels are also separated by vacuum slits up to 0.07\,mm wide, too thin to
 draw. All sizes were measured on the built geometry with
@@ -463,12 +461,12 @@ draw. All sizes were measured on the built geometry with
 The endcap cassette (Figure~\ref{fig:shells-endcap}, Section~\ref{sec:endcap}) has none of
 these regions:
 \begin{itemize}[nosep]
-  \item[\ding{177}] The cathode spans the whole cassette and ends on the B$_4$C lining of the
+  \item[\ding{176}] The cathode spans the whole cassette and ends on the B$_4$C lining of the
   front, back and side walls, with no gap.
-  \item[\ding{178}] The gas voxels fill the cassette. The only vacuum is in the 1\,\textmu m
+  \item[\ding{177}] The gas voxels fill the cassette. The only vacuum is in the 1\,\textmu m
   numerical clearances of \code{SumoConfig} (to the cathode, the lining and the neighbouring
   voxels), far thinner than the range of an alpha or a $^7$Li ion.
-  \item[\ding{179}] Neighbouring cassettes sit \code{cassette\_gap} $=1$\,\textmu m apart,
+  \item[\ding{178}] Neighbouring cassettes sit \code{cassette\_gap} $=1$\,\textmu m apart,
   each with its own cap walls.
 \end{itemize}
 The endcap has no shield. Its strips divide the depth and its wires the radial width; in the
@@ -616,8 +614,12 @@ GLy1[i][j] = gasTrapHalfThicknessInner + (j - 1) * gasTrapHalfThicknessStep;
 GLy2[i][j] = gasTrapHalfThicknessInner + j * gasTrapHalfThicknessStep;
 \end{lstlisting}
 
-Here \code{gasTrapHalfThicknessInner} $= \code{Gx1} - 2\,\code{CathConvX1} - 3\,\code{CathSubstrX1}$ is the
-half-width at the inner face, and \code{gasTrapHalfThicknessStep} its growth per wire layer. The trap is inclined by
+Here \code{gasTrapHalfThicknessInner} $= \code{Gx1} - \code{Althick} - 2\,\code{Bthick} -
+\code{gas\_conv\_gap}$ is the half-width at the inner face, \code{gasTrapHalfThicknessOuter} the
+same with \code{Gx2} at the outer face, and \code{gasTrapHalfThicknessStep} $=
+(\code{gasTrapHalfThicknessOuter} - \code{gasTrapHalfThicknessInner}) \cdot
+\code{wireLayerDepth} / (2\,\code{Gz})$ its growth per wire layer. The B voxels' outer face then
+lies \code{gas\_conv\_gap} from the B$_4$C lining at every depth. The trap is inclined by
 $\mp i\,\Delta\theta$ (left / right half) so that its sides point to the sample.
 
 The trap first spans both gas banks. Subtracting a \code{G4Box} cutter placed at

@@ -51,6 +51,10 @@ struct MantleConfig
   G4double margin = 10. * mm;    // internal clearance in segment side directions
   G4double marginz = 3. * mm;    // internal clearance in segment longitudinal direction
   G4double margintb = 1.5 * mm;  // reserved top/bottom clearance for studies
+  // A numerical clearance between each gas bank and the haube's B4C lining, 
+  // measured across the segment thickness: exactly this for the bank on the -y side 
+  // of the cathode (P0), Bthick more for the +y bank (P1), which is one Bthick thinner. 
+  G4double gas_conv_gap = 1. * um;
   // Air gap between adjacent segments' haube walls at the outer face (the wedge-shaped
   // segment is thickest there), measured point-to-line in the cross-section perpendicular
   // to the beam: from one segment's outer corner to the neighbour's side wall.

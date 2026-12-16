@@ -167,14 +167,22 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   // Each gas voxel starts as a G4Trap whose half-length across the segment thickness
   // (pDy, stored as GLy) spans both gas banks; the cathode cut in MantleVoxelGrid keeps one
   // bank. gasTrapHalfThicknessInner is that half-length at the segment's inner face (front
-  // of wire 0), gasTrapHalfThicknessOuter the same formula at its outer face, and
+  // of wire 0), gasTrapHalfThicknessOuter is the half-length at its outer face, and
   // gasTrapHalfThicknessStep is its growth per wire layer.
-  G4double gasTrapHalfThicknessInner = (Gx1 - 2 * CathConvX1 - 3 * CathSubstrX1);
-  G4double gasTrapHalfThicknessOuter = (Gx2 - 2 * CathConvX2 - 3 * CathSubstrX2);
-  G4double gasTrapHalfThicknessStep =
-      (gasTrapHalfThicknessOuter - gasTrapHalfThicknessInner) / 2 / config_.n_wiresM;
+  //
+  // Measured from the cathode's mid-plane, the -y bank's outer face lies at
+  // Althick + 2*Bthick + GLy (the +y bank's one Bthick closer). The lining's inner surface
+  // lies at Gx1 at the inner face and Gx2 at the outer face, linear in between, so GLy follows
+  // it with the slope (outer - inner) / (2*Gz). Every wire layer then ends gas_conv_gap short
+  // of the lining, whatever the layer depth.
+  G4double gasTrapHalfThicknessInner =
+      Gx1 - config_.Althick - 2 * config_.Bthick - config_.gas_conv_gap;
+  G4double gasTrapHalfThicknessOuter =
+      Gx2 - config_.Althick - 2 * config_.Bthick - config_.gas_conv_gap;
   // Depth of one wire layer along the segment (radial direction).
   G4double wireLayerDepth = 2 * Gz / config_.n_wiresM - 0.1 * mm; // margin to avoid overlaps
+  G4double gasTrapHalfThicknessStep =
+      (gasTrapHalfThicknessOuter - gasTrapHalfThicknessInner) * wireLayerDepth / (2 * Gz);
 
   G4cout << "strips " << config_.n_stripsM / 2 - 1 << " and " << config_.n_stripsM / 2
          << " are at the centre of the segment, 0 and " << config_.n_stripsM - 1
