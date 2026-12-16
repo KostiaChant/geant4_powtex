@@ -33,8 +33,7 @@ MantleDetectorBuilder::MantleDetectorBuilder(const MantleConfig& config,
 {
   if (module_count_ == 0) module_count_ = config_.no_modulesM;  // 0 = all (see MantleConfig)
 
-  if (module_first_ < 0 || module_count_ < 0 ||
-      module_first_ + module_count_ > config_.no_modulesM) {
+  if (!WindowFitsRing(module_first_, module_count_, config_.no_modulesM)) {
     G4ExceptionDescription msg;
     msg << "Mantle module window [" << module_first_ << ", "
         << module_first_ + module_count_ << ") does not fit the " << config_.no_modulesM

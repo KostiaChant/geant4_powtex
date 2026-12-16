@@ -351,14 +351,16 @@ or
 
 When interactive mode with GUI starts without a macro file, the executable will try to load `macros/vis_qt_single.mac` for a GUI session and fall back to `macros/vis.mac` if needed.
 
-For custom input in interactive mode:
+For custom input in interactive mode, start with `./Powtex --cli`, which waits with the detector not yet built:
 
 ```
 PreInit> /powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
 PreInit> /control/execute macros/run_interactive.mac
 ```
 
-**Choosing the parts of the detector to build:** the geometry is built by `/run/initialize`, which every macro in `macros/` calls. The `/powtex/detector/` commands before it choose what is built; after it, Geant4 refuses them:
+The GUI session has already built the detector through `vis_qt_single.mac`, so `run_interactive.mac` and `vis.mac` stop there at their `/powtex/detector/` commands. In the GUI, change the input file with `/powtex/source/inputFile` and start the run with `/run/beamOn`.
+
+**Choosing the parts of the detector to build:** the geometry is built by `/run/initialize`, which every top-level macro in `macros/` calls. The `/powtex/detector/` commands before it choose what is built; after it, Geant4 refuses them:
 
 ```
 /powtex/detector/enableMantle   true                # true | false
@@ -368,7 +370,7 @@ PreInit> /control/execute macros/run_interactive.mac
 /run/initialize
 ```
 
-Mantle modules and endcap sectors are counted from 0, and `count` 0 means the whole ring (29 Mantle modules, 24 sectors per endcap). Built Mantle modules and endcap sectors keep their place in the full ring, and their sector numbers in the output are the same as in a full build. A window that does not fit the ring is refused and the macro stops. Without these commands, the full detector set in `include/DetectorConfig.hh` is built. `macros/run.mac` builds the full detector. The visualization macros, `run_interactive.mac` and `run_endcap_test.mac` build Mantle modules 0–1 and sectors 0–1 of both endcaps, for quick runs; they share this window through `macros/debug_window.mac`. Started without a macro, `./Powtex --cli` waits for these commands and `/run/initialize`. A `/run/beamOn` before `/run/initialize` prints how to build the detector and is refused, and so is a `/run/beamOn` with the Mantle and both endcaps disabled: a batch macro stops there (exit code 1), an interactive session continues.
+Mantle modules and endcap sectors are counted from 0, and `count` 0 means the whole ring (29 Mantle modules, 24 sectors per endcap), so it needs `first` 0. Built Mantle modules and endcap sectors keep their place in the full ring, and their sector numbers in the output are the same as in a full build. A window that does not fit the ring is refused and the macro stops. Without these commands, the full detector set in `include/DetectorConfig.hh` is built. `macros/run.mac` builds the full detector. `vis.mac`, `vis_qt_single.mac`, `run_interactive.mac`, `run_endcap_test.mac` and `dump_endcap_solids.mac` build Mantle modules 0–1 and sectors 0–1 of both endcaps, for quick runs; they share this window through `macros/debug_window.mac`. Started without a macro, `./Powtex --cli` waits for these commands and `/run/initialize`. A `/run/beamOn` before `/run/initialize` prints how to build the detector and is refused, and so is a `/run/beamOn` with the Mantle and both endcaps disabled: a batch macro stops there (exit code 1), an interactive session continues.
 
 Available sample files in `data/input/VitessDataPOWTEX/`:
 - `noutascii_reduced.dat` (100 events; fast test and visualization)

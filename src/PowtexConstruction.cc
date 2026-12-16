@@ -163,9 +163,19 @@ int PowtexConstruction::GetEndcapSectorFirst(EndcapDetectorBuilder::Side side) c
                                                     : config_.sumo.sector_first_frontal;
 }
 
-const PowtexDetectorConfig& PowtexConstruction::GetConfig() const
+int PowtexConstruction::GetMantleRingSize() const
 {
-  return config_;
+  return config_.mantle.no_modulesM;
+}
+
+int PowtexConstruction::GetEndcapRingSize() const
+{
+  return config_.sumo.n_sectors;
+}
+
+G4bool PowtexConstruction::BuildsAnyPart() const
+{
+  return config_.enable_mantle || config_.enable_frontal_endcap || config_.enable_rear_endcap;
 }
 
 void PowtexConstruction::SetMantleEnabled(G4bool enabled)

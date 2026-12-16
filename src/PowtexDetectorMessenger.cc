@@ -24,17 +24,33 @@ void AddCountParameter(G4UIcommand* command, const char* name, const char* guida
   command->SetParameter(parameter);
 }
 
-// Refuses the command unless [first, first + count) lies within a ring of ringSize slots
-// (count 0 = the whole ring). Returns true if the window fits.
-G4bool CheckWindow(G4UIcommand* command, const G4String& value, G4int first, G4int count,
+// Window [first, first + count) of Mantle modules or endcap sectors, count 0 = whole ring.
+struct Window
+{
+  G4int first;
+  G4int count;
+};
+
+// Reads the <first> <count> parameters that follow in the command's value.
+Window ReadWindow(G4Tokenizer& next)
+{
+  Window window;
+  window.first = G4UIcommand::ConvertToInt(next());
+  window.count = G4UIcommand::ConvertToInt(next());
+  return window;
+}
+
+// Refuses the command unless the window lies within a ring of ringSize slots.
+// Returns true if the window fits.
+G4bool CheckWindow(G4UIcommand* command, const G4String& value, const Window& window,
                    G4int ringSize, const char* unit)
 {
-  const G4int built = (count == 0) ? ringSize : count;
-  if (first + built <= ringSize) return true;
+  if (WindowFitsRing(window.first, window.count, ringSize)) return true;
 
+  const G4int built = (window.count == 0) ? ringSize : window.count;
   G4ExceptionDescription msg;
-  msg << command->GetCommandPath() << " " << value << ": " << unit << "s [" << first << ", "
-      << first + built << ") do not fit the ring of " << ringSize << " " << unit
+  msg << command->GetCommandPath() << " " << value << ": " << unit << "s [" << window.first
+      << ", " << window.first + built << ") do not fit the ring of " << ringSize << " " << unit
       << "s. first + count must be <= " << ringSize << " (count 0 = the whole ring).";
   command->CommandFailed(fParameterOutOfRange, msg);
   return false;
@@ -102,8 +118,6 @@ PowtexDetectorMessenger::~PowtexDetectorMessenger()
 
 void PowtexDetectorMessenger::SetNewValue(G4UIcommand* command, G4String newValue)
 {
-  const PowtexDetectorConfig& config = fConstruction->GetConfig();
-
   if (command == fEnableMantleCmd) {
     const G4bool enabled = G4UIcmdWithABool::GetNewBoolValue(newValue);
     fConstruction->SetMantleEnabled(enabled);
@@ -116,31 +130,31 @@ void PowtexDetectorMessenger::SetNewValue(G4UIcommand* command, G4String newValu
            << ", rear=" << rear << ")." << G4endl;
   } else if (command == fMantleModulesCmd) {
     G4Tokenizer next(newValue);
-    const G4int first = G4UIcommand::ConvertToInt(next());
-    const G4int count = G4UIcommand::ConvertToInt(next());
-    if (!CheckWindow(command, newValue, first, count, config.mantle.no_modulesM,
+    const Window window = ReadWindow(next);
+    if (!CheckWindow(command, newValue, window, fConstruction->GetMantleRingSize(),
                      "mantle module")) {
       return;
     }
-    fConstruction->SetMantleModuleWindow(first, count);
-    G4cout << "POWTEX: Mantle modules set to first=" << first << ", count=" << count
-           << " (0 = all)." << G4endl;
+    fConstruction->SetMantleModuleWindow(window.first, window.count);
+    G4cout << "POWTEX: Mantle modules set to first=" << window.first
+           << ", count=" << window.count << " (0 = all)." << G4endl;
   } else if (command == fEndcapSectorsCmd) {
     G4Tokenizer next(newValue);
     const G4String which = next();
-    const G4int first = G4UIcommand::ConvertToInt(next());
-    const G4int count = G4UIcommand::ConvertToInt(next());
-    if (!CheckWindow(command, newValue, first, count, config.sumo.n_sectors, "sector")) {
+    const Window window = ReadWindow(next);
+    if (!CheckWindow(command, newValue, window, fConstruction->GetEndcapRingSize(), "sector")) {
       return;
     }
 
     if (which != "rear") {
-      fConstruction->SetEndcapSectorWindow(EndcapDetectorBuilder::Side::kFrontal, first, count);
+      fConstruction->SetEndcapSectorWindow(EndcapDetectorBuilder::Side::kFrontal,
+                                           window.first, window.count);
     }
     if (which != "frontal") {
-      fConstruction->SetEndcapSectorWindow(EndcapDetectorBuilder::Side::kRear, first, count);
+      fConstruction->SetEndcapSectorWindow(EndcapDetectorBuilder::Side::kRear,
+                                           window.first, window.count);
     }
-    G4cout << "POWTEX: " << which << " endcap sectors set to first=" << first
-           << ", count=" << count << " (0 = all)." << G4endl;
+    G4cout << "POWTEX: " << which << " endcap sectors set to first=" << window.first
+           << ", count=" << window.count << " (0 = all)." << G4endl;
   }
 }

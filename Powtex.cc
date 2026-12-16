@@ -57,10 +57,7 @@ class PowtexRunManager : public G4RunManager
         return FailBeamOn(msg);
       }
 
-      const PowtexDetectorConfig& config =
-          static_cast<const PowtexConstruction*>(userDetector)->GetConfig();
-      if (!config.enable_mantle && !config.enable_frontal_endcap
-          && !config.enable_rear_endcap) {
+      if (!static_cast<const PowtexConstruction*>(userDetector)->BuildsAnyPart()) {
         G4ExceptionDescription msg;
         msg << "ERROR: the detector is empty (Mantle and both endcaps disabled), so no"
             << " simulation will run.\nInitialize a non-empty detector: in a new session,"

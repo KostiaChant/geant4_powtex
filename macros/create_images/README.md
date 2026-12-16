@@ -7,7 +7,7 @@ display needed). Run them from the project root, for example:
 ./Powtex macros/create_images/vis_3q.mac
 ```
 
-| Macro | View | Built for (`module_first`, `module_count`) | Writes |
+| Macro | View | Mantle modules (`mantleModules <first> <count>`) | Writes |
 |---|---|---|---|
 | `vis_3q.mac` | Three-quarter view from below the midplane, into the ring opening | 6, 22 | `powtex_3q.png/.pdf` |
 | `vis_axial.mac` | Down the beam axis: 24 phi sectors, five SUMO rings | 6, 22 | `powtex_axial.png/.pdf` |

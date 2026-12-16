@@ -2,7 +2,7 @@
 # Run with ./Powtex macros/check_endcap_overlaps.mac
 # The sector window below chooses what is tested:
 #   endcapSectors frontal 0 1 -> overlaps inside one sector only
-#   endcapSectors frontal 0 3 -> adds sector-to-sector overlaps
+#   endcapSectors frontal 0 2 -> adds the boundary between sectors 0 and 1 (used below)
 
 /run/verbose 0
 /event/verbose 0

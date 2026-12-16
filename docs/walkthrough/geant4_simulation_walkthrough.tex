@@ -365,13 +365,6 @@ struct MantleConfig
 };
 \end{lstlisting}
 
-\begin{note}[Checked-in values]
-The header in the repository may build less than the full detector for faster debugging;
-at the time of writing \code{no\_modulesM = 1} and \code{n\_sectors = 2}. The numbers in
-this document refer to the full detector (29 modules, 24 sectors per endcap) unless stated
-otherwise. Check the header before quoting numbers from a run.
-\end{note}
-
 \subsection{Mantle numbers}
 
 \begin{center}
@@ -396,11 +389,12 @@ BR; Section~\ref{sec:voxels}).
 \subsection{Building part of the ring}
 
 \code{no\_modulesM} is the number of modules in the \emph{full} ring around the beam axis.
-To build only part of it, set \code{module\_first} and \code{module\_count}. Every module
-that is built sits exactly where it would in the full ring, and the lookup table and
-\file{myfile\_info.txt} keep the absolute module numbers. The builder stops with a fatal
-error if the window does not fit into the ring. The endcaps have the same mechanism for
-their sectors (\code{sector\_first\_*}, \code{sector\_count\_*}).
+To build only part of it, give \code{/powtex/detector/mantleModules <first> <count>} in the
+macro before \code{/run/initialize} (Section~\ref{sec:changing}). Every module that is built
+sits exactly where it would in the full ring, and the lookup table and
+\file{myfile\_info.txt} keep the absolute module numbers. A window that does not fit into
+the ring is refused, and the macro stops. The endcaps have the same mechanism for their
+sectors (\code{/powtex/detector/endcapSectors}).
 
 % ====================================================================
 \section{Mantle segment: nested trapezoids}
@@ -1113,11 +1107,12 @@ no rebuild:
 /run/initialize
 \end{lstlisting}
 Mantle modules and endcap sectors are counted from 0, and \code{count} 0 means the whole
-ring. A window
-that does not fit the ring is refused, and the macro stops; after \code{/run/initialize}
-Geant4 refuses all four commands. Without them, the defaults in \file{DetectorConfig.hh}
-are built which correspond to the full detector. \file{macros/run.mac} builds the full detector. The visualization macros build the part shown
-above, through \file{macros/debug\_window.mac}. A
+ring, so it needs \code{first} 0. A window that does not fit the ring is refused, and the
+macro stops; after \code{/run/initialize} Geant4 refuses all four commands. Without them,
+the defaults in \file{DetectorConfig.hh} are built, which give the full detector.
+\file{macros/run.mac} builds the full detector. \file{vis.mac}, \file{vis\_qt\_single.mac},
+\file{run\_interactive.mac}, \file{run\_endcap\_test.mac} and \file{dump\_endcap\_solids.mac}
+build the part shown above, set once in \file{macros/debug\_window.mac}. A
 \code{/run/beamOn} before \code{/run/initialize} prints how to build the detector and
 fails (\code{PowtexRunManager} in \file{Powtex.cc}). A \code{/run/beamOn} with the Mantle
 and both endcaps disabled fails too, because no simulation would run. A batch macro stops
@@ -1142,7 +1137,7 @@ changes with \code{nM}, so recompute \code{init\_angleM} to keep the opening cen
 (Section~\ref{sec:pitch}).
 
 \paragraph{Endcaps.}
-The macro commands above set the defaults \code{enable\_frontal\_endcap},
+The macro commands above override the defaults \code{enable\_frontal\_endcap},
 \code{enable\_rear\_endcap} and \code{sector\_first\_*}/\code{sector\_count\_*} of
 \code{SumoConfig}; \code{n\_sectors} = 24 is the full ring. Changes to the endcap shape come from the CDT workbook via
 \file{python\_helper\_scripts/ods\_to\_workbook\_header.py}; never edit
