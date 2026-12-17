@@ -605,7 +605,7 @@ $D\tan((i-1)\,\Delta\theta)$ and $D\tan(i\,\Delta\theta)$. The front of wire lay
 \code{wireStackDistance} $=\code{dist\_det}+\code{Althick}+\code{Bthick}+\code{gas\_conv\_gap}$,
 behind the haube wall and its lining. \code{GLx1} and \code{GLx2} are the widths at the
 front ($x_1$) and back ($x_2$) face of the voxel, and \code{centreHeight} is the height of its
-centre, half-way through the layer:
+centre, half-way through the layer (Figure~\ref{fig:voxel-shape}):
 
 \begin{lstlisting}
 tanLow  = tan((i - 1) * dtheta);
@@ -619,6 +619,20 @@ centreHeight[i][j] = (frontDistance + wireLayerDepth / 2) * tanTilt;
 GLy1[i][j] = gasTrapHalfThicknessInner + (j - 1) * gasTrapHalfThicknessStep;
 GLy2[i][j] = gasTrapHalfThicknessInner + j * gasTrapHalfThicknessStep;
 \end{lstlisting}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{mantle-voxel-shape}
+  \caption{One gas voxel: half-strip $i$ in wire layer $j$ (T gas section). Left: cut parallel
+  to the cathode. The voxel lies between the planes through the sample at $(i-1)\,\Delta\theta$
+  and $i\,\Delta\theta$ from the segment's middle plane, so it shares its side faces with the
+  neighbouring strips. The line through the middles of its front and back faces passes through
+  the sample; the \code{G4Trap} is inclined along it. Right: cut across the thickness. The
+  \code{G4Trap} (dashed) spans both gas sections around its axis; the \code{G4Box} cutter
+  \code{Cut} removes the part up to the cathode's B$_4$C coating and leaves the T voxel. Not to
+  scale.}
+  \label{fig:voxel-shape}
+\end{figure}
 
 The half-width at the front of wire 0, the one at the back of the last wire layer, and its
 growth per wire layer are
