@@ -446,13 +446,12 @@ wire layers and the cathode reach the front and back lining up to the same 1\,\t
 The marked regions:
 \begin{itemize}[nosep]
   \item[\ding{172}] Beyond strip 96: the strips cover $\pm45^\circ$ seen from the sample, but
-  the side walls lean out further, so the vacuum is about 50\,mm wide at the inner face and
-  90\,mm at the outer face.
+  the side walls lean out further, so the vacuum is 58\,mm wide at the inner face and
+  102\,mm at the outer face.
   \item[\ding{173}] The cathode ends \code{margin} $=10$\,mm before the haube along the
   height, inside the vacuum of \ding{172}.
 \end{itemize}
-Neighbouring strip voxels are also separated by vacuum slits up to 0.07\,mm wide, too thin to
-draw. All sizes were measured on the built geometry with
+Neighbouring strip voxels share their side faces, so no vacuum lies between them. All sizes were measured on the built geometry with
 \code{G4Navigator::LocateGlobalPointAndSetup}.
 
 The endcap cassette (Figure~\ref{fig:shells-endcap}, Section~\ref{sec:endcap}) has none of
@@ -599,15 +598,23 @@ front and back lining, divided into 16 equal layers:
   \code{wireLayerDepth} = \frac{2\,\code{Gz} - 2\,\code{gas\_conv\_gap}}{\code{n\_wiresM}}
   \approx 15.90\,\text{mm}.
 \]
-The width along the strip axis is chosen so that every strip subtends the same angle
-$\Delta\theta = \code{dthetaM}$ seen from the sample, at the inner ($x_1$) and outer ($x_2$)
-face of the voxel:
+Along the strip axis, every strip subtends the same angle $\Delta\theta = \code{dthetaM}$ seen
+from the sample. Half-strip $i$ covers the angles $(i-1)\,\Delta\theta$ to $i\,\Delta\theta$ from
+the segment's middle plane, so at distance $D$ from the sample its edges lie at heights
+$D\tan((i-1)\,\Delta\theta)$ and $D\tan(i\,\Delta\theta)$. The front of wire layer 0 lies at
+\code{wireStackDistance} $=\code{dist\_det}+\code{Althick}+\code{Bthick}+\code{gas\_conv\_gap}$,
+behind the haube wall and its lining. \code{GLx1} and \code{GLx2} are the widths at the
+front ($x_1$) and back ($x_2$) face of the voxel, and \code{centreHeight} is the height of its
+centre, half-way through the layer:
 
 \begin{lstlisting}
-GLx1[i][j] =
-    (dist_det + (j - 1) * wireLayerDepth) * (tan(i * dtheta) - tan((i - 1) * dtheta));
-GLx2[i][j] =
-    (dist_det + j * wireLayerDepth) * (tan(i * dtheta) - tan((i - 1) * dtheta));
+tanLow  = tan((i - 1) * dtheta);
+tanHigh = tan(i * dtheta);
+tanTilt = (tanLow + tanHigh) / 2;   // slope of the voxel's centre line
+frontDistance = wireStackDistance + (j - 1) * wireLayerDepth;
+GLx1[i][j] = frontDistance * (tanHigh - tanLow);
+GLx2[i][j] = (frontDistance + wireLayerDepth) * (tanHigh - tanLow);
+centreHeight[i][j] = (frontDistance + wireLayerDepth / 2) * tanTilt;
 // half-lengths across both gas sections
 GLy1[i][j] = gasTrapHalfThicknessInner + (j - 1) * gasTrapHalfThicknessStep;
 GLy2[i][j] = gasTrapHalfThicknessInner + j * gasTrapHalfThicknessStep;
@@ -626,7 +633,9 @@ growth per wire layer are
 with $\code{liningSlope} = (\code{Gx2} - \code{Gx1}) / (2\,\code{Gz})$: the side lining's inner
 surface runs from \code{Gx1} at the front lining to \code{Gx2} at the back one. The B voxels'
 outer face then lies \code{gas\_conv\_gap} from it at every depth. The trap is inclined by
-$\mp i\,\Delta\theta$ (left / right half) so that its sides point to the sample.
+$\mp\arctan(\code{tanTilt})$ (left / right half), the slope of the line through the middles of
+its front and back faces. Both side faces then lie in planes through the sample, so
+neighbouring strips share a face, and strips 0 and 191 end at $\pm45.02^\circ$.
 
 The trap first spans both gas sections. Subtracting a \code{G4Box} cutter placed at
 \code{T14t} or \code{T14b} leaves the part in the upper (T) or lower (B) gas section. A voxel is
@@ -674,7 +683,7 @@ assemblySegment->AddPlacedVolume(logicBShield,      Th,   rotT13_raw);  // shiel
 
 Then all 6\,144 gas voxels are added, each at its own offset: \code{voxelXXM[j]} along the
 depth, $+\code{voxelYu}$ or $-\code{voxelYd}$ for the T or B gas section, and
-$\pm\code{voxelZZM[i][j]}$ along the strips for the L or R half. Every transform handed to
+$\pm\code{centreHeight[i][j]}$ along the strips for the L or R half. Every transform handed to
 \code{AddPlacedVolume} is also stored in \code{localVoxels}, for the lookup table.
 
 \subsection{Angular step between segments}

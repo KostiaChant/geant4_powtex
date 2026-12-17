@@ -200,7 +200,9 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   G4cout << "   " << G4endl;
 
   // Build gas voxels for all strip/wire indices in one segment.
-  mantleVoxels.Build(config_.dist_det,
+  // dist_det is the distance from the sample to the haube's outer surface at the inner face;
+  // the wire stack starts behind the Al wall, its B4C lining and gas_conv_gap.
+  mantleVoxels.Build(config_.dist_det + config_.Althick + config_.Bthick + config_.gas_conv_gap,
                      config_.dthetaM,
                      gasTrapHalfThicknessInner,
                      gasTrapHalfThicknessStep,
@@ -294,22 +296,10 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   G4cout << "   " << G4endl;
 
   std::vector<G4double> voxelXXM(config_.n_wiresM + 1, 0.);
-  std::vector<std::vector<G4double>> voxelZZM(
-      config_.n_stripsM / 2 + 1,
-      std::vector<G4double>(config_.n_wiresM + 1, 0.));
 
   for (G4int j = 1; j <= config_.n_wiresM; j++) {
-    voxelZZM[1][j] = 0.5 * mantleVoxels.GLx2[1][j];
     voxelXXM[j] = config_.Althick + config_.Bthick + config_.gas_conv_gap
                   + (j - 1) * wireLayerDepth + wireLayerDepth / 2;
-  }
-
-  G4cout << "   " << G4endl;
-
-  for (G4int j = 1; j <= config_.n_wiresM; j++) {
-    for (G4int voxel = 1; voxel < config_.n_stripsM / 2; voxel++) {
-      voxelZZM[voxel + 1][j] = voxelZZM[voxel][j] + mantleVoxels.GLx2[voxel + 1][j];
-    }
   }
 
   G4cout << "   " << G4endl;
@@ -333,28 +323,28 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
     for (G4int j = 1; j <= config_.n_wiresM; j++) {
       TGL.setX(voxelXXM[j]);
       TGL.setY(voxelYu);
-      TGL.setZ(voxelZZM[voxel][j]);
+      TGL.setZ(mantleVoxels.centreHeight[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantleVoxels.logicTrdGLtopleft[voxel][j], TGL, rotGL_raw);
       localVoxels.push_back({1, mantleVoxels.LeftStrip(voxel), j - 1,
                              G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(-voxelYd);
-      TGL.setZ(voxelZZM[voxel][j]);
+      TGL.setZ(mantleVoxels.centreHeight[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantleVoxels.logicTrdGLbottomleft[voxel][j], TGL, rotGL_raw);
       localVoxels.push_back({0, mantleVoxels.LeftStrip(voxel), j - 1,
                              G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(voxelYu);
-      TGL.setZ(-voxelZZM[voxel][j]);
+      TGL.setZ(-mantleVoxels.centreHeight[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantleVoxels.logicTrdGLtopright[voxel][j], TGL, rotGL_raw);
       localVoxels.push_back({1, mantleVoxels.RightStrip(voxel), j - 1,
                              G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(-voxelYd);
-      TGL.setZ(-voxelZZM[voxel][j]);
+      TGL.setZ(-mantleVoxels.centreHeight[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantleVoxels.logicTrdGLbottomright[voxel][j], TGL, rotGL_raw);
       localVoxels.push_back({0, mantleVoxels.RightStrip(voxel), j - 1,

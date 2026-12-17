@@ -54,9 +54,11 @@ MantleVoxelGrid::MantleVoxelGrid(G4int strip_count_half, G4int wire_count)
               std::vector<G4double>(wire_count_ + 1, 0.));
   GLz.assign(strip_count_half_ + 1,
              std::vector<G4double>(wire_count_ + 1, 0.));
+  centreHeight.assign(strip_count_half_ + 1,
+                      std::vector<G4double>(wire_count_ + 1, 0.));
 }
 
-void MantleVoxelGrid::Build(G4double dist_det,
+void MantleVoxelGrid::Build(G4double wireStackDistance,
                             G4double dtheta,
                             G4double gasTrapHalfThicknessInner,
                             G4double gasTrapHalfThicknessStep,
@@ -80,14 +82,26 @@ void MantleVoxelGrid::Build(G4double dist_det,
       GLz[i][j] = wireLayerDepth / 2;
       GLy1[i][j] = gasTrapHalfThicknessInner + (j - 1) * gasTrapHalfThicknessStep;
       GLy2[i][j] = gasTrapHalfThicknessInner + j * gasTrapHalfThicknessStep;
-      GLx1[i][j] =
-          (dist_det + (j - 1) * wireLayerDepth) * (tan(i * dtheta) - tan((i - 1) * dtheta));
-      GLx2[i][j] = (dist_det + j * wireLayerDepth) * (tan(i * dtheta) - tan((i - 1) * dtheta));
+
+      // Seen from the sample, half-strip i covers the angles (i-1)*dtheta to i*dtheta from the
+      // segment's middle plane. At distance D from the sample (along the depth) its edges lie at
+      // heights D*tanLow and D*tanHigh, so both side faces of the voxel lie in planes through the
+      // sample, and neighbouring strips share a face. GLx1 and GLx2 are the voxel's widths at the
+      // front (D = frontDistance) and the back of its wire layer; its centre line, through the
+      // middle of both faces, rises at tanTilt per unit depth.
+      const G4double tanLow = tan((i - 1) * dtheta);
+      const G4double tanHigh = tan(i * dtheta);
+      const G4double tanTilt = (tanLow + tanHigh) / 2;
+      const G4double tilt = atan(tanTilt);
+      const G4double frontDistance = wireStackDistance + (j - 1) * wireLayerDepth;
+      GLx1[i][j] = frontDistance * (tanHigh - tanLow);
+      GLx2[i][j] = (frontDistance + wireLayerDepth) * (tanHigh - tanLow);
+      centreHeight[i][j] = (frontDistance + wireLayerDepth / 2) * tanTilt;
 
       G4Trap* trdGLleft = new G4Trap(
           "Gas Layers",
           GLz[i][j],
-          -i * dtheta,
+          -tilt,
           0.,
           GLy1[i][j],
           GLx1[i][j] / 2,
@@ -101,7 +115,7 @@ void MantleVoxelGrid::Build(G4double dist_det,
       G4Trap* trdGLright = new G4Trap(
           "Gas Layers",
           GLz[i][j],
-          i * dtheta,
+          tilt,
           0.,
           GLy1[i][j],
           GLx1[i][j] / 2,
