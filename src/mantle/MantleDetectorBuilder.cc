@@ -124,10 +124,12 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   G4cout << "Gz [mm] = " << Gz << G4endl;
   G4cout << "         " << G4endl;
 
-  // Cathode substrate and coating dimensions with configurable clearances.
+  // Cathode substrate and coating dimensions. Along the height they end margin short of the
+  // outer surface of the haube's B4C lining (see MantleConfig::margin); along the depth they
+  // span the gas between the front and back lining, gas_conv_gap short at each end
   G4double CathSubstrY1 = By1 - config_.margin;
   G4double CathSubstrY2 = By2 - config_.margin;
-  G4double CathSubstrZ = Bz - config_.marginz;
+  G4double CathSubstrZ = Gz - config_.gas_conv_gap;
 
   G4double CathConvY1 = CathSubstrY1;
   G4double CathConvY2 = CathSubstrY2;
@@ -164,11 +166,29 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   // Gas voxel templates for the Jalousie detector geometry.
   MantleVoxelGrid mantleVoxels(config_.n_stripsM / 2, config_.n_wiresM);
 
-  // Available gas width after removing cathode substrate and converter layers.
-  G4double xx1 = (Gx1 - 2 * CathConvX1 - 3 * CathSubstrX1);
-  G4double xx2 = (Gx2 - 2 * CathConvX2 - 3 * CathSubstrX2);
-  G4double ixx = (xx2 - xx1) / 2 / config_.n_wiresM;  // wire pitch
-  G4double izz = 2 * Gz / config_.n_wiresM - 0.1 * mm; // margin to avoid overlaps
+  // Each gas voxel starts as a G4Trap whose half-length across the segment thickness
+  // (pDy, stored as GLy) spans both gas sections; the cathode cut in MantleVoxelGrid keeps one
+  // gas section. gasTrapHalfThicknessInner is that half-length at the front of wire 0,
+  // gasTrapHalfThicknessOuter at the back of the last wire layer, and
+  // gasTrapHalfThicknessStep is its growth per wire layer.
+  //
+  // Along the depth, the wire layers fill the gas between the front and back B4C linings, with
+  // gas_conv_gap left at each end, in equal layers of depth wireLayerDepth.
+  const G4double wireStackDepth = 2 * Gz - 2 * config_.gas_conv_gap;
+  G4double wireLayerDepth = wireStackDepth / config_.n_wiresM;
+  // Across the thickness, the -y gas section's outer face lies at Althick + 2*Bthick + GLy
+  // from the cathode's mid-plane (the +y gas section's one Bthick closer). The side lining's
+  // inner surface lies at Gx1 at the front lining and Gx2 at the back one, linear in between, so
+  // GLy follows it, gas_conv_gap short, from one end of the wire stack to the other.
+  const G4double liningSlope = (Gx2 - Gx1) / (2 * Gz);  // growth of Gx per unit depth
+  G4double gasTrapHalfThicknessInner = Gx1 + liningSlope * config_.gas_conv_gap
+                                       - config_.Althick - 2 * config_.Bthick
+                                       - config_.gas_conv_gap;
+  G4double gasTrapHalfThicknessOuter = Gx2 - liningSlope * config_.gas_conv_gap
+                                       - config_.Althick - 2 * config_.Bthick
+                                       - config_.gas_conv_gap;
+  G4double gasTrapHalfThicknessStep =
+      (gasTrapHalfThicknessOuter - gasTrapHalfThicknessInner) / config_.n_wiresM;
 
   G4cout << "strips " << config_.n_stripsM / 2 - 1 << " and " << config_.n_stripsM / 2
          << " are at the centre of the segment, 0 and " << config_.n_stripsM - 1
@@ -176,15 +196,17 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   G4cout << "wire 0 is closest to the sample, wire " << config_.n_wiresM - 1
          << " is closest to the shielding." << G4endl;
   G4cout << "   " << G4endl;
-  G4cout << "depth of a voxel (izz) is " << izz * mm << G4endl;
+  G4cout << "depth of a voxel (wireLayerDepth) is " << wireLayerDepth * mm << G4endl;
   G4cout << "   " << G4endl;
 
   // Build gas voxels for all strip/wire indices in one segment.
-  mantleVoxels.Build(config_.dist_det,
+  // dist_det is the distance from the sample to the haube's outer surface at the inner face;
+  // the wire stack starts behind the Al wall, its B4C lining and gas_conv_gap.
+  mantleVoxels.Build(config_.dist_det + config_.Althick + config_.Bthick + config_.gas_conv_gap,
                      config_.dthetaM,
-                     xx1,
-                     ixx,
-                     izz,
+                     gasTrapHalfThicknessInner,
+                     gasTrapHalfThicknessStep,
+                     wireLayerDepth,
                      rotTa.get(),
                      T14t,
                      T14b,
@@ -201,7 +223,7 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   G4VSolid* Trd2 = new G4Trd("B Box", Bx1, Bx2, By1, By2, Bz);
   G4VSolid* Trd3 = new G4Trd("Gas Box", Gx1, Gx2, Gy1, Gy2, Gz);
   // Volume names: <part>_MA[_P<p>], as on the endcaps. P1 is the cathode coat on the +y
-  // side of the cathode (facing the top gas bank), P0 the one on -y (bottom bank).
+  // side of the cathode (facing the top gas section), P0 the one on -y (bottom gas section).
   const G4String tag = G4String("_") + PowtexDetectorIds::kMantleTag;
   const G4String nameHaube = "Haube" + tag;
   const G4String nameHaubeConverter = "Converter Haube" + tag;
@@ -268,27 +290,16 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
 
   assemblySegment->AddPlacedVolume(logicBShield, Th, rotT13_raw);
 
-  G4double voxelYd = 4 * CathConvX1 + 2 * CathSubstrX1; // lower bank offset
-  G4double voxelYu = 2 * CathConvX1 + 2 * CathSubstrX1; // upper bank offset
+  G4double voxelYd = 4 * CathConvX1 + 2 * CathSubstrX1; // lower gas section offset
+  G4double voxelYu = 2 * CathConvX1 + 2 * CathSubstrX1; // upper gas section offset
 
   G4cout << "   " << G4endl;
 
   std::vector<G4double> voxelXXM(config_.n_wiresM + 1, 0.);
-  std::vector<std::vector<G4double>> voxelZZM(
-      config_.n_stripsM / 2 + 1,
-      std::vector<G4double>(config_.n_wiresM + 1, 0.));
 
   for (G4int j = 1; j <= config_.n_wiresM; j++) {
-    voxelZZM[1][j] = 0.5 * mantleVoxels.GLx2[1][j];
-    voxelXXM[j] = config_.Althick + config_.Bthick + (j - 1) * izz + izz / 2;
-  }
-
-  G4cout << "   " << G4endl;
-
-  for (G4int j = 1; j <= config_.n_wiresM; j++) {
-    for (G4int voxel = 1; voxel < config_.n_stripsM / 2; voxel++) {
-      voxelZZM[voxel + 1][j] = voxelZZM[voxel][j] + mantleVoxels.GLx2[voxel + 1][j];
-    }
+    voxelXXM[j] = config_.Althick + config_.Bthick + config_.gas_conv_gap
+                  + (j - 1) * wireLayerDepth + wireLayerDepth / 2;
   }
 
   G4cout << "   " << G4endl;
@@ -299,7 +310,7 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   // placed instead of recomputing the placement from a second copy of the maths.
   struct LocalVoxel
   {
-    G4int side;   // gas bank: 1 top (TL/TR), 0 bottom (BL/BR), as _P in the volume name
+    G4int side;   // gas section: 1 top (TL/TR), 0 bottom (BL/BR), as _P in the volume name
     G4int strip;  // segment strip, 0-based
     G4int wire;   // wire, 0-based
     G4Transform3D transform;
@@ -312,28 +323,28 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
     for (G4int j = 1; j <= config_.n_wiresM; j++) {
       TGL.setX(voxelXXM[j]);
       TGL.setY(voxelYu);
-      TGL.setZ(voxelZZM[voxel][j]);
+      TGL.setZ(mantleVoxels.centreHeight[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantleVoxels.logicTrdGLtopleft[voxel][j], TGL, rotGL_raw);
       localVoxels.push_back({1, mantleVoxels.LeftStrip(voxel), j - 1,
                              G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(-voxelYd);
-      TGL.setZ(voxelZZM[voxel][j]);
+      TGL.setZ(mantleVoxels.centreHeight[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantleVoxels.logicTrdGLbottomleft[voxel][j], TGL, rotGL_raw);
       localVoxels.push_back({0, mantleVoxels.LeftStrip(voxel), j - 1,
                              G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(voxelYu);
-      TGL.setZ(-voxelZZM[voxel][j]);
+      TGL.setZ(-mantleVoxels.centreHeight[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantleVoxels.logicTrdGLtopright[voxel][j], TGL, rotGL_raw);
       localVoxels.push_back({1, mantleVoxels.RightStrip(voxel), j - 1,
                              G4Transform3D(*rotGL_raw, TGL)});
 
       TGL.setY(-voxelYd);
-      TGL.setZ(-voxelZZM[voxel][j]);
+      TGL.setZ(-mantleVoxels.centreHeight[voxel][j]);
 
       assemblySegment->AddPlacedVolume(mantleVoxels.logicTrdGLbottomright[voxel][j], TGL, rotGL_raw);
       localVoxels.push_back({0, mantleVoxels.RightStrip(voxel), j - 1,
@@ -341,15 +352,90 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
     }
   }
 
+  // Unread gas beyond the outermost strips. The strips cover the angles up to
+  // n_stripsM/2 * dthetaM (45.02 deg) on either side of the segment's middle plane, seen from
+  // the sample, while the lining of the haube's side walls lies at 47.0 to 47.7 deg. In the
+  // real detector the band in between is counting gas without strips and competing electric field
+  // of anode wires on opposite sides of the cathode. This means that probably little that converts
+  // there is recorded. One gas slab fills the band at each end of the segment: its name lacks
+  // "GasLayer", so SteppingAction ignores what is deposited in it, and a fragment from the side
+  // lining in the band loses its energy in this gas instead of crossing vacuum to the voxels of
+  // strips 0 and n_stripsM - 1.
+  //
+  // The slabs are built in the haube's frame (x thickness, y height, z depth), where the sample
+  // lies at z = -Alz - dist_det. The outer side faces of the outermost voxels lie in the plane
+  // through the sample at that angle; the slab's inner face is parallel to it, gas_conv_gap
+  // further out. Its other faces lie gas_conv_gap inside the B4C lining, and the cathode, which
+  // ends margin short of the lining and so reaches into the band, is cut out with gas_conv_gap
+  // around it. Local +y is the side of strips 96 to 191 (the L half).
+  const G4double gap = config_.gas_conv_gap;
+  const G4double tanStripEdge = tan(config_.n_stripsM / 2 * config_.dthetaM);
+  const G4double sampleZ = -Alz - config_.dist_det;
+  auto slabInnerHeight = [&](G4double z) {
+    return tanStripEdge * (z - sampleZ) + gap * std::sqrt(1 + tanStripEdge * tanStripEdge);
+  };
+  // Inner surface of the B4C lining: half-height Gy and half-thickness Gx, linear in z.
+  const G4double gasSlopeY = (Gy2 - Gy1) / (2 * Gz);
+  auto slabOuterHeight = [&](G4double z) {
+    return Gy1 + gasSlopeY * (z + Gz) - gap * std::sqrt(1 + gasSlopeY * gasSlopeY);
+  };
+  auto slabHalfThickness = [&](G4double z) {
+    return Gx1 + liningSlope * (z + Gz) - gap * std::sqrt(1 + liningSlope * liningSlope);
+  };
+
+  // Cathode with both coatings, widened by gap and extended along the depth to the lining.
+  const G4double cathodeSlopeY = (CathSubstrY2 - CathSubstrY1) / (2 * CathSubstrZ);
+  auto cathodeCutHalfHeight = [&](G4double z) {
+    return CathSubstrY1 + cathodeSlopeY * (z + CathSubstrZ)
+           + gap * std::sqrt(1 + cathodeSlopeY * cathodeSlopeY);
+  };
+  const G4double cathodeCutHalfThickness = CathSubstrX1 + 2 * CathConvX1 + gap;
+  G4VSolid* cathodeCut = new G4Trd("Cathode Cut", cathodeCutHalfThickness,
+                                   cathodeCutHalfThickness, cathodeCutHalfHeight(-Gz),
+                                   cathodeCutHalfHeight(Gz), Gz);
+
+  const G4double slabHalfDepth = Gz - gap;
+  G4VisAttributes* unreadGasVis = new G4VisAttributes(G4VisAttributes::GetInvisible());
+  for (G4int side : {-1, 1}) {
+    // G4Trap from its corners: at each depth end the lower y edge first, then the upper one,
+    // each from -x to +x. slabCentreY is the mean height of the corners; the solid is built
+    // around it and placed there.
+    G4ThreeVector slabCorners[8];
+    G4double slabCentreY = 0.;
+    for (G4int zEnd : {0, 1}) {
+      const G4double z = (zEnd == 0 ? -1 : 1) * slabHalfDepth;
+      const G4double yLow = side > 0 ? slabInnerHeight(z) : -slabOuterHeight(z);
+      const G4double yHigh = side > 0 ? slabOuterHeight(z) : -slabInnerHeight(z);
+      const G4double x = slabHalfThickness(z);
+      slabCorners[4 * zEnd + 0] = G4ThreeVector(-x, yLow, z);
+      slabCorners[4 * zEnd + 1] = G4ThreeVector(x, yLow, z);
+      slabCorners[4 * zEnd + 2] = G4ThreeVector(-x, yHigh, z);
+      slabCorners[4 * zEnd + 3] = G4ThreeVector(x, yHigh, z);
+      slabCentreY += (yLow + yHigh) / 4;
+    }
+    for (G4ThreeVector& c : slabCorners) c.setY(c.y() - slabCentreY);
+
+    const G4String nameUnreadGas = "Unread Gas" + tag + (side < 0 ? "_slo" : "_shi");
+    G4VSolid* slab = new G4Trap("Unread Gas Slab", slabCorners);
+    G4VSolid* unreadGas = new G4SubtractionSolid(nameUnreadGas, slab, cathodeCut, nullptr,
+                                                 G4ThreeVector(0., -slabCentreY, 0.));
+    G4LogicalVolume* logicUnreadGas =
+        new G4LogicalVolume(unreadGas, materials_.Gas(), nameUnreadGas);
+    logicUnreadGas->SetVisAttributes(unreadGasVis);
+    G4ThreeVector slabPosition =
+        G4ThreeVector(Alz, 0., 0.) + *rotT13_raw * G4ThreeVector(0., slabCentreY, 0.);
+    assemblySegment->AddPlacedVolume(logicUnreadGas, slabPosition, rotT13_raw);
+  }
+
   // Transverse width of one segment, summed over the parts actually placed: the two
-  // gas banks, the central cathode between them, and the two haube walls outside.
-  // GLy1 is the G4Trap half-length spanning BOTH banks before the cathode cut, so a
-  // bank is GLy1 + CathSubstrX1; the lower bank keeps one Bthick more.
-  const G4double gasBankTop = mantleVoxels.GLy1[1][config_.n_wiresM] + CathSubstrX1;
-  const G4double gasBankBottom = gasBankTop + config_.Bthick;
+  // gas sections, the central cathode between them, and the two haube walls outside.
+  // GLy1 is the G4Trap half-length spanning BOTH gas sections before the cathode cut, so a
+  // gas section is GLy1 + CathSubstrX1; the lower gas section keeps one Bthick more.
+  const G4double gasSectionTop = mantleVoxels.GLy1[1][config_.n_wiresM] + CathSubstrX1;
+  const G4double gasSectionBottom = gasSectionTop + config_.Bthick;
   const G4double centralCathode = config_.Althick + 2 * config_.Bthick;
   const G4double haubeWalls = 2 * (config_.Althick + config_.Bthick);
-  G4double distY_seg = gasBankTop + gasBankBottom + centralCathode + haubeWalls;
+  G4double distY_seg = gasSectionTop + gasSectionBottom + centralCathode + haubeWalls;
 
   G4cout << "distY_seg (mm) = " << distY_seg * mm << G4endl;
 

@@ -24,11 +24,13 @@ class MantleVoxelGrid
   public:
     MantleVoxelGrid(G4int strip_count_half, G4int wire_count);
 
-    void Build(G4double dist_det,
+    /// wireStackDistance: distance from the sample to the front of wire layer 0, measured along
+    /// the segment's depth direction.
+    void Build(G4double wireStackDistance,
                G4double dtheta,
-               G4double xx1,
-               G4double ixx,
-               G4double izz,
+               G4double gasTrapHalfThicknessInner,
+               G4double gasTrapHalfThicknessStep,
+               G4double wireLayerDepth,
                G4RotationMatrix* rotTa,
                const G4ThreeVector& cut_top,
                const G4ThreeVector& cut_bottom,
@@ -60,6 +62,9 @@ class MantleVoxelGrid
     std::vector<std::vector<G4double>> GLy1;
     std::vector<std::vector<G4double>> GLy2;
     std::vector<std::vector<G4double>> GLz;
+    /// Height of the voxel's centre (half-way through its wire layer) above the segment's middle
+    /// plane, the plane through the sample perpendicular to the beam (for the right voxels, below).
+    std::vector<std::vector<G4double>> centreHeight;
 
   private:
     G4int strip_count_half_ = 0;

@@ -359,8 +359,8 @@ struct MantleConfig
 
   // Clearances
   G4double margin   = 10. * mm;   // cathode vs. gas wall, along the segment height
-  G4double marginz  = 3. * mm;    // cathode vs. gas wall, along the depth
   G4double margintb = 1.5 * mm;   // reserved for studies, not used
+  G4double gas_conv_gap = 1. * um; // gas and cathode vs. B4C lining
   G4double seg_dist = 0.4 * mm;   // gap between segments at their outer face
 };
 \end{lstlisting}
@@ -382,7 +382,7 @@ Lookup table rows & 49\,152 & 1\,425\,408 \\
 \end{center}
 
 The strip axis is split into two halves of 96 strips, one on each side of the segment
-centre, and the gas into two banks, one on each side of the central cathode. Each
+centre, and the gas into two gas sections, one on each side of the central cathode. Each
 \code{[strip][wire]} pair therefore has four logical volumes, one per quadrant (TL, TR, BL,
 BR; Section~\ref{sec:voxels}).
 
@@ -433,42 +433,45 @@ Trd3 & -- & gas box; only its dimensions are used, the gas is filled with voxels
 Trd4 & Cathode Substrate\_MA & Al cathode, half-thickness \code{Althick/2} \\
 Trd5, Trd6 & Converter Cathode\_MA\_P1/\_P0 & B$_4$C on the $+y$ (P1) and $-y$ (P0) cathode faces, half-thickness \code{Bthick/2} \\
 Shield Box & Shielding\_MA & natural B$_4$C, 5\,cm deep, behind the outer face \\
+Slab $-$ Cut & Unread Gas\_MA\_slo/\_shi & \code{G4SubtractionSolid}: Ar--CO$_2$ beyond strip 0
+(\_slo) and strip 191 (\_shi), not read out \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-The gas does not fill the housing. The gas box \code{Trd3} is never placed; only the gas
-voxels of Section~\ref{sec:voxels} are. Inside the housing, every point outside a voxel and
-outside the cathode is the world material, vacuum. The marked regions:
+The gas box \code{Trd3} is never placed. The gas is made of the voxels of
+Section~\ref{sec:voxels} and, beyond the outermost strips, of two unread gas slabs. Every other
+point inside the housing and outside the cathode is the world material, vacuum. Across the thickness, the voxels reach
+the B$_4$C lining up to \code{gas\_conv\_gap} $=1$\,\textmu m (gas section B; gas section T, one
+\code{Bthick} thinner, up to 2.1\,\textmu m) along the whole depth. Along the depth, the
+wire layers and the cathode reach the front and back lining up to the same 1\,\textmu m.
+The marked regions:
 \begin{itemize}[nosep]
-  \item[\ding{172}] Between each gas bank and the B$_4$C lining, along the thickness:
-  0.15\,mm at the inner face, growing to 2.0\,mm at the outer face. The voxels start
-  \code{Althick}/2 short of the lining, and their width grows with depth at half the rate of
-  the housing's (\code{ixx} $=(\code{xx2}-\code{xx1})/2/\code{n\_wiresM}$ per wire layer).
-  \item[\ding{173}] Behind wire 16: 1.6\,mm, because each wire layer is 0.1\,mm thinner than
-  its share of the depth (\code{izz}).
-  \item[\ding{174}] The cathode ends \code{marginz} $=3$\,mm before the haube at both depth
-  ends. The gas banks stop at the cathode faces over the whole depth, so where the cathode is
-  missing, the 0.3\,mm slab between the banks is vacuum.
-  \item[\ding{175}] Beyond strip 96: the strips cover $\pm45^\circ$ seen from the sample, but
-  the side walls lean out further, so the vacuum is about 50\,mm wide at the inner face and
-  90\,mm at the outer face.
-  \item[\ding{176}] The cathode ends \code{margin} $=10$\,mm before the haube along the
-  height, inside the vacuum of \ding{175}.
+  \item[\ding{172}] Beyond strip 96: the strips cover $\pm45.02^\circ$ seen from the sample
+  ($2\theta = 45^\circ$ to $135^\circ$), the active length CDT specifies (1600\,mm at the inner
+  face). The side walls lean out further, so a band 58\,mm wide at the inner face and 102\,mm
+  at the outer face holds no voxel. In the real detector this band is counting gas without
+  strips, so nothing that converts there is recorded. In the model the slabs
+  \code{Unread Gas\_MA\_slo} and \code{\_shi} fill it: Ar--CO$_2$ whose name lacks
+  \code{GasLayer}, so \code{SteppingAction} does not count what is deposited in it, and a
+  fragment from the side lining stops in it as in the real gas. A slab's face toward the strips
+  is the plane through the sample at $\code{n\_stripsM}/2\cdot\code{dthetaM}$, moved out by
+  \code{gas\_conv\_gap}; its other faces lie \code{gas\_conv\_gap} inside the lining.
+  \item[\ding{173}] The cathode ends \code{margin} $=10$\,mm before the haube along the
+  height, inside \ding{172}; the slabs are cut out \code{gas\_conv\_gap} around it.
 \end{itemize}
-Neighbouring strip voxels are also separated by vacuum slits up to 0.07\,mm wide, too thin to
-draw. All sizes were measured on the built geometry with
+Neighbouring strip voxels share their side faces, so no vacuum lies between them. All sizes were measured on the built geometry with
 \code{G4Navigator::LocateGlobalPointAndSetup}.
 
 The endcap cassette (Figure~\ref{fig:shells-endcap}, Section~\ref{sec:endcap}) has none of
 these regions:
 \begin{itemize}[nosep]
-  \item[\ding{177}] The cathode spans the whole cassette and ends on the B$_4$C lining of the
+  \item[\ding{174}] The cathode spans the whole cassette and ends on the B$_4$C lining of the
   front, back and side walls, with no gap.
-  \item[\ding{178}] The gas voxels fill the cassette. The only vacuum is in the 1\,\textmu m
+  \item[\ding{175}] The gas voxels fill the cassette. The only vacuum is in the 1\,\textmu m
   numerical clearances of \code{SumoConfig} (to the cathode, the lining and the neighbouring
   voxels), far thinner than the range of an alpha or a $^7$Li ion.
-  \item[\ding{179}] Neighbouring cassettes sit \code{cassette\_gap} $=1$\,\textmu m apart,
+  \item[\ding{176}] Neighbouring cassettes sit \code{cassette\_gap} $=1$\,\textmu m apart,
   each with its own cap walls.
 \end{itemize}
 The endcap has no shield. Its strips divide the depth and its wires the radial width; in the
@@ -480,7 +483,7 @@ Mantle, the wires divide the depth and the strips the height.
     \centering
     \includegraphics[width=0.92\linewidth]{mantle-nested-shells}
     \caption{Mantle segment. Left: cut perpendicular to the beam axis, through one strip.
-    Right: cut through gas bank T, parallel to the cathode.}
+    Right: cut through gas section T, parallel to the cathode.}
     \label{fig:shells-mantle}
   \end{subfigure}
 
@@ -492,9 +495,8 @@ Mantle, the wires divide the depth and the strips the height.
     at the middle wire. Right: cut through gas side P0, parallel to the cathode.}
     \label{fig:shells-endcap}
   \end{subfigure}
-  \caption{Layers of a Mantle segment and of an endcap cassette as built in Geant4. Hatched:
-  vacuum (world material) inside the housing. Not to scale: layer thicknesses and gaps are
-  exaggerated; the true sizes are in the text.}
+  \caption{Layers of a Mantle segment and of an endcap cassette as built in Geant4. Not to
+  scale: layer thicknesses and gaps are exaggerated; the true sizes are in the text.}
   \label{fig:shells}
 \end{figure}
 
@@ -530,12 +532,16 @@ Gy2 = By2 - Bthick / cos(theta_y);     Gx2 = Bx2 - Bthick / cos(theta_x);
 Gz  = Bz  - Bthick;
 \end{lstlisting}
 
-The cathode keeps clear of the gas walls by \code{margin} along the height and
-\code{marginz} along the depth:
+The cathode keeps clear of the gas walls by \code{margin} along the height. This is a
+modelling choice with no source: CDT's manual sketches the cathode's aluminium carrier
+reaching the ends of the segment. The cathode ends in the unread gas beyond strips 0 and 191,
+far from the outermost strips, so the value does not change what is detected. Along the depth
+it spans the gas up to \code{gas\_conv\_gap} from the front and back lining, like the wire
+layers:
 
 \begin{lstlisting}
 CathSubstrY1 = By1 - margin;   CathSubstrY2 = By2 - margin;
-CathSubstrZ  = Bz - marginz;
+CathSubstrZ  = Gz - gas_conv_gap;
 CathSubstrX1 = Althick / 2;    // half-thickness of the Al cathode
 CathConvX1   = Bthick / 2;     // half-thickness of each B4C coat
 \end{lstlisting}
@@ -566,7 +572,7 @@ strips, along the depth they follow the wire layers (Figure~\ref{fig:grid}).
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.95\linewidth]{jalousie-voxel-grid}
-  \caption{Gas voxels of one bank of a segment, seen from the side. Strips are numbered 0 to
+  \caption{Gas voxels of one gas section of a segment, seen from the side. Strips are numbered 0 to
   191 across the segment: from the centre outward, 96 to 191 in the L half and 95 down to 0
   in the R half; wires from the sample outward (0 to 15). The strip width subtends the
   constant angle \code{dthetaM} seen from the sample, so the voxels widen with depth and
@@ -588,7 +594,7 @@ logicTrdGLbottomleft [i][j]    // "GasLayer_MA_S<95+i>_W<j-1>_P0"
 logicTrdGLbottomright[i][j]    // "GasLayer_MA_S<96-i>_W<j-1>_P0"
 \end{lstlisting}
 
-T and B are the two gas banks on either side of the cathode (T on its $+y$ side in the
+T and B are the two gas sections on either side of the cathode (T on its $+y$ side in the
 segment frame); L and R are the halves of the strip axis (L at $z>0$, R at $z<0$). Each
 voxel's name carries its segment strip \code{S} (0 to 191, three digits), wire \code{W} (0
 to 15) and cathode side \code{P}, in the same scheme as the endcap voxels
@@ -597,28 +603,67 @@ $= 96-i$ give the strip number, here and for the lookup table.
 
 \subsection{Voxel shape}
 
-Each voxel is a \code{G4Trap}. Its depth is the gas depth divided into 16 layers, with a
-0.1\,mm allowance against overlaps:
+Each voxel is a \code{G4Trap}. Its depth is the gas depth, less \code{gas\_conv\_gap} at the
+front and back lining, divided into 16 equal layers:
 \[
-  \code{izz} = \frac{2\,\code{Gz}}{\code{n\_wiresM}} - 0.1\,\text{mm} \approx 15.80\,\text{mm}.
+  \code{wireLayerDepth} = \frac{2\,\code{Gz} - 2\,\code{gas\_conv\_gap}}{\code{n\_wiresM}}
+  \approx 15.90\,\text{mm}.
 \]
-The width along the strip axis is chosen so that every strip subtends the same angle
-$\Delta\theta = \code{dthetaM}$ seen from the sample, at the inner ($x_1$) and outer ($x_2$)
-face of the voxel:
+Along the strip axis, every strip subtends the same angle $\Delta\theta = \code{dthetaM}$ seen
+from the sample. Half-strip $i$ covers the angles $(i-1)\,\Delta\theta$ to $i\,\Delta\theta$ from
+the segment's middle plane, so at distance $D$ from the sample its edges lie at heights
+$D\tan((i-1)\,\Delta\theta)$ and $D\tan(i\,\Delta\theta)$. The front of wire layer 0 lies at
+\code{wireStackDistance} $=\code{dist\_det}+\code{Althick}+\code{Bthick}+\code{gas\_conv\_gap}$,
+behind the haube wall and its lining. \code{GLx1} and \code{GLx2} are the widths at the
+front ($x_1$) and back ($x_2$) face of the voxel, and \code{centreHeight} is the height of its
+centre, half-way through the layer (Figure~\ref{fig:voxel-shape}):
 
 \begin{lstlisting}
-GLx1[i][j] = (dist_det + (j - 1) * izz) * (tan(i * dtheta) - tan((i - 1) * dtheta));
-GLx2[i][j] = (dist_det +  j      * izz) * (tan(i * dtheta) - tan((i - 1) * dtheta));
-GLy1[i][j] = xx1 + (j - 1) * ixx;     // half-lengths across both gas banks
-GLy2[i][j] = xx1 +  j      * ixx;
+tanLow  = tan((i - 1) * dtheta);
+tanHigh = tan(i * dtheta);
+tanTilt = (tanLow + tanHigh) / 2;   // slope of the voxel's centre line
+frontDistance = wireStackDistance + (j - 1) * wireLayerDepth;
+GLx1[i][j] = frontDistance * (tanHigh - tanLow);
+GLx2[i][j] = (frontDistance + wireLayerDepth) * (tanHigh - tanLow);
+centreHeight[i][j] = (frontDistance + wireLayerDepth / 2) * tanTilt;
+// half-lengths across both gas sections
+GLy1[i][j] = gasTrapHalfThicknessInner + (j - 1) * gasTrapHalfThicknessStep;
+GLy2[i][j] = gasTrapHalfThicknessInner + j * gasTrapHalfThicknessStep;
 \end{lstlisting}
 
-Here \code{xx1} $= \code{Gx1} - 2\,\code{CathConvX1} - 3\,\code{CathSubstrX1}$ is the
-half-width at the inner face, and \code{ixx} its growth per wire layer. The trap is inclined by
-$\mp i\,\Delta\theta$ (left / right half) so that its sides point to the sample.
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{mantle-voxel-shape}
+  \caption{One gas voxel: half-strip $i$ in wire layer $j$ (T gas section). Left: cut parallel
+  to the cathode. The voxel lies between the planes through the sample at $(i-1)\,\Delta\theta$
+  and $i\,\Delta\theta$ from the segment's middle plane, so it shares its side faces with the
+  neighbouring strips. The line through the middles of its front and back faces passes through
+  the sample; the \code{G4Trap} is inclined along it. Right: cut across the thickness. The
+  \code{G4Trap} (dashed) spans both gas sections around its axis; the \code{G4Box} cutter
+  \code{Cut} removes the part up to the cathode's B$_4$C coating and leaves the T voxel. Not to
+  scale.}
+  \label{fig:voxel-shape}
+\end{figure}
 
-The trap first spans both gas banks. Subtracting a \code{G4Box} cutter placed at
-\code{T14t} or \code{T14b} leaves the part in the upper (T) or lower (B) bank. A voxel is
+The half-width at the front of wire 0, the one at the back of the last wire layer, and its
+growth per wire layer are
+\begin{align*}
+  \code{gasTrapHalfThicknessInner} &= \code{Gx1} + \code{liningSlope}\cdot\code{gas\_conv\_gap}\\
+    &\quad - \code{Althick} - 2\,\code{Bthick} - \code{gas\_conv\_gap},\\
+  \code{gasTrapHalfThicknessOuter} &= \code{Gx2} - \code{liningSlope}\cdot\code{gas\_conv\_gap}\\
+    &\quad - \code{Althick} - 2\,\code{Bthick} - \code{gas\_conv\_gap},\\
+  \code{gasTrapHalfThicknessStep} &= (\code{gasTrapHalfThicknessOuter}\\
+    &\quad - \code{gasTrapHalfThicknessInner}) / \code{n\_wiresM},
+\end{align*}
+with $\code{liningSlope} = (\code{Gx2} - \code{Gx1}) / (2\,\code{Gz})$: the side lining's inner
+surface runs from \code{Gx1} at the front lining to \code{Gx2} at the back one. The B voxels'
+outer face then lies \code{gas\_conv\_gap} from it at every depth. The trap is inclined by
+$\mp\arctan(\code{tanTilt})$ (left / right half), the slope of the line through the middles of
+its front and back faces. Both side faces then lie in planes through the sample, so
+neighbouring strips share a face, and strips 0 and 191 end at $\pm45.02^\circ$.
+
+The trap first spans both gas sections. Subtracting a \code{G4Box} cutter placed at
+\code{T14t} or \code{T14b} leaves the part in the upper (T) or lower (B) gas section. A voxel is
 therefore not \code{GLy} thick: a T voxel is $\code{GLy}+\code{CathSubstrX1}$, a B voxel
 another \code{Bthick} more.
 
@@ -662,8 +707,8 @@ assemblySegment->AddPlacedVolume(logicBShield,      Th,   rotT13_raw);  // shiel
 \end{lstlisting}
 
 Then all 6\,144 gas voxels are added, each at its own offset: \code{voxelXXM[j]} along the
-depth, $+\code{voxelYu}$ or $-\code{voxelYd}$ for the T or B bank, and
-$\pm\code{voxelZZM[i][j]}$ along the strips for the L or R half. Every transform handed to
+depth, $+\code{voxelYu}$ or $-\code{voxelYd}$ for the T or B gas section, and
+$\pm\code{centreHeight[i][j]}$ along the strips for the L or R half. Every transform handed to
 \code{AddPlacedVolume} is also stored in \code{localVoxels}, for the lookup table.
 
 \subsection{Angular step between segments}
@@ -737,7 +782,7 @@ shield/shield overlaps. A true 0.4\,mm gap at $-10^\circ$ tilt would need a pitc
 $1.27396^\circ$.
 \end{note}
 
-\code{distY\_seg} (the summed width of both gas banks, the cathode and the two haube walls)
+\code{distY\_seg} (the summed width of both gas sections, the cathode and the two haube walls)
 and \code{seg\_middle} are printed at start-up but do not enter the pitch.
 
 \subsection{Segments into a module}
