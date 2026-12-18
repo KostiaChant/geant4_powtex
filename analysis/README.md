@@ -185,10 +185,10 @@ have different voxel geometries.
 
 Run the complete analysis pipeline:
 ```bash
-./scripts/run_full_analysis.sh
+pixi run analysis
 ```
 
-This runs all steps automatically; the output files are written to `data/output/`.
+This builds `Powtex` if the code changed and runs `scripts/run_full_analysis.sh`, which runs all steps automatically. The output files are written to `data/output/`.
 
 ### Option 2: Manual Step-by-Step
 
@@ -336,7 +336,7 @@ d_spacing = λ / (2 * sin(twotheta/2))
 
 ## Dependencies
 
-- ROOT 6 (tested with ROOT 6.40, from the `cxx_geant4` environment)
+- ROOT 6 (tested with ROOT 6.40, from the pixi environment)
 - Geant4 output files
 - Header files in `../include/`:
   - `PowtexShared.hh` - Detector IDs, detector names, the voxel ID and the paths of Geant4's
@@ -348,7 +348,7 @@ d_spacing = λ / (2 * sin(twotheta/2))
 - `analysis/AnalysisHelpers.h` - the paths of the analysis outputs (`data/output/...`, repeated
   at the top of `scripts/run_full_analysis.sh`) and `OpenTreeOrExit()`, which opens an input tree
   or stops the macro with a message naming the macro to run first (ROOT-only, not used by Geant4)
-- For `plot_detections.ipynb`: Jupyter, `pandas`, `plotly` (add `nbconvert` if running it headless)
+- For `plot_detections.ipynb`: `pandas`, `plotly`, `ipykernel` and `nbconvert`, all in the pixi environment
 
 ---
 

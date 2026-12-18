@@ -6,7 +6,7 @@ build or run the simulation, except `ods_to_workbook_header.py`, which generates
 root:
 
 ```bash
-PY="mamba run -n cxx_geant4 python"
+PY="pixi run python"
 ```
 
 ## Scripts

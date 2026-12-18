@@ -36,7 +36,7 @@ Create the dump (about a second, no neutrons simulated; it holds every endcap si
 sector the macro builds), then run the check:
 
     POWTEX_DUMP_SOLIDS=data/intermediate_files/SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
-    mamba run -n cxx_geant4 python python_helper_scripts/check_wall_closure.py [--dump PATH]
+    pixi run python python_helper_scripts/check_wall_closure.py [--dump PATH]
 
 A warning is printed if the dump is older than ./Powtex, or ./Powtex is older than
 DetectorConfig.hh or SumoWorkbookData.hh. src/endcap/* is not

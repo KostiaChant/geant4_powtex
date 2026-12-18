@@ -39,6 +39,10 @@ data/output/
 __pycache__/
 *.pyc
 
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
 # Readme html for printing
 README.html
 

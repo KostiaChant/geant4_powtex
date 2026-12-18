@@ -1,25 +1,32 @@
 # POWTEX Simulation - Usage Guide
 
-## 1. Set Up Mamba Environment
+## 1. Set Up the pixi Environment
 
 ### Initial Setup
-Create the Geant4 environment from the provided configuration file:
+Install [pixi](https://pixi.sh) once:
 
 ```bash
-mamba env create -f cpp_environment.yml
+curl -fsSL https://pixi.sh/install.sh | sh
 ```
 
-This installs the minimal dependencies needed to build and run Powtex simulation on Linux:
-- Geant4 v11.3.2
-- ROOT framework
-- CMake build tools
-- Compiler tools for the local platform (e.g. gcc, g++, gfortran, etc)
-
-### Activate Environment
-Always activate this environment before building or running:
+Then create the environment from `pixi.toml` and `pixi.lock` in the project root:
 
 ```bash
-mamba activate cxx_geant4
+pixi install
+```
+
+This installs the dependencies needed to build and run the Powtex simulation and its analysis on Linux:
+- Geant4 v11.4.2
+- ROOT framework
+- CMake build tools
+- Compiler tools for the local platform (e.g. gcc, g++)
+- Python packages for the analysis notebook (numpy, pandas, plotly, nbconvert)
+
+### Use the Environment
+Run single commands with `pixi run <command>`, or open a shell in the environment before building or running:
+
+```bash
+pixi shell
 ```
 
 ## 2. Build the Code
@@ -28,14 +35,16 @@ Navigate to the project root and run the build script:
 
 ```bash
 cd /path/to/geant4_powtex
-./scripts/compile_Powtex_cmake.sh
+pixi run build
 ```
 
-This script will:
+This runs `scripts/compile_Powtex_cmake.sh`, which will:
 1. Clean the build directory
 2. Run CMake configuration
 3. Compile with make -j4
 4. Copy the executable `Powtex` to the project root if successful
+
+pixi skips the build while the sources and both executables are unchanged since the last build. To force a rebuild, run `./scripts/compile_Powtex_cmake.sh` inside `pixi shell`.
 
 **Output:** Executable file `./Powtex` (and a copy in `./build/`)
 **Note:** The relative path is important when specifying the input file. The instructions below assume execution of the binary from the project root using `./Powtex` or `./build/Powtex`.
@@ -121,10 +130,10 @@ Mantle modules and endcap sectors are counted from 0, and `count` 0 means the wh
 Automate the complete simulation and analysis workflow:
 
 ```bash
-./scripts/run_full_analysis.sh
+pixi run analysis
 ```
 
-This executes the following steps in sequence:
+This builds `Powtex` first if the code changed, then runs `scripts/run_full_analysis.sh`, which executes the following steps in sequence:
 1. **Simulation** - Runs Geant4 with the `run.mac`
 2. **ROOT tree creation** - Converts raw output to ROOT format
 3. **Lookup table generation** - Builds voxel position table for TOF correction
@@ -198,8 +207,8 @@ This transformation is applied to both position and direction vectors.
 | Issue | Solution |
 |-------|----------|
 | `Powtex` command not found | Run from project root: `./Powtex` or full path: `./build/Powtex` |
-| G4 environment variables missing | Activate environment: `mamba activate cxx_geant4` |
-| ROOT not found | Already included in environment; ensure mamba env is activated |
-| Compilation fails | Clean rebuild: `rm -rf build/* && ./scripts/compile_Powtex_cmake.sh` |
+| G4 environment variables missing | Run in the pixi environment: `pixi shell` or `pixi run <command>` |
+| ROOT not found | Already included in the environment; run in `pixi shell` |
+| Compilation fails | Clean rebuild: `rm -rf build/* && pixi run build` |
 | Visualization gets stuck | Use `noutascii_reduced.dat` (100 events) instead of full dataset |
 
