@@ -328,10 +328,9 @@ d_spacing = λ / (2 * sin(twotheta/2))
   report; the `_c` quantities therefore show the resolution the voxel size allows
 - Mantle (`/powtex/detector/enableMantle`) and the frontal and rear endcaps
   (`/powtex/detector/enableEndcap`) can each be enabled or disabled independently in the
-  macro. The analysis pipeline handles every combination gracefully —
-  a disabled detector's lookup table is skipped rather than failing, and its
-  events are simply absent from `powtex_new`/the CSV. The one case that isn't meaningfully
-  supported is all three disabled at once, since there is then nothing to simulate.
+  macro. The analysis pipeline handles every combination gracefully — a disabled detector's 
+  lookup table is skipped rather than failing. The one case that isn't meaningfully supported is
+  all three disabled at once, since there is then nothing to simulate.
 
 ---
 
