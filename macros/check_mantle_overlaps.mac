@@ -1,6 +1,6 @@
 # Mantle overlap baseline macro (Step A).
 # Set n_stripsM to ~4 in include/DetectorConfig.hh before compiling; the full strip count
-# never finishes (see src/mantle/CLAUDE.md).
+# never finishes.
 # Run as: ./Powtex macros/check_mantle_overlaps.mac 2>&1 | tee /tmp/mantle_overlap.log
 
 /run/verbose 0
