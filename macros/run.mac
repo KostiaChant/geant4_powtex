@@ -6,16 +6,18 @@
 /control/verbose 0
 /material/verbose 0
 /process/em/verbose 0
+
+# Full detector: without /powtex/detector/ commands, /run/initialize builds the defaults
+# in DetectorConfig.hh (all 29 Mantle modules, all 24 sectors of both endcaps).
+# For a quick run, add  /control/execute macros/debug_window.mac  before /run/initialize.
+/run/initialize
+
 /process/list
 # The StepFunction parameters below affect only electrons and positrons
 /process/eLoss/StepFunction 0.1 0.001 um
 
 # Default primary input file (used when no command-line override is provided)
 /powtex/source/inputFile data/input/VitessDataPOWTEX/isotrop_reduced.dat
-
-# Optional SUMO endcap detectors (frontal | rear | both | none).
-# Uncomment to build them; forces a geometry rebuild before beamOn.
-#/powtex/detector/enableEndcap both
 
 # One event is one neutron; a bare beamOn simulates every neutron of the input file.
 /run/beamOn

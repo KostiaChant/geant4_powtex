@@ -20,8 +20,11 @@
 
 // geant4 includes
 //
+#include "G4UIcommand.hh"
+#include "G4UIcommandStatus.hh"
 #include "G4UIdirectory.hh"
 #include "G4UImanager.hh"
+#include "G4StateManager.hh"
 #include "G4UIExecutive.hh"
 
 #include "Randomize.hh"
@@ -32,6 +35,51 @@
 #include "G4VGraphicsSystem.hh"
 
 namespace {
+// How to build the detector; printed when an interactive session starts with no detector
+// built and when /run/beamOn comes before /run/initialize.
+const char* const kBuildDetectorHint =
+    "Choose the parts to build with /powtex/detector/enableMantle, enableEndcap,\n"
+    "mantleModules and endcapSectors, then type /run/initialize.";
+
+// G4RunManager whose /run/beamOn fails the command when there is nothing to simulate:
+// before /run/initialize (it explains how to build the detector) and when the Mantle and
+// both endcaps are disabled. A batch macro stops there (exit 1), an interactive session
+// continues.
+class PowtexRunManager : public G4RunManager
+{
+  public:
+    G4bool ConfirmBeamOnCondition() override
+    {
+      if (!initializedAtLeastOnce) {
+        G4ExceptionDescription msg;
+        msg << "ERROR: the detector is not built yet. " << kBuildDetectorHint
+            << "\nThen give /run/beamOn again.";
+        return FailBeamOn(msg);
+      }
+
+      if (!static_cast<const PowtexConstruction*>(userDetector)->BuildsAnyPart()) {
+        G4ExceptionDescription msg;
+        msg << "ERROR: the detector is empty (Mantle and both endcaps disabled), so no"
+            << " simulation will run.\nInitialize a non-empty detector: in a new session,"
+            << " enable at least one part with\n/powtex/detector/enableMantle or"
+            << " enableEndcap before /run/initialize.";
+        return FailBeamOn(msg);
+      }
+
+      return G4RunManager::ConfirmBeamOnCondition();
+    }
+
+  private:
+    // Prints msg and marks /run/beamOn as failed; returns false (do not start the run).
+    static G4bool FailBeamOn(G4ExceptionDescription& msg)
+    {
+      if (G4UIcommand* beamOn = G4UImanager::GetUIpointer()->FindCommand("/run/beamOn")) {
+        beamOn->CommandFailed(fIllegalApplicationState, msg);
+      }
+      return false;
+    }
+};
+
 void PrintUsage(const char* executableName) {
   G4cout << "Usage:\n"
          << "  " << executableName << " [macroFile] [inputDataFile] [-i] [--gui|--cli]\n"
@@ -231,7 +279,7 @@ int main(int argc,char** argv) {
 
   // Run manager
   //------------
-  G4RunManager * theRunManager = new G4RunManager;
+  G4RunManager * theRunManager = new PowtexRunManager;
   
 
   // UserInitialization classes
@@ -262,12 +310,9 @@ int main(int argc,char** argv) {
   G4VisManager* theVisManager = new G4VisExecutive;
   theVisManager->Initialize();
 
-   
-  // Initialize G4 kernel 
-  // comment this line if you use the exdrm physics list
 
- theRunManager->Initialize();
-  
+  // The G4 kernel is initialized by /run/initialize in the macro, after the
+  // /powtex/detector/ commands have chosen which parts of the detector are built.
 
   // get the pointer to the User Interface manager
   // want to be in the PreInit state of the kernel, irina
@@ -329,6 +374,11 @@ int main(int argc,char** argv) {
                << " Skipping visualization macro auto-load."
                << G4endl;
       }
+    }
+
+    // No macro or vis macro has built the detector (e.g. no vis macro found).
+    if (G4StateManager::GetStateManager()->GetCurrentState() == G4State_PreInit) {
+      G4cout << "The detector is not built yet. " << kBuildDetectorHint << G4endl;
     }
 
     G4cout << "\nType 'exit' to end the program.\n";

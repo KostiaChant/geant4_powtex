@@ -32,8 +32,8 @@ same way in the C++ and in step 1. They do not check the B4C lining against the 
 behind it, an error that moves a cap and the wall ends by the same amount, or an endcap
 side missing from the dump altogether.
 
-Create the dump (about a second, no neutrons simulated; it holds every endcap side enabled
-in DetectorConfig.hh), then run the check:
+Create the dump (about a second, no neutrons simulated; it holds every endcap side and
+sector the macro builds), then run the check:
 
     POWTEX_DUMP_SOLIDS=data/intermediate_files/SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
     mamba run -n cxx_geant4 python python_helper_scripts/check_wall_closure.py [--dump PATH]

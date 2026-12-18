@@ -7,6 +7,9 @@
 
 /powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
 /powtex/detector/enableEndcap both
+# Parts of the detector to build for the debugging which does not require the full detector.
+/control/execute macros/debug_window.mac
+/run/initialize
 
 # One event is one neutron; a bare beamOn simulates every neutron of the input file.
 /run/beamOn

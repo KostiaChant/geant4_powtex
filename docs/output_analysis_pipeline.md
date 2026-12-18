@@ -10,6 +10,7 @@ flowchart TB
 
   subgraph USER_SIM["Project-specific simulation code (this repository)"]
     MAIN["Powtex.cc"]
+    RM["PowtexRunManager\n(G4RunManager subclass)"]
     DET["PowtexConstruction + MantleDetectorBuilder"]
     STEP["SteppingAction"]
     EVA["EventAction\none line per detected neutron"]
@@ -20,7 +21,6 @@ flowchart TB
   end
 
   subgraph G4["Geant4 default package components"]
-    RM["G4RunManager"]
     PHYS["QGSP_BERT_HP"]
     KERNEL["Geant4 event/track stepping kernel"]
   end
@@ -104,8 +104,8 @@ flowchart TB
   classDef cfg fill:#ececec,stroke:#5a5a5a,color:#202020,stroke-width:1.5px;
   classDef jupyter fill:#e6b8ff,stroke:#8b5fad,color:#2a1a3a,stroke-width:1.5px;
 
-  class MAIN,DET,STEP,EVA,PGA,PG,PGM,SRC,S1,S2,S3,S4,BATCH user;
-  class RM,PHYS,KERNEL g4;
+  class MAIN,RM,DET,STEP,EVA,PGA,PG,PGM,SRC,S1,S2,S3,S4,BATCH user;
+  class PHYS,KERNEL g4;
   class HITTXT,LOOKUPTXT,SUMOLOOKUPTXT,ROOT1_OUT,ROOT2_OUT,ROOT3_OUT,CSV_OUT data;
   class CLI,MODE,MAC cfg;
   class S5 jupyter;

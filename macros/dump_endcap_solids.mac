@@ -3,10 +3,14 @@
 #
 #   POWTEX_DUMP_SOLIDS=data/intermediate_files/SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
 #
-# Powtex.cc builds the geometry before running this macro, so the dump is written at
-# startup and holds every endcap side enabled in DetectorConfig.hh. Do not add
-# /powtex/detector/enableEndcap here: choose the sides in DetectorConfig.hh instead.
+# The dump is written by /run/initialize and holds every endcap sector built. Builds the
+# debug window of macros/debug_window.mac, so the lookup tables written next to the dump
+# match a run of any macro that uses it.
 /run/verbose 0
 /event/verbose 0
 /control/verbose 0
 /process/em/verbose 0
+
+# Parts of the detector to build for the debugging which does not require the full detector.
+/control/execute macros/debug_window.mac
+/run/initialize

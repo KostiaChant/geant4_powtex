@@ -25,9 +25,7 @@ using Side = EndcapDetectorBuilder::Side;
 
 EventAction::EventAction(const PowtexConstruction& construction)
     : fno_segments(construction.GetNoSegments()),
-      fmodule_first(construction.GetMantleModuleFirst()),
-      fsector_first_frontal(construction.GetEndcapSectorFirst(Side::kFrontal)),
-      fsector_first_rear(construction.GetEndcapSectorFirst(Side::kRear)),
+      fConstruction(construction),
       fMessenger(std::make_unique<EventActionMessenger>(this))
 {}
 
@@ -133,7 +131,7 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
     // each recursion, so (imp_no - 1) % (fno_segments + 1) runs 1..fno_segments for
     // the segments. The counter is local to the build, so add module_first
     // to get the absolute sector.
-    sector = (imp_no - 1) / (fno_segments + 1) + fmodule_first;
+    sector = (imp_no - 1) / (fno_segments + 1) + fConstruction.GetMantleModuleFirst();
     cassette = (imp_no - 1) % (fno_segments + 1) - 1;
   } else if (is_frontal_endcap || is_rear_endcap) {  // SUMO endcap
     detector = is_frontal_endcap ? PowtexDetectorIds::kEndcapFrontal
@@ -145,7 +143,8 @@ void EventAction::WriteDetection(const G4VPhysicalVolume* volume,
     // add the side's first slot to get the absolute 0-based sector.
     type = field("T");      // type 1..5 of the SUMO module
     cassette = field("C");  // cassette index (0-based)
-    sector = imp_no - 1 + (is_rear_endcap ? fsector_first_rear : fsector_first_frontal);
+    sector = imp_no - 1 + fConstruction.GetEndcapSectorFirst(is_rear_endcap ? Side::kRear
+                                                                            : Side::kFrontal);
   }
   const long long id =
       PowtexDetectorIds::VoxelId(detector, type, sector, cassette, plane, strip, wire);

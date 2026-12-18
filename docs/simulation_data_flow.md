@@ -4,6 +4,7 @@
 flowchart LR
   subgraph USER["Project-specific code in this repository"]
     MAIN["Powtex.cc\\nmain()"]
+    RM["PowtexRunManager (Powtex.cc)\\nG4RunManager subclass\\nrefuses beamOn without a detector"]
     CFG["DetectorConfig.hh\\nPowtexDetectorConfig"]
     PC["PowtexConstruction\\nConstruct()"]
     PDM["PowtexDetectorMessenger\\nSetNewValue()"]
@@ -22,7 +23,7 @@ flowchart LR
     PG["PrimaryGenerator\\nGeneratePrimaryVertex()\\none neutron per event"]
     PGM["PrimaryGeneratorMessenger\\nSetNewValue()"]
     CLI["Command line args\\n--input-file/-f PATH\\n--gui | --cli | -i"]
-    MAC["Macro commands\\n/powtex/source/inputFile PATH\\n/powtex/detector/enableEndcap"]
+    MAC["Macro commands\\n/powtex/source/inputFile PATH\\n/powtex/detector/... (before /run/initialize)"]
     SA["SteppingAction\\nUserSteppingAction()"]
     EA["EventAction\\nAddGasStep(), EndOfEventAction()"]
     RA["RunAction\\nEndOfRunAction()"]
@@ -34,7 +35,6 @@ flowchart LR
   end
 
   subgraph G4["Geant4 default framework/package components"]
-    RM["G4RunManager"]
     PHYS["QGSP_BERT_HP\\nstandard Geant4 physics list"]
     API_DET["G4VUserDetectorConstruction API"]
     API_GEN["G4VUserPrimaryGeneratorAction API"]
@@ -91,9 +91,9 @@ flowchart LR
   UIEXEC --> UI
   UI --> MAC
   MAC -->|inputFile command| PGM
-  MAC -->|enableEndcap command| PDM
+  MAC -->|detector commands| PDM
   PGM -->|SetInputFilePath| PG
-  PDM -->|SetEndcapsEnabled, rebuild at next beamOn| PC
+  PDM -->|parts and windows to build| PC
   PG -.owns.-> PGM
   PC -.owns.-> PDM
   IN --> PG
@@ -118,9 +118,9 @@ flowchart LR
   classDef cfg fill:#ececec,stroke:#5a5a5a,color:#202020,stroke-width:1.5px;
   classDef data fill:#fff7cc,stroke:#b89b00,color:#3a3000,stroke-width:1.5px;
 
-  class MAIN,PC,PDM,PMC,MDB,JVG,LTW,EDB,SWC,SVG,DUG,PGA,PG,PGM,SA,EA,RA,GEN,ANA user;
+  class MAIN,RM,PC,PDM,PMC,MDB,JVG,LTW,EDB,SWC,SVG,DUG,PGA,PG,PGM,SA,EA,RA,GEN,ANA user;
   class IN,OUT1,OUT2,OUT3,ODS data;
-  class RM,PHYS,API_DET,API_GEN,API_STEP,API_EVT,API_RUN,EVT,MAT,UI g4;
+  class PHYS,API_DET,API_GEN,API_STEP,API_EVT,API_RUN,EVT,MAT,UI g4;
   class UIEXEC g4;
   class CLI,MAC,CFG,SWD cfg;
 ```
@@ -134,8 +134,8 @@ Legend:
 - One event is one neutron. Runs continue through the input file; a bare `/run/beamOn` simulates all neutrons not yet simulated, and the alias `{nNeutrons}` holds the file's neutron count. RunAction reports which neutrons each run simulated.
 - SteppingAction passes every step of an alpha or 7Li in a gas voxel to EventAction, which sums the energy deposit per voxel and, at the end of the event, writes one line for the voxel with the largest deposit.
 - Interactive session selection: --gui forces Qt UI, --cli forces terminal UI, -i enables interactive mode.
-- PowtexConstruction delegates to PowtexMaterialsCatalog for materials, to MantleDetectorBuilder for the Mantle and to one EndcapDetectorBuilder per enabled endcap side (`enable_*` flags in `DetectorConfig.hh`).
-- `Powtex.cc` builds the geometry (`G4RunManager::Initialize()`) before running the macro, so both lookup tables are written even by a macro without `/run/beamOn`. `/powtex/detector/enableEndcap` therefore triggers a full geometry rebuild at the next `/run/beamOn`.
+- PowtexConstruction delegates to PowtexMaterialsCatalog for materials, to MantleDetectorBuilder for the Mantle and to one EndcapDetectorBuilder per enabled endcap side (`enable_*` flags of `PowtexDetectorConfig`, set by `/powtex/detector/enableMantle` and `enableEndcap`).
+- The macro builds the geometry with `/run/initialize`, so both lookup tables are written even by a macro without `/run/beamOn`. The `/powtex/detector/` commands before it choose the parts and the Mantle module and endcap sector windows; without them the full detector in `DetectorConfig.hh` is built.
 - `SumoLookupTablePowtex.txt` is written only when an endcap is enabled; both endcap sides append to it.
 - `Powtex.cc` exits with code 1 ("Output directory not found") if `data/intermediate_files/` is missing, before deleting anything; otherwise it deletes the three output files at start-up.
 - `SumoWorkbookData.hh` is regenerated only by running `ods_to_workbook_header.py` by hand; the build never reads the workbook.

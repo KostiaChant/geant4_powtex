@@ -163,12 +163,13 @@ To build a full endcap from the reference sector, which holds one SUMO module of
 
 These shared `(phi tiling) × (forward/backward)` transforms are the only placement, set by
 `phi_start` / `phi_step` / `n_sectors` in `SumoConfig` (`include/DetectorConfig.hh`).
-`n_sectors` is the full ring (24 in production; the checked-in default is smaller for quick
-checks).
+`n_sectors` is the full ring of 24 sectors.
 
 Each endcap can build a part of the ring: `sector_first_frontal` / `sector_count_frontal`
 and `sector_first_rear` / `sector_count_rear` select the slots
-`[first, first + count)`, with `count = 0` meaning all. Every built sector sits where it would
+`[first, first + count)`, with `count = 0` meaning all. A macro sets them before
+`/run/initialize` with `/powtex/detector/endcapSectors frontal|rear|both <first> <count>`
+(`macros/debug_window.mac` builds sectors 0–1 for quick runs). Every built sector sits where it would
 in the full ring and keeps its absolute sector number in the lookup table, so leaving
 sectors out needs no new overlap or wall checks.
 

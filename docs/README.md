@@ -8,7 +8,7 @@ This folder contains architecture diagrams and geometry notes for the POWTEX Gea
 - Purpose: User-friendly overview of simulation control flow and data flow.
 - Focus: How main setup, detector construction (Mantle and both endcaps), primary generation, messenger command routing, and output files connect.
 - Primary-generation note: Includes both command-line input-file setup and macro command routing via messenger.
-- Detector note: Shows the `/powtex/detector/enableEndcap` macro command and the three output files (hits, Mantle lookup table, endcap lookup table).
+- Detector note: Shows the `/powtex/detector/` macro commands (parts and sector windows to build) and the three output files (hits, Mantle lookup table, endcap lookup table).
 - UI note: Shows interactive session selection flags (--gui/--cli/-i) feeding into the Geant4 UI session.
 
 2. class_hierarchy_architecture_UML.md

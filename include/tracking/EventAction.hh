@@ -68,15 +68,10 @@ private:
 
   // Number of segments per module in Mantle
   int fno_segments;
-  // First ring module the Mantle builds (MantleConfig::module_first). The imprint
-  // counter is local to the build, running from 1 however narrow the window is, so the
-  // absolute 0-based Mantle sector is the decoded module index plus this.
-  int fmodule_first;
-  // First ring slot each endcap builds (SumoConfig::sector_first_frontal / _rear).
-  // G4AssemblyVolume's imprint counter is per-assembly and therefore local to one side,
-  // running 1..sector_count_, so the absolute 0-based sector is imprint - 1 + first.
-  int fsector_first_frontal;
-  int fsector_first_rear;
+  // Source of the first Mantle module and first endcap sector that are built. They are
+  // read when a line is written, because the /powtex/detector/ commands set them after
+  // this action is created.
+  const PowtexConstruction& fConstruction;
 
   std::unique_ptr<EventActionMessenger> fMessenger;
   G4int fDetectedToDraw = 0;

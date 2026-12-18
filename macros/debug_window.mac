@@ -1,0 +1,7 @@
+# Debug window: Mantle modules 0-1 and phi sectors 0-1 of both endcaps, for quick runs.
+#
+# Shared by run_interactive.mac, run_endcap_test.mac, vis.mac, vis_qt_single.mac and
+# dump_endcap_solids.mac with   /control/execute macros/debug_window.mac
+# Give it before /run/initialize. Without it, DetectorConfig.hh builds the full detector.
+/powtex/detector/mantleModules 0 2
+/powtex/detector/endcapSectors both 0 2

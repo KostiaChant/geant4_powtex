@@ -45,8 +45,7 @@ EndcapDetectorBuilder::EndcapDetectorBuilder(const SumoConfig& config,
   }
   if (sector_count_ == 0) sector_count_ = config_.n_sectors;  // 0 = all (see SumoConfig)
 
-  if (sector_first_ < 0 || sector_count_ < 0 ||
-      sector_first_ + sector_count_ > config_.n_sectors) {
+  if (!WindowFitsRing(sector_first_, sector_count_, config_.n_sectors)) {
     G4ExceptionDescription msg;
     msg << "Endcap sector window [" << sector_first_ << ", "
         << sector_first_ + sector_count_ << ") does not fit the " << config_.n_sectors

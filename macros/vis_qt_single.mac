@@ -1,6 +1,10 @@
 # x-axis: red, y-axis: green, z-axis: blue
 # Single-scene visualization macro for Qt GUI interaction
 
+# Parts of the detector to build for the debugging which does not require the full detector.
+/control/execute macros/debug_window.mac
+/run/initialize
+
 # Default primary input file (used for visualization)
 /powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
 

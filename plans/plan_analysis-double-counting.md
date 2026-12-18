@@ -425,8 +425,6 @@ Proposed answers to the open questions:
 Update:
 
 - `README.md` (lines 47, 362, 398-400) and `analysis/README.md` (lines 134-135, 327);
-- `CLAUDE.md`: the output-file table, and the `SteppingAction` paragraph under "Volume Naming and
-  SteppingAction Parsing" ("only records the step when … `fGeomBoundary`");
 - `macros/create_images/README.md:25` ("Each macro fires one event");
 - the header comments of `isotrop_some.dat` and `isotrop_24.dat` ("PrimaryGenerator reads the
   WHOLE file in ONE event");

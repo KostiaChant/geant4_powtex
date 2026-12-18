@@ -1,5 +1,9 @@
 # x-axis: red, y-axis: green, z-axis:blue
 
+# Parts of the detector to build for the debugging which does not require the full detector.
+/control/execute macros/debug_window.mac
+/run/initialize
+
 # Show only neutron trajectories in all viewers
 # /vis/filtering/trajectories/create/particleFilter
 # /vis/filtering/trajectories/particleFilter-0/reset true

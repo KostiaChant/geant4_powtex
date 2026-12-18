@@ -133,9 +133,9 @@ Headers are in \file{include/}, sources in \file{src/}, both with the same subfo
 \toprule
 \normalfont\bfseries File & \bfseries Purpose \\
 \midrule
-Powtex.cc & Entry point: checks the output folder, deletes old output files, sets up \code{G4RunManager} \\
+Powtex.cc & Entry point: checks the output folder, deletes old output files, sets up the run manager (\code{PowtexRunManager}, a \code{G4RunManager}) \\
 PowtexConstruction.hh/cc & Top-level construction; creates the world and calls the builders \\
-PowtexDetectorMessenger.hh/cc & Macro command \code{/powtex/detector/enableEndcap} \\
+PowtexDetectorMessenger.hh/cc & Macro commands \code{/powtex/detector/\ldots}: parts and windows to build \\
 PowtexMaterialsCatalog.hh/cc & All detector materials \\
 DetectorConfig.hh & Geometry parameters (structs) \\
 PowtexShared.hh & Detector IDs, volume-name tags, output file paths, voxel ID; plain C++, also
@@ -164,10 +164,12 @@ tracking/NeutronEventInformation.hh & Links a Geant4 event to the corresponding 
 \code{main()} in \file{Powtex.cc} first checks that \file{data/intermediate\_files/}
 exists (it exits with an error otherwise), deletes the hit file and both lookup tables, and
 registers the detector construction, the physics list (\code{QGSP\_BERT\_HP}) and the user
-actions. It then calls \code{G4RunManager::Initialize()}, which runs
-\code{PowtexConstruction::Construct()}, \emph{before} the macro is executed
-(Figure~\ref{fig:flow}). Any macro, even one without \code{/run/beamOn}, therefore writes
-both lookup tables.
+actions. Then it runs the macro. The \code{/powtex/detector/} commands at its start choose
+the parts of the detector to build (Section~\ref{sec:changing}), and \code{/run/initialize}
+then calls \code{G4RunManager::Initialize()}, which runs
+\code{PowtexConstruction::Construct()} (Figure~\ref{fig:flow}). Any macro with
+\code{/run/initialize}, even one without \code{/run/beamOn}, therefore writes both lookup
+tables.
 
 \begin{figure}[!htbp]
   \centering
@@ -178,7 +180,7 @@ both lookup tables.
 \end{figure}
 
 \code{Construct()} deletes the lookup tables again, because the writer appends and the
-geometry can be rebuilt during a session (after \code{/powtex/detector/enableEndcap}). It
+geometry can be rebuilt during a session (\code{/run/reinitializeGeometry}). It
 also deletes the optional solid dump named by \code{POWTEX\_DUMP\_SOLIDS}. It builds the
 materials, a world box of $10\times10\times10$\,m$^3$ vacuum (\code{G4Box} half-lengths
 5\,m), and then calls \code{Construct(logicWorld)} on each enabled builder.
@@ -190,10 +192,10 @@ Figure~\ref{fig:classes} shows the classes and how they relate.
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.92\linewidth]{class-hierarchy}
-  \caption{Classes of the geometry and of the run-time actions. Filled diamond:
-  ownership; hollow triangle: inheritance; dashed arrow: use. \code{EventAction}
-  reads the number of segments and the module and sector window starts from
-  \code{PowtexConstruction} when it is created.}
+  \caption{Classes of the geometry, of the run-time actions and the run manager. Filled
+  diamond: ownership; hollow triangle: inheritance; dashed arrow: use. \code{EventAction}
+  reads the number of segments from \code{PowtexConstruction} when it is created, and the
+  mantle module and endcap sector window starts each time it writes a line.}
   \label{fig:classes}
 \end{figure}
 
@@ -302,10 +304,11 @@ nconv_mat_ = natB4C;
 % ====================================================================
 \section{Configuration (\texttt{DetectorConfig.hh})}
 
-All geometry parameters are members of plain structs with default values. There is no
-configuration file read at run time: edit the header and rebuild with
-\file{./scripts/compile\_Powtex\_cmake.sh}. The only geometry switch available from a macro
-is \code{/powtex/detector/enableEndcap frontal|rear|both|none}.
+All geometry parameters are members of plain structs with default values, which build the
+full detector. To change a parameter, edit the header and rebuild with
+\file{./scripts/compile\_Powtex\_cmake.sh}. Which parts are built is chosen in the macro
+instead: four \code{/powtex/detector/} commands switch the Mantle and the endcaps on or off
+and set the Mantle module and endcap sector windows (Section~\ref{sec:changing}).
 
 \begin{center}
 \small
@@ -342,7 +345,7 @@ struct MantleConfig
 
   // Segment and module counts
   G4int nM          = 8;      // segments per module
-  G4int no_modulesM = 1;      // modules in the FULL ring: 29 per the IDF
+  G4int no_modulesM = 29;     // modules in the FULL ring, as in the IDF
   G4int n_stripsM   = 192;    // strips per segment (96 + 96)
   G4int n_wiresM    = 16;     // wire layers per segment
 
@@ -361,13 +364,6 @@ struct MantleConfig
   G4double seg_dist = 0.4 * mm;   // gap between segments at their outer face
 };
 \end{lstlisting}
-
-\begin{note}[Checked-in values]
-The header in the repository may build less than the full detector for faster debugging;
-at the time of writing \code{no\_modulesM = 1} and \code{n\_sectors = 2}. The numbers in
-this document refer to the full detector (29 modules, 24 sectors per endcap) unless stated
-otherwise. Check the header before quoting numbers from a run.
-\end{note}
 
 \subsection{Mantle numbers}
 
@@ -393,11 +389,12 @@ BR; Section~\ref{sec:voxels}).
 \subsection{Building part of the ring}
 
 \code{no\_modulesM} is the number of modules in the \emph{full} ring around the beam axis.
-To build only part of it, set \code{module\_first} and \code{module\_count}. Every module
-that is built sits exactly where it would in the full ring, and the lookup table and
-\file{myfile\_info.txt} keep the absolute module numbers. The builder stops with a fatal
-error if the window does not fit into the ring. The endcaps have the same mechanism for
-their sectors (\code{sector\_first\_*}, \code{sector\_count\_*}).
+To build only part of it, give \code{/powtex/detector/mantleModules <first> <count>} in the
+macro before \code{/run/initialize} (Section~\ref{sec:changing}). Every module that is built
+sits exactly where it would in the full ring, and the lookup table and
+\file{myfile\_info.txt} keep the absolute module numbers. A window that does not fit into
+the ring is refused, and the macro stops. The endcaps have the same mechanism for their
+sectors (\code{/powtex/detector/endcapSectors}).
 
 % ====================================================================
 \section{Mantle segment: nested trapezoids}
@@ -1000,7 +997,7 @@ wire; \file{docs/voxel\_numbering.md}), with the cathode side as \code{plane}. T
 imprint number (Section~\ref{sec:pitch}); both start at 0:
 
 \begin{lstlisting}
-sector = (imp_no - 1) / (fno_segments + 1) + fmodule_first;
+sector = (imp_no - 1) / (fno_segments + 1) + fConstruction.GetMantleModuleFirst();
 cassette = (imp_no - 1) % (fno_segments + 1) - 1;
 \end{lstlisting}
 
@@ -1096,10 +1093,30 @@ if (fTrack->GetCurrentStepNumber() > 500)
 
 % ====================================================================
 \section{Changing the detector}
+\label{sec:changing}
 
-All geometry changes are made in \file{DetectorConfig.hh}, except switching the endcaps on
-or off, which a macro can also do. Rebuild with \file{./scripts/compile\_Powtex\_cmake.sh}
-after every edit; until then the old geometry is used.
+Geometry changes are made in \file{DetectorConfig.hh}. Rebuild with
+\file{./scripts/compile\_Powtex\_cmake.sh} after every edit; until then the old geometry is
+used. Which parts are built is chosen in the macro, before \code{/run/initialize}, and needs
+no rebuild:
+\begin{lstlisting}[style=plain]
+/powtex/detector/enableMantle   true       # true | false
+/powtex/detector/enableEndcap   both       # frontal | rear | both | none
+/powtex/detector/mantleModules  0 2        # <first> <count>
+/powtex/detector/endcapSectors  both 0 2   # frontal|rear|both <first> <count>
+/run/initialize
+\end{lstlisting}
+Mantle modules and endcap sectors are counted from 0, and \code{count} 0 means the whole
+ring, so it needs \code{first} 0. A window that does not fit the ring is refused, and the
+macro stops; after \code{/run/initialize} Geant4 refuses all four commands. Without them,
+the defaults in \file{DetectorConfig.hh} are built, which give the full detector.
+\file{macros/run.mac} builds the full detector. \file{vis.mac}, \file{vis\_qt\_single.mac},
+\file{run\_interactive.mac}, \file{run\_endcap\_test.mac} and \file{dump\_endcap\_solids.mac}
+build the part shown above, set once in \file{macros/debug\_window.mac}. A
+\code{/run/beamOn} before \code{/run/initialize} prints how to build the detector and
+fails (\code{PowtexRunManager} in \file{Powtex.cc}). A \code{/run/beamOn} with the Mantle
+and both endcaps disabled fails too, because no simulation would run. A batch macro stops
+there with exit code 1 and the interactive session continues.
 
 \paragraph{Converter thickness.}
 \code{G4double Bthick = 2.0 * um;} (default 1.1\,\textmu m). A thicker converter absorbs
@@ -1110,8 +1127,8 @@ layers).
 \paragraph{Number of modules.}
 \code{G4int no\_modulesM = 29;} builds the full ring of the IDF:
 $29\times8\times6\,144 = 1\,425\,408$ voxels and lookup table rows. To build only part of the
-ring, for example for a figure, keep \code{no\_modulesM} and set \code{module\_first} and
-\code{module\_count}.
+ring, for example for a figure, keep \code{no\_modulesM} and use
+\code{/powtex/detector/mantleModules} in the macro.
 
 \paragraph{Segments per module.}
 \code{G4int nM = 16;} (default 8). \code{st\_angle} depends only on the outer thickness of a
@@ -1119,15 +1136,10 @@ segment and \code{seg\_dist}, and does not have to divide $360^\circ$. The span 
 changes with \code{nM}, so recompute \code{init\_angleM} to keep the opening centred
 (Section~\ref{sec:pitch}).
 
-\paragraph{Endcaps on or off.}
-In \file{DetectorConfig.hh}: \code{enable\_mantle}, \code{enable\_frontal\_endcap},
-\code{enable\_rear\_endcap}. From a macro, before \code{/run/beamOn}:
-\begin{lstlisting}[style=plain]
-/powtex/detector/enableEndcap both     # frontal | rear | both | none
-\end{lstlisting}
-The geometry is rebuilt at the next \code{/run/beamOn}. To build only some endcap sectors,
-set \code{n\_sectors} (24 = full ring) and \code{sector\_first\_*}/\code{sector\_count\_*} in
-\code{SumoConfig}. Changes to the endcap shape come from the CDT workbook via
+\paragraph{Endcaps.}
+The macro commands above override the defaults \code{enable\_frontal\_endcap},
+\code{enable\_rear\_endcap} and \code{sector\_first\_*}/\code{sector\_count\_*} of
+\code{SumoConfig}; \code{n\_sectors} = 24 is the full ring. Changes to the endcap shape come from the CDT workbook via
 \file{python\_helper\_scripts/ods\_to\_workbook\_header.py}; never edit
 \file{SumoWorkbookData.hh} by hand.
 
@@ -1209,9 +1221,9 @@ All gas voxels & 1\,990\,656 \\
 \bfseries Task & \bfseries File & \bfseries What to change \\
 \midrule
 Mantle dimensions, counts & \file{DetectorConfig.hh} & \code{MantleConfig} fields \\
-Endcap sectors, clearances & \file{DetectorConfig.hh} & \code{SumoConfig} fields \\
-Detectors on/off & \file{DetectorConfig.hh} or macro & \code{enable\_*},
-  \code{/powtex/detector/enableEndcap} \\
+Endcap clearances & \file{DetectorConfig.hh} & \code{SumoConfig} fields \\
+Parts built (on/off, windows) & macro, before \code{/run/initialize} &
+  \code{/powtex/detector/\ldots} \\
 Endcap shape & CDT workbook, \file{ods\_to\_workbook\_header.py} & regenerate
   \file{SumoWorkbookData.hh} \\
 Material composition & \file{PowtexMaterialsCatalog.cc} & \code{Build()} \\

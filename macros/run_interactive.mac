@@ -6,6 +6,11 @@
 /control/verbose 0
 /material/verbose 0
 /process/em/verbose 0
+
+# Parts of the detector to build for the debugging which does not require the full detector.
+/control/execute macros/debug_window.mac
+/run/initialize
+
 /process/list
 /process/eLoss/StepFunction 0.1 0.001 um
 

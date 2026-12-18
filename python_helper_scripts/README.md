@@ -30,10 +30,11 @@ geometry and simulates no neutrons):
 POWTEX_DUMP_SOLIDS=data/intermediate_files/SumoSolidDump.txt ./Powtex macros/dump_endcap_solids.mac
 ```
 
-This writes `MantleLookupTablePowtex.txt` (if the Mantle is enabled in `DetectorConfig.hh`),
-`SumoLookupTablePowtex.txt` and `SumoSolidDump.txt` (if an endcap is enabled) into
-`data/intermediate_files/`. Both endcap files hold the sides that are enabled: frontal (`_EF_`), rear
-(`_ER_`), or both; `check_wall_closure.py` compares every side it finds. All three files
+This writes `MantleLookupTablePowtex.txt`, `SumoLookupTablePowtex.txt` and `SumoSolidDump.txt`
+into `data/intermediate_files/`, for the parts that `dump_endcap_solids.mac` builds (Mantle modules 0–1
+and sectors 0–1 of both endcaps, set in `macros/debug_window.mac`, which it executes). Both endcap files hold
+the sides that are built: frontal (`_EF_`), rear (`_ER_`), or both; `check_wall_closure.py` compares
+every side it finds. All three files
 are overwritten on each geometry build.
 
 ```bash

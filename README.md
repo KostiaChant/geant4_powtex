@@ -73,7 +73,7 @@ The old inline implementation files (PowtexMantelConstruct.icc, PowtexMaterials.
 
 In the real detector the common cathode separating the two wire counters in the detector  segment is segmented into strips that cover the same solid angle with respect to the sample position. The gas voxels are being built taking into account the geometry of the real detector voxels (determined by the wire pitch and strip size) and the symmetry of the system. The strips have trapezoidal shapes and their size increases from the center of the segment to the edges (as their location from the sample increases). Also, the strips belonging to the same wire counter (same side of the cathode) are  mirrored with respect to the line that defines the cathode center. The voxels in the second counter (the other side of the cathode) are also a mirrored copy with respect to the cathode plane of the voxels in the first counter. Therefore, out of the 6144 voxels of a detector segment one has to create only 192/2 x 16 = 1536 individual voxels volumes. The sensitive area of the segment will be filled with gas voxels belonging to 4 groups. Thus, in the geometry construction class  the naming 'top left' and  'top right' refer to the voxels filling the upper counter, left and right of the cathode center, respectively, (just remember that in the POWTEX Mantle detector the segments are mounted in horizontal position). The naming  'bottom left' and 'bottom right' refers to the bottom counter (located below the cathode), left and right of the cathode center, respectively. Each gas voxel is named `GasLayer_MA_S<sss>_W<ww>_P<p>` (see section 4): the strip number S runs from 0 to 191 across the segment (95 down to 0 from the centre to the edge in the right half, 96 to 191 in the left half), the wire number W from 0 (closest to the sample) to 15, and the plane (counter) P is 1 for the top counter and 0 for the bottom one.
 
-	The number of detector modules in the frame can be modified by changing the value of the variable `no_modulesM` in the `MantleConfig` struct in `DetectorConfig.hh`.
+The full Mantle ring has `no_modulesM` = 29 modules (`MantleConfig` in `DetectorConfig.hh`). Which of them are built is chosen in the macro with `/powtex/detector/mantleModules` (see [section 5.3](#53-run-the-simulation)).
 
 **Generation of the voxel lookup table**
 
@@ -181,8 +181,8 @@ The input file path is configurable at runtime via three methods (in order of pr
 
    ```
    % ./build/Powtex
-   Idle> /powtex/source/inputFile /your/path/to/file.dat
-   Idle> /control/execute macros/run_interactive.mac
+   PreInit> /powtex/source/inputFile /your/path/to/file.dat
+   PreInit> /control/execute macros/run_interactive.mac
    ```
 
 The input file configuration is handled by the `PrimaryGeneratorMessenger` class, which provides the UI command infrastructure. No code recompilation is needed to change the input file path.
@@ -328,7 +328,7 @@ Method 3: interactive mode and visualization
 will run the simulation in interactive mode with command line input. Then in the Geant4 UI:
 
 ```
-Idle> /control/execute macros/vis.mac
+PreInit> /control/execute macros/vis.mac
 ```
 
 If you want to force a specific interactive mode, use:
@@ -343,12 +343,26 @@ or
 
 When interactive mode with GUI starts without a macro file, the executable will try to load `macros/vis_qt_single.mac` for a GUI session and fall back to `macros/vis.mac` if needed.
 
-For custom input in interactive mode:
+For custom input in interactive mode, start with `./Powtex --cli`, which waits with the detector not yet built:
 
 ```
-Idle> /powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
-Idle> /control/execute macros/run_interactive.mac
+PreInit> /powtex/source/inputFile data/input/VitessDataPOWTEX/noutascii_reduced.dat
+PreInit> /control/execute macros/run_interactive.mac
 ```
+
+The GUI session has already built the detector through `vis_qt_single.mac`, so `run_interactive.mac` and `vis.mac` stop there at their `/powtex/detector/` commands. In the GUI, change the input file with `/powtex/source/inputFile` and start the run with `/run/beamOn`.
+
+**Choosing the parts of the detector to build:** the geometry is built by `/run/initialize`, which every top-level macro in `macros/` calls. The `/powtex/detector/` commands before it choose what is built; after it, Geant4 refuses them:
+
+```
+/powtex/detector/enableMantle   true                # true | false
+/powtex/detector/enableEndcap   both                # frontal | rear | both | none
+/powtex/detector/mantleModules  0 1                 # <first> <count>: Mantle modules first..first+count-1
+/powtex/detector/endcapSectors  both 0 2            # frontal|rear|both <first> <count>: phi sectors
+/run/initialize
+```
+
+Mantle modules and endcap sectors are counted from 0, and `count` 0 means the whole ring (29 Mantle modules, 24 sectors per endcap), so it needs `first` 0. Built Mantle modules and endcap sectors keep their place in the full ring, and their sector numbers in the output are the same as in a full build. A window that does not fit the ring is refused and the macro stops. Without these commands, the full detector set in `include/DetectorConfig.hh` is built. `macros/run.mac` builds the full detector. `vis.mac`, `vis_qt_single.mac`, `run_interactive.mac`, `run_endcap_test.mac` and `dump_endcap_solids.mac` build Mantle modules 0–1 and sectors 0–1 of both endcaps, for quick runs; they share this window through `macros/debug_window.mac`. Started without a macro, `./Powtex --cli` waits for these commands and `/run/initialize`. A `/run/beamOn` before `/run/initialize` prints how to build the detector and is refused, and so is a `/run/beamOn` with the Mantle and both endcaps disabled: a batch macro stops there (exit code 1), an interactive session continues.
 
 Available sample files in `data/input/VitessDataPOWTEX/`:
 - `noutascii_reduced.dat` (100 events; fast test and visualization)

@@ -20,7 +20,6 @@
 #include "G4Colour.hh"
 #include "G4LogicalVolume.hh"
 #include "G4PVPlacement.hh"
-#include "G4RunManager.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4ThreeVector.hh"
 #include "G4VisAttributes.hh"
@@ -46,8 +45,8 @@ PowtexConstruction::~PowtexConstruction() = default;
 G4VPhysicalVolume* PowtexConstruction::Construct()
 {
   // Lookup tables are appended to by the builders; clear them here so a
-  // geometry rebuild (e.g. after /powtex/detector/enableEndcap) starts fresh
-  // and does not duplicate rows.  Powtex.cc also clears them at startup.
+  // geometry rebuild (e.g. /run/reinitializeGeometry) starts fresh and does
+  // not duplicate rows.  Powtex.cc also clears them at startup.
   std::remove(PowtexDetectorIds::kMantleLookupTableFile.c_str());
   std::remove(PowtexDetectorIds::kSumoLookupTableFile.c_str());
   // Same for the optional endcap solid dump (see EndcapDetectorBuilder), so it
@@ -164,18 +163,46 @@ int PowtexConstruction::GetEndcapSectorFirst(EndcapDetectorBuilder::Side side) c
                                                     : config_.sumo.sector_first_frontal;
 }
 
+int PowtexConstruction::GetMantleModulesCount() const
+{
+  return config_.mantle.no_modulesM;
+}
+
+int PowtexConstruction::GetEndcapSectorsCount() const
+{
+  return config_.sumo.n_sectors;
+}
+
+G4bool PowtexConstruction::BuildsAnyPart() const
+{
+  return config_.enable_mantle || config_.enable_frontal_endcap || config_.enable_rear_endcap;
+}
+
+void PowtexConstruction::SetMantleEnabled(G4bool enabled)
+{
+  config_.enable_mantle = enabled;
+}
+
 void PowtexConstruction::SetEndcapsEnabled(G4bool frontal, G4bool rear)
 {
-  if (frontal == config_.enable_frontal_endcap && rear == config_.enable_rear_endcap) {
-    return;  // already in the requested state — keep the built geometry
-  }
-
   config_.enable_frontal_endcap = frontal;
   config_.enable_rear_endcap = rear;
+}
 
-  // The geometry is already built when this runs (Powtex.cc initializes before
-  // executing the macro).  ReinitializeGeometry(true) destroys it and re-runs
-  // Construct() on the next /run/beamOn; GeometryHasBeenModified() alone would
-  // only re-voxelize and not add/remove the endcaps.
-  G4RunManager::GetRunManager()->ReinitializeGeometry(true);
+void PowtexConstruction::SetMantleModuleWindow(G4int first, G4int count)
+{
+  config_.mantle.module_first = first;
+  config_.mantle.module_count = count;
+}
+
+void PowtexConstruction::SetEndcapSectorWindow(EndcapDetectorBuilder::Side side, G4int first,
+                                               G4int count)
+{
+  if (side == EndcapDetectorBuilder::Side::kRear) {
+    config_.sumo.sector_first_rear = first;
+    config_.sumo.sector_count_rear = count;
+  } else {
+    config_.sumo.sector_first_frontal = first;
+    config_.sumo.sector_count_frontal = count;
+  }
 }
