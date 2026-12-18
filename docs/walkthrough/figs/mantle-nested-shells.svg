@@ -9,6 +9,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 .b4c { fill: #a8733a; stroke: none; }
 .gas { fill: #d6eaf8; stroke: none; }
 .vac { fill: url(#hatch); stroke: none; }
+.unread { fill: #e1e5e8; stroke: none; }
 .shield { fill: #1f69c1; stroke: #164f93; stroke-width: 1; }
 .wire { stroke: #7f9db5; stroke-width: 0.9; stroke-dasharray: 4 3; }
 .cathline { stroke: #4f7f35; stroke-width: 2; stroke-dasharray: 7 4; fill: none; }
@@ -52,7 +53,7 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <rect x="500.0" y="40" width="400.0" height="50" class="shield"/>
 <path d="M550.0,450.0 L850.0,450.0 L900.0,90.0 L500.0,90.0 Z" class="al"/>
 <path d="M556.9,442.0 L843.1,442.0 L890.9,98.0 L509.1,98.0 Z" class="b4c"/>
-<path d="M559.5,439.0 L840.5,439.0 L887.5,101.0 L512.5,101.0 Z" class="vac"/>
+<path d="M559.5,439.0 L840.5,439.0 L887.5,101.0 L512.5,101.0 Z" class="unread"/>
 <path d="M575.5,439.0 L824.5,439.0 L857.1,101.0 L542.9,101.0 Z" class="gas"/>
 <path d="M700.0,439 L700.0,101 M684.4,439 L680.4,101 M668.9,439 L660.7,101 M653.3,439 L641.1,101 M637.7,439 L621.5,101 M622.2,439 L601.9,101 M606.6,439 L582.1,101 M591.0,439 L562.5,101 M700.0,439 L700.0,101 M715.6,439 L719.6,101 M731.1,439 L739.3,101 M746.7,439 L758.9,101 M762.3,439 L778.5,101 M777.8,439 L798.1,101 M793.4,439 L817.9,101 M809.0,439 L837.5,101 M573.5,417.9 H826.5 M571.4,396.8 H828.6 M569.4,375.6 H830.6 M567.4,354.5 H832.6 M565.3,333.4 H834.7 M563.3,312.2 H836.7 M561.3,291.1 H838.7 M559.2,270.0 H840.8 M557.2,248.9 H842.8 M555.1,227.8 H844.9 M553.1,206.6 H846.9 M551.1,185.5 H848.9 M549.0,164.4 H851.0 M547.0,143.2 H853.0 M545.0,122.1 H855.0 " class="wire" stroke-opacity="0.75"/>
 <path d="M567.5,439.0 L832.5,439.0 L879.5,101.0 L520.5,101.0 Z" class="cathline"/>
@@ -75,8 +76,8 @@ text { fill: currentColor; stroke: none; font-size: 15px; }
 <text x="299.0" y="568" class="small">natural B₄C</text>
 <rect x="394.0" y="556" width="26" height="14" class="gas"/>
 <text x="426.0" y="568" class="small">Ar–CO₂ voxels</text>
-<rect x="535.0" y="556" width="26" height="14" class="vac"/>
-<text x="567.0" y="568" class="small">vacuum (world)</text>
-<path d="M683.0,563 H709.0" class="cathline"/>
-<text x="715.0" y="568" class="small">cathode, behind the cut</text>
+<rect x="535.0" y="556" width="26" height="14" class="unread"/>
+<text x="567.0" y="568" class="small">Ar–CO₂, not read out</text>
+<path d="M713.0,563 H739.0" class="cathline"/>
+<text x="745.0" y="568" class="small">cathode, behind the cut</text>
 </svg>

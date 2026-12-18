@@ -433,23 +433,32 @@ Trd3 & -- & gas box; only its dimensions are used, the gas is filled with voxels
 Trd4 & Cathode Substrate\_MA & Al cathode, half-thickness \code{Althick/2} \\
 Trd5, Trd6 & Converter Cathode\_MA\_P1/\_P0 & B$_4$C on the $+y$ (P1) and $-y$ (P0) cathode faces, half-thickness \code{Bthick/2} \\
 Shield Box & Shielding\_MA & natural B$_4$C, 5\,cm deep, behind the outer face \\
+Slab $-$ Cut & Unread Gas\_MA\_slo/\_shi & \code{G4SubtractionSolid}: Ar--CO$_2$ beyond strip 0
+(\_slo) and strip 191 (\_shi), not read out \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-The gas does not fill the housing. The gas box \code{Trd3} is never placed; only the gas
-voxels of Section~\ref{sec:voxels} are. Inside the housing, every point outside a voxel and
-outside the cathode is the world material, vacuum. Across the thickness, the voxels reach
+The gas box \code{Trd3} is never placed. The gas is made of the voxels of
+Section~\ref{sec:voxels} and, beyond the outermost strips, of two unread gas slabs. Every other
+point inside the housing and outside the cathode is the world material, vacuum. Across the thickness, the voxels reach
 the B$_4$C lining up to \code{gas\_conv\_gap} $=1$\,\textmu m (gas section B; gas section T, one
 \code{Bthick} thinner, up to 2.1\,\textmu m) along the whole depth. Along the depth, the
 wire layers and the cathode reach the front and back lining up to the same 1\,\textmu m.
 The marked regions:
 \begin{itemize}[nosep]
-  \item[\ding{172}] Beyond strip 96: the strips cover $\pm45^\circ$ seen from the sample, but
-  the side walls lean out further, so the vacuum is 58\,mm wide at the inner face and
-  102\,mm at the outer face.
+  \item[\ding{172}] Beyond strip 96: the strips cover $\pm45.02^\circ$ seen from the sample
+  ($2\theta = 45^\circ$ to $135^\circ$), the active length CDT specifies (1600\,mm at the inner
+  face). The side walls lean out further, so a band 58\,mm wide at the inner face and 102\,mm
+  at the outer face holds no voxel. In the real detector this band is counting gas without
+  strips, so nothing that converts there is recorded. In the model the slabs
+  \code{Unread Gas\_MA\_slo} and \code{\_shi} fill it: Ar--CO$_2$ whose name lacks
+  \code{GasLayer}, so \code{SteppingAction} does not count what is deposited in it, and a
+  fragment from the side lining stops in it as in the real gas. A slab's face toward the strips
+  is the plane through the sample at $\code{n\_stripsM}/2\cdot\code{dthetaM}$, moved out by
+  \code{gas\_conv\_gap}; its other faces lie \code{gas\_conv\_gap} inside the lining.
   \item[\ding{173}] The cathode ends \code{margin} $=10$\,mm before the haube along the
-  height, inside the vacuum of \ding{172}.
+  height, inside \ding{172}; the slabs are cut out \code{gas\_conv\_gap} around it.
 \end{itemize}
 Neighbouring strip voxels share their side faces, so no vacuum lies between them. All sizes were measured on the built geometry with
 \code{G4Navigator::LocateGlobalPointAndSetup}.
@@ -486,9 +495,8 @@ Mantle, the wires divide the depth and the strips the height.
     at the middle wire. Right: cut through gas side P0, parallel to the cathode.}
     \label{fig:shells-endcap}
   \end{subfigure}
-  \caption{Layers of a Mantle segment and of an endcap cassette as built in Geant4. Hatched:
-  vacuum (world material) inside the housing. Not to scale: layer thicknesses and gaps are
-  exaggerated; the true sizes are in the text.}
+  \caption{Layers of a Mantle segment and of an endcap cassette as built in Geant4. Not to
+  scale: layer thicknesses and gaps are exaggerated; the true sizes are in the text.}
   \label{fig:shells}
 \end{figure}
 
@@ -524,7 +532,10 @@ Gy2 = By2 - Bthick / cos(theta_y);     Gx2 = Bx2 - Bthick / cos(theta_x);
 Gz  = Bz  - Bthick;
 \end{lstlisting}
 
-The cathode keeps clear of the gas walls by \code{margin} along the height. Along the depth
+The cathode keeps clear of the gas walls by \code{margin} along the height. This is a
+modelling choice with no source: CDT's manual sketches the cathode's aluminium carrier
+reaching the ends of the segment. The cathode ends in the unread gas beyond strips 0 and 191,
+far from the outermost strips, so the value does not change what is detected. Along the depth
 it spans the gas up to \code{gas\_conv\_gap} from the front and back lining, like the wire
 layers:
 

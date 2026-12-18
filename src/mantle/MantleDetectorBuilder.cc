@@ -125,8 +125,8 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
   G4cout << "         " << G4endl;
 
   // Cathode substrate and coating dimensions. Along the height they end margin short of the
-  // haube's B4C lining; along the depth they span the gas between the front and back lining,
-  // gas_conv_gap short at each end
+  // outer surface of the haube's B4C lining (see MantleConfig::margin); along the depth they
+  // span the gas between the front and back lining, gas_conv_gap short at each end
   G4double CathSubstrY1 = By1 - config_.margin;
   G4double CathSubstrY2 = By2 - config_.margin;
   G4double CathSubstrZ = Gz - config_.gas_conv_gap;
@@ -350,6 +350,81 @@ void MantleDetectorBuilder::Construct(G4LogicalVolume* world)
       localVoxels.push_back({0, mantleVoxels.RightStrip(voxel), j - 1,
                              G4Transform3D(*rotGL_raw, TGL)});
     }
+  }
+
+  // Unread gas beyond the outermost strips. The strips cover the angles up to
+  // n_stripsM/2 * dthetaM (45.02 deg) on either side of the segment's middle plane, seen from
+  // the sample, while the lining of the haube's side walls lies at 47.0 to 47.7 deg. In the
+  // real detector the band in between is counting gas without strips and competing electric field
+  // of anode wires on opposite sides of the cathode. This means that probably little that converts
+  // there is recorded. One gas slab fills the band at each end of the segment: its name lacks
+  // "GasLayer", so SteppingAction ignores what is deposited in it, and a fragment from the side
+  // lining in the band loses its energy in this gas instead of crossing vacuum to the voxels of
+  // strips 0 and n_stripsM - 1.
+  //
+  // The slabs are built in the haube's frame (x thickness, y height, z depth), where the sample
+  // lies at z = -Alz - dist_det. The outer side faces of the outermost voxels lie in the plane
+  // through the sample at that angle; the slab's inner face is parallel to it, gas_conv_gap
+  // further out. Its other faces lie gas_conv_gap inside the B4C lining, and the cathode, which
+  // ends margin short of the lining and so reaches into the band, is cut out with gas_conv_gap
+  // around it. Local +y is the side of strips 96 to 191 (the L half).
+  const G4double gap = config_.gas_conv_gap;
+  const G4double tanStripEdge = tan(config_.n_stripsM / 2 * config_.dthetaM);
+  const G4double sampleZ = -Alz - config_.dist_det;
+  auto slabInnerHeight = [&](G4double z) {
+    return tanStripEdge * (z - sampleZ) + gap * std::sqrt(1 + tanStripEdge * tanStripEdge);
+  };
+  // Inner surface of the B4C lining: half-height Gy and half-thickness Gx, linear in z.
+  const G4double gasSlopeY = (Gy2 - Gy1) / (2 * Gz);
+  auto slabOuterHeight = [&](G4double z) {
+    return Gy1 + gasSlopeY * (z + Gz) - gap * std::sqrt(1 + gasSlopeY * gasSlopeY);
+  };
+  auto slabHalfThickness = [&](G4double z) {
+    return Gx1 + liningSlope * (z + Gz) - gap * std::sqrt(1 + liningSlope * liningSlope);
+  };
+
+  // Cathode with both coatings, widened by gap and extended along the depth to the lining.
+  const G4double cathodeSlopeY = (CathSubstrY2 - CathSubstrY1) / (2 * CathSubstrZ);
+  auto cathodeCutHalfHeight = [&](G4double z) {
+    return CathSubstrY1 + cathodeSlopeY * (z + CathSubstrZ)
+           + gap * std::sqrt(1 + cathodeSlopeY * cathodeSlopeY);
+  };
+  const G4double cathodeCutHalfThickness = CathSubstrX1 + 2 * CathConvX1 + gap;
+  G4VSolid* cathodeCut = new G4Trd("Cathode Cut", cathodeCutHalfThickness,
+                                   cathodeCutHalfThickness, cathodeCutHalfHeight(-Gz),
+                                   cathodeCutHalfHeight(Gz), Gz);
+
+  const G4double slabHalfDepth = Gz - gap;
+  G4VisAttributes* unreadGasVis = new G4VisAttributes(G4VisAttributes::GetInvisible());
+  for (G4int side : {-1, 1}) {
+    // G4Trap from its corners: at each depth end the lower y edge first, then the upper one,
+    // each from -x to +x. slabCentreY is the mean height of the corners; the solid is built
+    // around it and placed there.
+    G4ThreeVector slabCorners[8];
+    G4double slabCentreY = 0.;
+    for (G4int zEnd : {0, 1}) {
+      const G4double z = (zEnd == 0 ? -1 : 1) * slabHalfDepth;
+      const G4double yLow = side > 0 ? slabInnerHeight(z) : -slabOuterHeight(z);
+      const G4double yHigh = side > 0 ? slabOuterHeight(z) : -slabInnerHeight(z);
+      const G4double x = slabHalfThickness(z);
+      slabCorners[4 * zEnd + 0] = G4ThreeVector(-x, yLow, z);
+      slabCorners[4 * zEnd + 1] = G4ThreeVector(x, yLow, z);
+      slabCorners[4 * zEnd + 2] = G4ThreeVector(-x, yHigh, z);
+      slabCorners[4 * zEnd + 3] = G4ThreeVector(x, yHigh, z);
+      slabCentreY += (yLow + yHigh) / 4;
+    }
+    for (G4ThreeVector& c : slabCorners) c.setY(c.y() - slabCentreY);
+
+    const G4String nameUnreadGas = "Unread Gas" + tag + (side < 0 ? "_slo" : "_shi");
+    G4VSolid* slab = new G4Trap("Unread Gas Slab", slabCorners);
+    G4VSolid* unreadGas = new G4SubtractionSolid(nameUnreadGas, slab, cathodeCut, nullptr,
+                                                 G4ThreeVector(0., -slabCentreY, 0.));
+    G4LogicalVolume* logicUnreadGas =
+        new G4LogicalVolume(unreadGas, materials_.Gas(), nameUnreadGas);
+    logicUnreadGas->SetVisAttributes(unreadGasVis);
+    G4ThreeVector slabPosition =
+        G4ThreeVector(Alz, 0., 0.) + *rotT13_raw * G4ThreeVector(0., slabCentreY, 0.);
+    assemblySegment->AddPlacedVolume(logicUnreadGas, slabPosition, rotT13_raw);
   }
 
   // Transverse width of one segment, summed over the parts actually placed: the two

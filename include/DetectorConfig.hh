@@ -48,7 +48,12 @@ struct MantleConfig
   G4double dthetaM = 0.469 * deg; // angular pitch between neighboring strips
 
   // Clearances.
-  G4double margin = 10. * mm;    // internal clearance in segment side directions
+  // Distance along the segment height by which the cathode ends short of the outer surface of the
+  // haube's B4C lining (the B Box), at both ends. A modelling choice with no source: CDT's manual
+  // (Betriebshandbuch POWTEX Mantel, Fig. 3.3) sketches the cathode's Al carrier reaching the
+  // segment's ends. The cathode ends in the unread gas beyond strips 0 and n_stripsM - 1, far from
+  // the outermost strips, so the value does not change what is detected.
+  G4double margin = 10. * mm;
   G4double margintb = 1.5 * mm;  // reserved top/bottom clearance for studies
   // A numerical clearance between each gas section and the haube's B4C lining,
   // measured across the segment thickness: exactly this for the gas section on the -y side
