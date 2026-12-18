@@ -59,7 +59,7 @@ class PowtexConstruction : public G4VUserDetectorConstruction
     int GetEndcapSectorFirst(EndcapDetectorBuilder::Side side) const;
 
     /// Number of Mantle modules in the full ring (MantleConfig::no_modulesM).
-    int GetMantleRingSize() const;
+    int GetMantleModulesCount() const;
 
     /// Number of phi sectors in the full ring of each endcap (SumoConfig::n_sectors).
     int GetEndcapRingSize() const;

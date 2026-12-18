@@ -131,7 +131,7 @@ void PowtexDetectorMessenger::SetNewValue(G4UIcommand* command, G4String newValu
   } else if (command == fMantleModulesCmd) {
     G4Tokenizer next(newValue);
     const Window window = ReadWindow(next);
-    if (!CheckWindow(command, newValue, window, fConstruction->GetMantleRingSize(),
+    if (!CheckWindow(command, newValue, window, fConstruction->GetMantleModulesCount(),
                      "mantle module")) {
       return;
     }

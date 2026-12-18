@@ -163,7 +163,7 @@ int PowtexConstruction::GetEndcapSectorFirst(EndcapDetectorBuilder::Side side) c
                                                     : config_.sumo.sector_first_frontal;
 }
 
-int PowtexConstruction::GetMantleRingSize() const
+int PowtexConstruction::GetMantleModulesCount() const
 {
   return config_.mantle.no_modulesM;
 }

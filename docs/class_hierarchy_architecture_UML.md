@@ -9,7 +9,7 @@ class PowtexConstruction {
   +GetNoSegments() int
   +GetMantleModuleFirst() int
   +GetEndcapSectorFirst(Side side) int
-  +GetMantleRingSize() int
+  +GetMantleModulesCount() int
   +GetEndcapRingSize() int
   +BuildsAnyPart() G4bool
   +SetMantleEnabled(G4bool enabled) void
