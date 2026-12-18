@@ -10,7 +10,7 @@ class PowtexConstruction {
   +GetMantleModuleFirst() int
   +GetEndcapSectorFirst(Side side) int
   +GetMantleModulesCount() int
-  +GetEndcapRingSize() int
+  +GetEndcapSectorsCount() int
   +BuildsAnyPart() G4bool
   +SetMantleEnabled(G4bool enabled) void
   +SetEndcapsEnabled(G4bool frontal, G4bool rear) void

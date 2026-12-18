@@ -168,7 +168,7 @@ int PowtexConstruction::GetMantleModulesCount() const
   return config_.mantle.no_modulesM;
 }
 
-int PowtexConstruction::GetEndcapRingSize() const
+int PowtexConstruction::GetEndcapSectorsCount() const
 {
   return config_.sumo.n_sectors;
 }
