@@ -9,7 +9,7 @@ The analysis workflow converts raw Geant4 simulation output into calibrated phys
 ## Analysis Pipeline
 
 The simulation can have the Mantle detector, either SUMO endcap (frontal/rear), or any
-combination enabled (the `/powtex/detector/` macro commands, see the root README). The Mantle and the
+combination enabled (the `/powtex/detector/` macro commands, see [section 5.3 of the root README](../README.md#53-run-the-simulation)). The Mantle and the
 endcaps write separate lookup tables with the same columns. One macro reads both into one tree.
 If detector was disabled, the missing lookup table will be skipped rather than treated as an error
 
