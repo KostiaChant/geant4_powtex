@@ -20,6 +20,7 @@
 
 // geant4 includes
 //
+#include "G4UIdirectory.hh"
 #include "G4UImanager.hh"
 #include "G4UIExecutive.hh"
 
@@ -222,6 +223,12 @@ int main(int argc,char** argv) {
 
   RemoveOutputFileIfPresent(PowtexDetectorIds::kSumoLookupTableFile.c_str());
 
+  // Top-level command directory, created once here; each messenger adds its own
+  // subdirectory (/powtex/source/, /powtex/detector/, /powtex/vis/). Declared before the
+  // run manager so that it outlives every messenger.
+  G4UIdirectory powtexDirectory("/powtex/");
+  powtexDirectory.SetGuidance("POWTEX simulation control commands.");
+
   // Run manager
   //------------
   G4RunManager * theRunManager = new G4RunManager;
@@ -244,7 +251,7 @@ int main(int argc,char** argv) {
 
   theRunManager->SetUserAction(prim);
 
-  theRunManager->SetUserAction(new RunAction(prim->GetPrimaryGenerator()));
+  theRunManager->SetUserAction(new RunAction(prim->GetPrimaryGenerator(), *event_action));
 
   theRunManager->SetUserAction(event_action);
 

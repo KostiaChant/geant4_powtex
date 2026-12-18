@@ -1,0 +1,65 @@
+# Draw the tracks of N DETECTED neutrons: those whose alpha or 7Li deposited energy in a
+# gas voxel, so each drawn neutron is one line of myfile_info.txt.
+#
+# Shared by every macros/create_images/vis_*.mac camera macro
+# with   /control/execute macros/trajectories_detected.mac
+# so the camera macros cannot drift apart. Include it AFTER /vis/drawVolume (the filters
+# need a scene) and after the camera is set, then flush and export.
+#
+# This DOES run physics: it overwrites myfile_info.txt and both lookup tables.
+#
+# /powtex/vis/detectedToDraw N makes EventAction keep every detected event for the
+# visualization and end the run after the N-th one; /vis/drawOnlyToBeKeptEvents then
+# draws only those events. The bare /run/beamOn at the end fires all remaining neutrons
+# of the input file, so the run stops at N detected neutrons, or earlier with a WARNING
+# if the file runs out first (isotrop_reduced.dat holds 11 352 neutrons). To change how
+# many appear, change N in /powtex/vis/detectedToDraw at the end. After the run, both
+# settings are switched back off.
+#
+# Swap in noutascii_reduced.dat for the collimated incoming beam (100 neutrons, all
+# travelling the same direction) instead of neutrons leaving the sample.
+/powtex/source/inputFile data/input/VitessDataPOWTEX/isotrop_reduced.dat
+
+/vis/scene/add/trajectories
+
+# Primaries only. PID is the PARENT id, so 0 keeps the source neutrons and drops every
+# secondary: the alpha and 7Li conversion products, and scattered neutrons.
+# Same filter as macros/vis_qt_single.mac.
+/vis/filtering/trajectories/create/attributeFilter
+/vis/filtering/trajectories/attributeFilter-0/setAttribute PID
+/vis/filtering/trajectories/attributeFilter-0/addValue 0
+/vis/filtering/trajectories/attributeFilter-0/active true
+
+# Magenta: the only hue not already used by the detector palette (blue shielding,
+# green haube, bronze converter, bone cathode), so the tracks never read as structure.
+/vis/modeling/trajectories/create/drawByParticleID
+/vis/modeling/trajectories/drawByParticleID-0/set neutron magenta
+/vis/modeling/trajectories/select drawByParticleID-0
+
+# accumulate also KEEPS the events: G4Scene.hh documents that with RefreshAtEndOfEvent
+# false, "events of the current run are kept up to this maximum number ... available for
+# viewing at the end of run, but are deleted just before the start of the next run".
+# With /vis/drawOnlyToBeKeptEvents (below) the vis manager handles only the events that
+# EventAction marked as detected, so only those are kept and redrawn on the next
+# /vis/viewer/flush; the tracks survive a change of viewpoint. Each vis macro renders ONE
+# image and fires the beam once, so this matters only if you /control/execute several
+# camera macros in a single session: the tracks persist across them, and re-including this
+# file would stack a second copy on top. -1 keeps every detected event: a positive limit
+# keeps only the FIRST that many.
+/vis/scene/endOfEventAction accumulate -1
+# Both of these are NO-OPS in the TSG z-buffer and gl2ps back ends — verified by exporting
+# at scale 1 / 10 / 40 and line width 1 / 4 / 10 and counting magenta pixels: identical
+# every time. Tracks come out one pixel wide whatever you ask for. Kept because they are
+# correct for the OGL drivers
+/vis/viewer/set/globalLineWidthScale 4
+/vis/modeling/trajectories/drawByParticleID-0/default/setLineWidth 4
+
+/vis/drawOnlyToBeKeptEvents
+/powtex/vis/detectedToDraw 10
+/run/beamOn
+
+# Switch both back off, so that a later /run/beamOn in the same session (e.g. in the Qt
+# GUI) simulates the whole input file and draws every event. The tracks of this run stay
+# kept and are still exported by shared_export.mac.
+/powtex/vis/detectedToDraw 0
+/vis/drawOnlyToBeKeptEvents false

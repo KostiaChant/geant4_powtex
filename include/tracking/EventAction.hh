@@ -6,6 +6,10 @@
 // deposit is the detection voxel, and one line describing it is appended to
 // myfile_info.txt. A neutron whose fragments deposit nothing in the gas writes nothing.
 //
+// With /powtex/vis/detectedToDraw N (N > 0), each detected event is also kept for the
+// visualization (/vis/drawOnlyToBeKeptEvents draws only those), and the run ends after
+// the N-th detected neutron.
+//
 #ifndef EventAction_h
 #define EventAction_h 1
 
@@ -14,7 +18,9 @@
 #include "globals.hh"
 
 #include <map>
+#include <memory>
 
+class EventActionMessenger;
 class G4Step;
 class G4VPhysicalVolume;
 class PowtexConstruction;
@@ -23,12 +29,21 @@ class EventAction : public G4UserEventAction
 {
 public:
   explicit EventAction(const PowtexConstruction& construction);
+  ~EventAction() override;
 
   void BeginOfEventAction(const G4Event*) override;
   void EndOfEventAction(const G4Event*) override;
 
   // Called by SteppingAction for every step of an alpha or 7Li inside a gas voxel
   void AddGasStep(const G4Step* step);
+
+  // Detected neutrons after which a run ends (0 = no limit); set by /powtex/vis/detectedToDraw
+  void SetDetectedToDraw(G4int n) { fDetectedToDraw = n; }
+  G4int GetDetectedToDraw() const { return fDetectedToDraw; }
+  // Detected neutrons counted in the current run; counted only while a limit is set.
+  // RunAction resets the count at the start of every run.
+  G4int GetDetectedThisRun() const { return fDetectedThisRun; }
+  void ResetDetectedThisRun() { fDetectedThisRun = 0; }
 
 private:
   // One gas voxel's share of the event. The deposit sums every step of the alpha and
@@ -62,6 +77,10 @@ private:
   // running 1..sector_count_, so the absolute 0-based sector is imprint - 1 + first.
   int fsector_first_frontal;
   int fsector_first_rear;
+
+  std::unique_ptr<EventActionMessenger> fMessenger;
+  G4int fDetectedToDraw = 0;
+  G4int fDetectedThisRun = 0;
 };
 
 #endif
